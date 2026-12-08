@@ -1,0 +1,8 @@
+{
+  "name": "bot-whatsapp-hp",
+  "version": "1.0.0",
+  "description": "Bot de WhatsApp — Contenedores H&P (Twilio -> Control H&P)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
