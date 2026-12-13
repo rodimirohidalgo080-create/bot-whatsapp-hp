@@ -3834,6 +3834,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="fila" style="margin-bottom:16px">' +
           '<button class="btn btn-claro" onclick="volverCalendario()">‹ Volver al calendario</button>' +
           '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + diaSel + '\')">+ Agregar contenedor</button>' +
+          '<button class="btn btn-ambar" onclick="reporteDelDiaPDF()">Reporte del día (PDF)</button> ' +
           '<button class="btn" onclick="reporteDelDia()">Reporte del día (CSV)</button></div>' +
           '<div class="tarjeta">';
         if (!lista.length) {
@@ -3948,6 +3949,73 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           filas.push([c.fecha, c.numero, c.carga || '', c.puerta || '', c.operacion || '', c.tipoCarga || '', c.lumper || '', c.chofer || '', c.destino || '', c.sello || '', c.estado || '', c.notas || '']);
         }
         descargarCSV('contenedores-' + diaSel + '.csv', filas);
+      }
+
+      /* Reporte del día en PDF con la marca H&P Connect:
+         banda azul marino, logo dorado, tabla del día y totales. */
+      function reporteDelDiaPDF() {
+        if (!window.jspdf) { toast('El PDF no cargó; usa el CSV'); return; }
+        var lista = contenedoresDelDia(diaSel);
+        var tarifa = (datos.config && datos.config.tarifaDescarga) || 200;
+        var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+        var W = 612, M = 36, y = 0;
+        function banda() {
+          doc.setFillColor(10, 31, 48); doc.rect(0, 0, W, 64, 'F');
+          doc.setFillColor(240, 165, 0); doc.roundedRect(M, 14, 52, 36, 6, 6, 'F');
+          doc.setTextColor(10, 31, 48); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
+          doc.text('H&P', M + 26, 38, { align: 'center' });
+          doc.setTextColor(255, 255, 255); doc.setFontSize(17);
+          doc.text('H&P Connect', M + 66, 32);
+          doc.setFontSize(9.5); doc.setTextColor(185, 201, 212);
+          doc.text('H&P Logistics Solutions - San Bernardino, CA', M + 66, 48);
+          doc.setTextColor(240, 165, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+          doc.text('REPORTE DEL DÍA', W - M, 38, { align: 'right' });
+        }
+        banda();
+        y = 88;
+        doc.setTextColor(13, 36, 56); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+        doc.text(fechaLarga(diaSel), M, y);
+        y += 8;
+        doc.setDrawColor(240, 165, 0); doc.setLineWidth(2); doc.line(M, y, W - M, y);
+        y += 20;
+        var cols = [ [M, 'Número'], [168, 'Puerta'], [212, 'Operación'], [282, 'Tipo'], [336, 'Lumper'], [424, 'Destino'], [498, 'Estado'] ];
+        function cabeceraTabla() {
+          doc.setFillColor(13, 36, 56); doc.rect(M, y - 11, W - 2 * M, 16, 'F');
+          doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+          for (var i = 0; i < cols.length; i++) doc.text(cols[i][1], cols[i][0], y);
+          y += 16;
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 30, 30); doc.setFontSize(9);
+        }
+        cabeceraTabla();
+        var nC = 0, nG = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+        for (var i = 0; i < lista.length; i++) {
+          var c = lista[i];
+          if (c.operacion === 'Carga') { nG++; if (c.tipoCarga && est.hasOwnProperty(c.tipoCarga)) est[c.tipoCarga]++; }
+          else nC++;
+          if (y > 720) { doc.addPage(); banda(); y = 88; cabeceraTabla(); }
+          var vals = [ String(c.numero || '').slice(0, 18), String(c.puerta || '-'), String(c.operacion || ''), String(c.tipoCarga || '-'), String(c.lumper || '').slice(0, 15), String(c.destino || '').slice(0, 13), String(c.estado || '').slice(0, 15) ];
+          for (var j = 0; j < cols.length; j++) doc.text(vals[j], cols[j][0], y);
+          doc.setDrawColor(225, 230, 235); doc.setLineWidth(0.5); doc.line(M, y + 4, W - M, y + 4);
+          y += 15;
+        }
+        if (!lista.length) { doc.text('Sin registros en este día.', M, y); y += 15; }
+        y += 10;
+        if (y > 700) { doc.addPage(); banda(); y = 88; }
+        doc.setDrawColor(240, 165, 0); doc.setLineWidth(2); doc.line(M, y, W - M, y);
+        y += 20;
+        doc.setTextColor(13, 36, 56); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+        doc.text('Contenedores: ' + nC + '  x  $' + tarifa + '  =  $' + (nC * tarifa).toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Cargas: ' + nG + '  (Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + ')', M, y);
+        y += 22;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 130, 140);
+        doc.text('Generado con H&P Connect · ' + selloAhoraLocal(), M, y);
+        doc.save('reporte-hp-' + diaSel + '.pdf');
+      }
+      function selloAhoraLocal() {
+        var d = new Date();
+        function p(n) { return (n < 10 ? '0' : '') + n; }
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
       }
 
       function opcionesPuertas(sel) {
