@@ -3685,7 +3685,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var ps0 = permisosDe(((datos.config || {}).usuarios || {})[sesion.id]);
           vista = ps0.length ? ps0[0] : 'contenedores';
         }
-        try { localStorage.setItem('hp_vista', JSON.stringify({ v: vista, d: diaSel, sc: subCont, sr: subReloj, pp: prodPeriodo })); } catch (e) {}
         var h = encabezadoHTML();
         if (vista === 'hoy') h += hoyHTML();
         else if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
@@ -5886,16 +5885,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (guardada && usuariosBoot[guardada.id]) {
             sesion = { id: guardada.id, nombre: usuariosBoot[guardada.id].nombre, rol: usuariosBoot[guardada.id].rol };
             IDIOMA = usuariosBoot[guardada.id].idioma || 'es';
-            try {
-              var hv = JSON.parse(localStorage.getItem('hp_vista') || 'null');
-              if (hv) {
-                if (hv.v) vista = hv.v;
-                diaSel = hv.d || null;
-                if (hv.sc) subCont = hv.sc;
-                if (hv.sr) subReloj = hv.sr;
-                if (hv.pp) prodPeriodo = hv.pp;
-              }
-            } catch (e2) {}
           }
         } catch (e) {}
         render();
