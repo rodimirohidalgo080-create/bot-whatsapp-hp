@@ -631,6 +631,13 @@
       }
       .contDash .reg-notas { margin-top: 9px; color: #a9c2d8; font-size: .88rem; }
       @media (max-width: 640px) { .contDash .reg-lista { grid-template-columns: 1fr; } }
+
+      /* Lista de contenedores: chips de estado */
+      .contDash .chip {
+        background: rgba(255,255,255,.07); color: #cfe0ef; border: 1px solid rgba(255,255,255,.16);
+        border-radius: 999px; padding: 8px 16px; font-size: .95rem; cursor: pointer; font-family: inherit;
+      }
+      .contDash .chip.on { background: #f0a500; border-color: #f0a500; color: #0d2438; font-weight: 700; }
 </style>
   </head>
   <body>
@@ -3361,6 +3368,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var vista = 'hoy';     /* hoy | contenedores | reloj | finanzas | admin */
       var prodPeriodo = 'hoy';
       var filtroContTxt = '';
+      var subCont = 'calendario', listaEstado = 'Todos', listaOper = 'Todas';
+      var repDesde = '', repHasta = '';
       var finBase = null;
       var subReloj = 'ahora';         /* ahora | personal | registros | semana */
       var hoyDate = new Date();
@@ -4191,7 +4200,84 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (hallados.length > tope) h += '<p class="ayuda">Mostrando los primeros ' + tope + '; escribe más caracteres para afinar.</p>';
         return h;
       }
+      function tabsContHTML() {
+        return '<div class="subpestanas pdash-tabs" style="margin-bottom:16px">' +
+          '<button class="subpestana' + (subCont === 'calendario' ? ' activa' : '') + '" onclick="subContIr(\'calendario\')">Calendario</button>' +
+          '<button class="subpestana' + (subCont === 'lista' ? ' activa' : '') + '" onclick="subContIr(\'lista\')">Lista</button></div>';
+      }
+      function subContIr(s) { subCont = s; diaSel = null; render(); }
+      function listaEstadoIr(e) { listaEstado = e; render(); }
+      function listaOperIr(v) { listaOper = v; render(); }
+      function alEscribirLista(v) {
+        filtroContTxt = v;
+        var el = document.getElementById('listaResultados');
+        if (el) el.innerHTML = listaResultadosHTML();
+      }
+      function listaResultadosHTML() {
+        var todos = datos.contenedores || {}, arr = [];
+        for (var id in todos) { var r = Object.assign({}, todos[id]); r._id = id; arr.push(r); }
+        var q = normBusq(filtroContTxt);
+        var filtrados = [];
+        for (var i = 0; i < arr.length; i++) {
+          var r2 = arr[i];
+          if (listaEstado === 'Reportados' && r2.estado === 'Completado') continue;
+          if (listaEstado === 'Completados' && r2.estado !== 'Completado') continue;
+          if (listaOper === 'Contenedores' && r2.operacion === 'Carga') continue;
+          if (listaOper === 'Cargas' && r2.operacion !== 'Carga') continue;
+          if (q) {
+            var bolsa = normBusq(r2.numero) + '|' + normBusq(r2.sello) + '|' + normBusq(r2.chofer) + '|' + normBusq(r2.destino);
+            if (bolsa.indexOf(q) < 0) continue;
+          }
+          filtrados.push(r2);
+        }
+        filtrados.sort(function (a, b) { return a.fecha < b.fecha ? 1 : (a.fecha > b.fecha ? -1 : 0); });
+        if (!filtrados.length) return '<p class="vacio-msg" style="margin-top:14px">Sin registros con esos filtros.</p>';
+        var h = '<p class="ayuda" style="margin:14px 0 10px"><b>' + filtrados.length + '</b> registro(s), del más reciente al más viejo:</p><div class="reg-lista">';
+        var tope = Math.min(filtrados.length, 100);
+        for (var j = 0; j < tope; j++) h += tarjetaRegistroHTML(filtrados[j], true);
+        h += '</div>';
+        if (filtrados.length > tope) h += '<p class="ayuda">Mostrando los primeros ' + tope + '; usa el buscador para afinar.</p>';
+        return h;
+      }
+      function listaHTML() {
+        var todos = datos.contenedores || {}, nT = 0, nR = 0, nC = 0;
+        for (var id in todos) {
+          nT++;
+          if (todos[id].estado === 'Completado') nC++; else nR++;
+        }
+        function chip(nombre, n, val) {
+          return '<button class="chip' + (listaEstado === val ? ' on' : '') + '" onclick="listaEstadoIr(\'' + val + '\')">' + nombre + ' (' + n + ')</button>';
+        }
+        var hoyS = fFecha(new Date());
+        if (!repDesde) { repDesde = hoyS.slice(0, 8) + '01'; repHasta = hoyS; }
+        var h = '<div class="pdash contDash">' +
+          '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
+          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          tabsContHTML() +
+          '<div class="tarjeta">' +
+          '<div class="fila" style="margin-bottom:12px">' + chip('Todos', nT, 'Todos') + chip('Reportados', nR, 'Reportados') + chip('Completados', nC, 'Completados') + '</div>' +
+          '<div class="fila">' +
+          '<input type="text" id="filtroLista" class="crece" placeholder="🔎 Buscar por número, sello, chofer o destino…" autocomplete="off" value="' + esc(filtroContTxt) + '" oninput="alEscribirLista(this.value)">' +
+          '<select id="listaOperSel" style="width:auto" onchange="listaOperIr(this.value)">' +
+          '<option value="Todas"' + (listaOper === 'Todas' ? ' selected' : '') + '>Contenedores y cargas</option>' +
+          '<option value="Contenedores"' + (listaOper === 'Contenedores' ? ' selected' : '') + '>Solo contenedores</option>' +
+          '<option value="Cargas"' + (listaOper === 'Cargas' ? ' selected' : '') + '>Solo cargas</option></select></div>' +
+          '<div id="listaResultados">' + listaResultadosHTML() + '</div>' +
+          '</div>' +
+          '<div class="tarjeta" style="margin-top:16px"><h2 class="sec" style="margin-top:0">Reporte para la contadora</h2>' +
+          '<div class="fila">' +
+          '<label for="repDesde" style="font-weight:600">Desde:</label>' +
+          '<input type="date" id="repDesde" style="width:auto" value="' + esc(repDesde) + '" onchange="repDesde=this.value">' +
+          '<label for="repHasta" style="font-weight:600">Hasta:</label>' +
+          '<input type="date" id="repHasta" style="width:auto" value="' + esc(repHasta) + '" onchange="repHasta=this.value">' +
+          '<button class="btn btn-ambar" onclick="reporteRangoPDF()">Descargar PDF</button>' +
+          '<button class="btn" onclick="reporteRangoCSV()">Descargar CSV</button></div>' +
+          '<p class="ayuda">El reporte trae todos los contenedores y cargas entre esas fechas, con sus totales. El dinero se calcula solo con registros Completados.</p></div>' +
+          '</div>';
+        return h;
+      }
       function calendarioHTML() {
+        if (subCont === 'lista') return listaHTML();
         var mapa = conteosPorDia();
         var primero = new Date(calAnio, calMes, 1);
         var huecos = (primero.getDay() + 6) % 7; /* semana empieza en lunes */
@@ -4200,6 +4286,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
           '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          tabsContHTML() +
           '<div class="tarjeta" style="margin-bottom:16px">' +
           '<label class="campo" for="filtroCont">🔎 Buscar contenedor o carga</label>' +
           '<input type="text" id="filtroCont" placeholder="Escribe el número… ej. MSMU6993610 o 20801" autocomplete="off" value="' + esc(filtroContTxt) + '" oninput="alEscribirFiltro(this.value)">' +
@@ -4249,12 +4336,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         });
         return lista;
       }
+      function tarjetaRegistroHTML(c, conFecha) {
+        var comp = c.estado === 'Completado';
+        return '<div class="reg-card">' +
+          '<div class="reg-cabeza"><span class="reg-num">' + esc(c.numero) + '</span>' +
+          '<span class="etiqueta ' + (comp ? 'et-completado' : 'et-reportado') + '">' + esc(c.estado || 'Reportado') + '</span></div>' +
+          ((conFecha || c.carga) ? '<div class="reg-sub">' + (conFecha ? esc(c.fecha) : '') + (conFecha && c.carga ? ' · ' : '') + (c.carga ? 'Carga #: ' + esc(c.carga) : '') + '</div>' : '') +
+          '<div class="reg-datos">' +
+          '<span><i>Puerta</i>' + (esc(c.puerta) || '—') + '</span>' +
+          '<span><i>Operación</i>' + esc(c.operacion || 'Descarga') + (c.operacion === 'Carga' && c.tipoCarga ? ' · ' + esc(c.tipoCarga) : '') + '</span>' +
+          '<span><i>Lumper</i>' + (esc(c.lumper) || '—') + '</span>' +
+          '<span><i>Chofer #</i>' + (esc(c.chofer) || '—') + '</span>' +
+          '<span><i>Destino</i>' + (esc(c.destino) || '—') + '</span>' +
+          '<span><i>Sello</i>' + (esc(c.sello) || '—') + '</span>' +
+          (c.numFotos ? '<span><i>Fotos</i>📷 ' + c.numFotos + ' foto(s)</span>' : '') +
+          '</div>' +
+          (c.notas ? '<div class="reg-notas">' + esc(c.notas) + '</div>' : '') +
+          '<div class="fila" style="gap:6px;margin-top:11px">' +
+          (c.numFotos ? '<button class="btn btn-claro btn-chico" onclick="verFotos(\'' + c._id + '\')">Ver fotos</button>' : '') +
+          '<button class="btn btn-claro btn-chico" onclick="abrirFormContenedor(\'' + c._id + '\', null)">Editar</button>' +
+          (comp
+            ? '<button class="btn btn-claro btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Reportado\')">Reabrir</button>'
+            : '<button class="btn btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Completado\')">Marcar completado</button>') +
+          '</div></div>';
+      }
       function diaHTML() {
         var lista = contenedoresDelDia(diaSel);
         var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag" style="text-transform:capitalize">' + fechaLarga(diaSel) + '</h1></div>' +
           '<div class="fila" style="margin-bottom:16px">' +
-          '<button class="btn btn-claro" onclick="volverCalendario()">‹ Volver al calendario</button>' +
+          '<button class="btn btn-claro" onclick="volverCalendario()">‹ ' + (subCont === 'lista' ? 'Volver a la lista' : 'Volver al calendario') + '</button>' +
           '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + diaSel + '\')">+ Agregar contenedor</button>' +
           '<button class="btn btn-ambar" onclick="reporteDelDiaPDF()">Reporte del día (PDF)</button> ' +
           '<button class="btn" onclick="reporteDelDia()">Reporte del día (CSV)</button></div>' +
@@ -4263,31 +4374,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           h += '<p class="vacio-msg">No hay contenedores registrados este día.</p>';
         } else {
           h += '<div class="reg-lista">';
-          for (var i = 0; i < lista.length; i++) {
-            var c = lista[i];
-            var comp = c.estado === 'Completado';
-            h += '<div class="reg-card">' +
-              '<div class="reg-cabeza"><span class="reg-num">' + esc(c.numero) + '</span>' +
-              '<span class="etiqueta ' + (comp ? 'et-completado' : 'et-reportado') + '">' + esc(c.estado || 'Reportado') + '</span></div>' +
-              (c.carga ? '<div class="reg-sub">Carga #: ' + esc(c.carga) + '</div>' : '') +
-              '<div class="reg-datos">' +
-              '<span><i>Puerta</i>' + (esc(c.puerta) || '—') + '</span>' +
-              '<span><i>Operación</i>' + esc(c.operacion || 'Descarga') + (c.operacion === 'Carga' && c.tipoCarga ? ' · ' + esc(c.tipoCarga) : '') + '</span>' +
-              '<span><i>Lumper</i>' + (esc(c.lumper) || '—') + '</span>' +
-              '<span><i>Chofer #</i>' + (esc(c.chofer) || '—') + '</span>' +
-              '<span><i>Destino</i>' + (esc(c.destino) || '—') + '</span>' +
-              '<span><i>Sello</i>' + (esc(c.sello) || '—') + '</span>' +
-              (c.numFotos ? '<span><i>Fotos</i>📷 ' + c.numFotos + ' foto(s)</span>' : '') +
-              '</div>' +
-              (c.notas ? '<div class="reg-notas">' + esc(c.notas) + '</div>' : '') +
-              '<div class="fila" style="gap:6px;margin-top:11px">' +
-              (c.numFotos ? '<button class="btn btn-claro btn-chico" onclick="verFotos(\'' + c._id + '\')">Ver fotos</button>' : '') +
-              '<button class="btn btn-claro btn-chico" onclick="abrirFormContenedor(\'' + c._id + '\', null)">Editar</button>' +
-              (comp
-                ? '<button class="btn btn-claro btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Reportado\')">Reabrir</button>'
-                : '<button class="btn btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Completado\')">Marcar completado</button>') +
-              '</div></div>';
-          }
+          for (var i = 0; i < lista.length; i++) h += tarjetaRegistroHTML(lista[i], false);
           h += '</div>';
         }
         h += '</div></div>';
@@ -4443,6 +4530,106 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         doc.text('Generado con H&P Connect · ' + selloAhoraLocal(), M, y);
         doc.save('reporte-hp-' + diaSel + '.pdf');
       }
+      function registrosRango() {
+        var todos = datos.contenedores || {}, arr = [];
+        for (var id in todos) {
+          var r = todos[id];
+          if (r.fecha >= repDesde && r.fecha <= repHasta) arr.push(r);
+        }
+        arr.sort(function (a, b) { return a.fecha < b.fecha ? -1 : (a.fecha > b.fecha ? 1 : (String(a.numero) < String(b.numero) ? -1 : 1)); });
+        return arr;
+      }
+      function totalesRango(lista) {
+        var tarifa = (datos.config && datos.config.tarifaDescarga) || 200;
+        var nC = 0, nG = 0, dineroC = 0, dineroL = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 }, nComp = 0;
+        for (var i = 0; i < lista.length; i++) {
+          var c = lista[i];
+          if (c.estado !== 'Completado') continue;
+          nComp++;
+          if (c.operacion === 'Carga') { nG++; dineroC += precioCarga(c.tipoCarga); dineroL += pagoLumper(c.tipoCarga); if (c.tipoCarga && est.hasOwnProperty(c.tipoCarga)) est[c.tipoCarga]++; }
+          else { nC++; dineroL += pagoLumper('Descarga'); }
+        }
+        return { tarifa: tarifa, nC: nC, nG: nG, dineroC: dineroC, dineroL: dineroL, est: est, nComp: nComp, total: nC * tarifa + dineroC };
+      }
+      function reporteRangoCSV() {
+        var lista = registrosRango(), t = totalesRango(lista);
+        var filas = [['Fecha', 'Contenedor', 'Carga #', 'Puerta', 'Operación', 'Tipo de carga', 'Lumper', 'Chofer #', 'Destino', 'Sello', 'Estado', 'Notas']];
+        for (var i = 0; i < lista.length; i++) {
+          var c = lista[i];
+          filas.push([c.fecha, c.numero, c.carga || '', c.puerta || '', c.operacion || '', c.tipoCarga || '', c.lumper || '', c.chofer || '', c.destino || '', c.sello || '', c.estado || '', c.notas || '']);
+        }
+        filas.push([]);
+        filas.push(['TOTALES (solo registros Completados)']);
+        filas.push(['Contenedores', t.nC, 'x $' + t.tarifa, '= $' + (t.nC * t.tarifa)]);
+        filas.push(['Cargas', t.nG, 'Floor ' + t.est['Floor'] + ' · Pallet ' + t.est['Pallet'] + ' · Mixta ' + t.est['Mixta'], '= $' + t.dineroC]);
+        filas.push(['Total ingresos', '$' + t.total]);
+        filas.push(['Pago a lumpers', '$' + t.dineroL]);
+        filas.push(['Margen tras lumpers', '$' + (t.total - t.dineroL), '(falta restar forklift drivers)']);
+        descargarCSV('reporte-hp-' + repDesde + '-a-' + repHasta + '.csv', filas);
+      }
+      function reporteRangoPDF() {
+        if (!window.jspdf) { toast('El PDF no cargó; usa el CSV'); return; }
+        var lista = registrosRango(), t = totalesRango(lista);
+        var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+        var W = 612, M = 36, y = 0;
+        function banda() {
+          doc.setFillColor(10, 31, 48); doc.rect(0, 0, W, 64, 'F');
+          doc.setFillColor(240, 165, 0); doc.roundedRect(M, 14, 52, 36, 6, 6, 'F');
+          doc.setTextColor(10, 31, 48); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
+          doc.text('H&P', M + 26, 38, { align: 'center' });
+          doc.setTextColor(255, 255, 255); doc.setFontSize(17);
+          doc.text('H&P Connect', M + 66, 32);
+          doc.setFontSize(9.5); doc.setTextColor(185, 201, 212);
+          doc.text('H&P Logistics Solutions - San Bernardino, CA', M + 66, 48);
+          doc.setTextColor(240, 165, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+          doc.text('REPORTE POR FECHAS', W - M, 38, { align: 'right' });
+        }
+        banda();
+        y = 88;
+        doc.setTextColor(13, 36, 56); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+        doc.text('Del ' + fechaLarga(repDesde) + ' al ' + fechaLarga(repHasta), M, y);
+        y += 8;
+        doc.setDrawColor(240, 165, 0); doc.setLineWidth(2); doc.line(M, y, W - M, y);
+        y += 22;
+        var cols = [ [M, 'Fecha'], [92, 'Número'], [248, 'Puerta'], [282, 'Operación'], [342, 'Tipo'], [382, 'Lumper'], [462, 'Destino'], [516, 'Estado'] ];
+        function cabeceraTabla() {
+          doc.setFillColor(13, 36, 56); doc.rect(M, y - 11, W - 2 * M, 16, 'F');
+          doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+          for (var i = 0; i < cols.length; i++) doc.text(cols[i][1], cols[i][0], y);
+          y += 16;
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 30, 30); doc.setFontSize(8.5);
+        }
+        cabeceraTabla();
+        for (var i = 0; i < lista.length; i++) {
+          var c = lista[i];
+          if (y > 720) { doc.addPage(); banda(); y = 88; cabeceraTabla(); }
+          var vals = [ String(c.fecha || '').slice(5), String(c.numero || '').slice(0, 20), String(c.puerta || '-'), String(c.operacion || ''), String(c.tipoCarga || '-'), String(c.lumper || '').slice(0, 13), String(c.destino || '').slice(0, 11), String(c.estado || '').slice(0, 13) ];
+          for (var j = 0; j < cols.length; j++) doc.text(vals[j], cols[j][0], y);
+          doc.setDrawColor(225, 230, 235); doc.setLineWidth(0.5); doc.line(M, y + 4, W - M, y + 4);
+          y += 15;
+        }
+        if (!lista.length) { doc.text('Sin registros en este rango de fechas.', M, y); y += 15; }
+        y += 10;
+        if (y > 690) { doc.addPage(); banda(); y = 88; }
+        doc.setDrawColor(240, 165, 0); doc.setLineWidth(2); doc.line(M, y, W - M, y);
+        y += 20;
+        doc.setTextColor(13, 36, 56); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+        doc.text('Registros en el rango: ' + lista.length + ' (completados: ' + t.nComp + ')', M, y);
+        y += 16;
+        doc.text('Contenedores: ' + t.nC + '  x  $' + t.tarifa + '  =  $' + (t.nC * t.tarifa).toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Cargas: ' + t.nG + '  (Floor ' + t.est['Floor'] + ' · Pallet ' + t.est['Pallet'] + ' · Mixta ' + t.est['Mixta'] + ')  =  $' + t.dineroC.toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Total del rango: $' + t.total.toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Pago a lumpers: $' + t.dineroL.toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Margen tras lumpers: $' + (t.total - t.dineroL).toLocaleString('en-US') + '  (falta restar forklift drivers)', M, y);
+        y += 22;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 130, 140);
+        doc.text('Totales calculados solo con registros en estado Completado · Generado con H&P Connect · ' + selloAhoraLocal(), M, y);
+        doc.save('reporte-hp-' + repDesde + '-a-' + repHasta + '.pdf');
+      }
       function selloAhoraLocal() {
         var d = new Date();
         function p(n) { return (n < 10 ? '0' : '') + n; }
@@ -4499,6 +4686,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var numero = val('fc_numero').replace(/^\s+|\s+$/g, '');
         if (!numero) { errorEnModal('Falta el número de contenedor.'); return; }
         var fecha = val('fc_fecha') || fFecha(new Date());
+        var claveNueva = normBusq(numero);
+        var todosC = datos.contenedores || {};
+        for (var idC in todosC) {
+          if (editandoCont && idC === editandoCont) continue;
+          var rc = todosC[idC];
+          if (rc.fecha === fecha && normBusq(rc.numero) === claveNueva) {
+            errorEnModal('⚠️ Ya existe un registro con el número ' + numero + ' en esta fecha. Ábrelo desde el calendario o la lista para editarlo; no se guardó el duplicado.');
+            return;
+          }
+        }
         var obj = {
           numero: numero,
           carga: val('fc_carga'),
