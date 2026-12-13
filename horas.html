@@ -161,19 +161,7 @@
           <button class="btn verde" onclick="exportarCSV()">⬇️ Descargar CSV de la semana</button>
         </div>
         <div class="card">
-          <b>Empleados</b>
-          <label>Nombre</label><input id="nuevo-nombre" placeholder="Nombre del empleado">
-          <label>Puesto</label>
-          <select id="nuevo-puesto" onchange="puestoCambio()" style="width:100%;padding:13px;font-size:17px;border-radius:10px;border:none;">
-            <option value="Forklift Driver">Forklift Driver</option>
-            <option value="Lumper">Lumper</option>
-          </select>
-          <label>Tarifa por hora ($)</label><input id="nuevo-tarifa" inputmode="decimal" placeholder="Ej. 20">
-          <label>PIN del empleado (4 dígitos)</label><input id="nuevo-pin" inputmode="numeric" maxlength="8" placeholder="Ej. 1234 — su clave para checar">
-          <div style="font-size:13px;color:#bfe3cd;margin-top:6px;">El número de empleado se genera solo, en orden: 0001, 0002, 0003… El lumper no lleva tarifa: se paga por contenedor.</div>
-          <button class="btn verde" onclick="agregarEmpleado()">Agregar empleado</button>
-          <div class="msg" id="nuevo-msg"></div>
-          <div id="admin-empleados"></div>
+          <b>Empleados (solo ver)</b><div style="font-size:13px;color:#bfe3cd;margin:6px 0 10px;">Los empleados se agregan y editan <b>solo desde el sistema H&P Connect</b> (sección Horas). Aquí solo se consultan.</div><div id="admin-empleados"></div>
         </div>
       </div>
       <button class="btn gris" onclick="volverNombres()">Volver</button>
@@ -461,42 +449,12 @@ function cargarTodoAdmin() {
     $("admin-empleados").innerHTML = h + "</table>";
   });
 }
-function puestoCambio() {
-  var esLumper = $("nuevo-puesto").value === "Lumper";
-  $("nuevo-tarifa").disabled = esLumper;
-  if (esLumper) $("nuevo-tarifa").value = "";
-}
 function pinUnico(emps) {
   var usados = {};
   for (var k in (emps || {})) { var p = String((emps[k] || {}).pin || ""); if (p) usados[p] = true; }
   var pin = "";
   do { pin = String(1000 + Math.floor(Math.random() * 9000)); } while (usados[pin]);
   return pin;
-}
-function agregarEmpleado() {
-  var n = $("nuevo-nombre").value.trim();
-  var puesto = $("nuevo-puesto").value;
-  var tarifaTxt = $("nuevo-tarifa").value.trim();
-  if (!n) { alert("Escribe el nombre del empleado."); return; }
-  if (puesto !== "Lumper" && !(parseFloat(tarifaTxt) > 0)) { alert("Pon la tarifa por hora del forklift driver."); return; }
-  /* Número consecutivo automático: el mayor ID numérico + 1,
-     con ceros a la izquierda (0001, 0002, 0003…). */
-  api("/horas/empleados", "GET", null, function (ok, emps) {
-    if (!ok) { alert("No se pudo conectar. Revisa el internet."); return; }
-    var max = 0;
-    for (var k in (emps || {})) { var v = parseInt(k, 10); if (!isNaN(v) && v > max) max = v; }
-    var s = String(max + 1);
-    while (s.length < 4) s = "0" + s;
-    var pinFinal = $("nuevo-pin").value.trim() || pinUnico(emps);
-    var datos = { nombre: n, pin: pinFinal, puesto: puesto, tarifa: puesto === "Lumper" ? "" : parseFloat(tarifaTxt) };
-    api("/horas/empleados/" + s, "PUT", datos, function (ok2) {
-      if (ok2) {
-        $("nuevo-msg").textContent = "✔ " + n + " agregado con PIN " + pinFinal + " — con ese PIN checa en la tablet.";
-        $("nuevo-nombre").value = ""; $("nuevo-tarifa").value = ""; $("nuevo-pin").value = "";
-        cargarTodoAdmin();
-      } else alert("No se pudo guardar.");
-    });
-  });
 }
 function redondear2(x) { return Math.floor(x * 100) / 100; }
 function resumenSemanal() {
