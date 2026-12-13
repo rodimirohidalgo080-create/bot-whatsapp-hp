@@ -853,6 +853,11 @@
         border-radius: 9px; flex: none;
         box-shadow: 0 2px 10px rgba(0,0,0,.25);
       }
+
+      /* Búho arrastrable */
+      .bot-muneco, .bot-burbuja { touch-action: none; }
+      .bot-muneco { cursor: grab; }
+      .bot-flot.arrastrando .bot-muneco { animation: none; cursor: grabbing; }
 </style>
   </head>
   <body>
@@ -3792,7 +3797,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         fb('GET', '/prestamos', null, function (st, r) { if (st === 200) { datos.prestamos = r || {}; } fin(); });
       }
       function btnRefrescarHTML() { return '<button class="btn btn-claro" onclick="refrescarAhora()">↻ Refrescar</button>'; }
-      function refrescarAhora() { cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
+      function refrescarAhora() { botPos = null; cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
       function limpiarFiltroCont() {
         filtroContTxt = '';
         var i = document.getElementById('filtroCont');
@@ -3912,8 +3917,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function botHTML() {
         if (!sesion) return '';
         if (botPara !== sesion.id) { botPara = sesion.id; botChat = []; botAbierto = false; botBurbuja = true; }
-        var h = '<div class="bot-flot">';
-        if (botBurbuja && !botAbierto) h += '<div class="bot-burbuja" onclick="botAbrir()">' + botBurbujaTxt() + '</div>';
+        var h = '<div class="bot-flot"' + (botPos ? ' style="left:' + botPos.x + 'px;top:' + botPos.y + 'px;right:auto;bottom:auto"' : '') + '>';
+        if (botBurbuja && !botAbierto) h += '<div class="bot-burbuja" onpointerdown="botDragStart(event)" onclick="botAbrir()">' + botBurbujaTxt() + '</div>';
         if (botAbierto) {
           h += '<div class="bot-panel">' +
             '<div class="bot-cabeza"><span class="bot-mini">' + BUHO_SVG + '</span>' +
@@ -3932,7 +3937,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<button onclick="botEnviar()">' + L('Enviar', 'Send', '发送') + '</button></div>' +
             '</div>';
         }
-        h += '<button class="bot-muneco" onclick="botToggle()" title="' + L('Asistente', 'Assistant', '助手') + '">' + BUHO_SVG + '</button></div>';
+        h += '<button class="bot-muneco" onpointerdown="botDragStart(event)" onclick="botToggle()" title="' + L('Asistente', 'Assistant', '助手') + '">' + BUHO_SVG + '</button></div>';
         return h;
       }
       function botMsgsHTML() {
@@ -3948,7 +3953,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (el) { el.innerHTML = botMsgsHTML(); el.scrollTop = el.scrollHeight; }
       }
       function botDecir(texto) { botChat.push({ de: 'bot', texto: texto }); botPintar(); }
+      var botPos = null, botSuprimir = false;
+      function botDragStart(e) {
+        var flot = e.currentTarget.closest('.bot-flot');
+        if (!flot) return;
+        var r = flot.getBoundingClientRect();
+        var x0 = e.clientX, y0 = e.clientY, movio = false;
+        function mv(ev) {
+          var dx = ev.clientX - x0, dy = ev.clientY - y0;
+          if (!movio && Math.abs(dx) + Math.abs(dy) < 7) return;
+          movio = true; flot.classList.add('arrastrando');
+          var nx = Math.min(Math.max(4, r.left + dx), window.innerWidth - r.width - 4);
+          var ny = Math.min(Math.max(4, r.top + dy), window.innerHeight - r.height - 4);
+          flot.style.left = nx + 'px'; flot.style.top = ny + 'px'; flot.style.right = 'auto'; flot.style.bottom = 'auto';
+          botPos = { x: Math.round(nx), y: Math.round(ny) };
+        }
+        function up() {
+          window.removeEventListener('pointermove', mv);
+          window.removeEventListener('pointerup', up);
+          flot.classList.remove('arrastrando');
+          if (movio) { botSuprimir = true; setTimeout(function () { botSuprimir = false; }, 120); }
+        }
+        window.addEventListener('pointermove', mv);
+        window.addEventListener('pointerup', up);
+      }
       function botAbrir() {
+        if (botSuprimir) return;
         botBurbuja = false; botAbierto = true; render();
         if (!botChat.length) {
           botDecir(botSaludoTxt() + ' 👋 ' + L('Soy el búho de H&P. Pregúntame por contenedores, cargas, puertas, quién está en turno o el margen — o dime a qué sección quieres ir.', "I'm the H&P owl. Ask me about containers, loads, doors, who's on shift or the margin — or tell me which section to open.", '我是 H&P 的猫头鹰。问我集装箱、装车、码头门、谁在岗或利润，也可以让我打开某个板块。'));
@@ -3956,7 +3986,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var inp = document.getElementById('botInput'); if (inp) inp.focus();
       }
       function botCerrarPanel() { botAbierto = false; render(); }
-      function botToggle() { if (botAbierto) botCerrarPanel(); else botAbrir(); }
+      function botToggle() {
+        if (botSuprimir) return; if (botAbierto) botCerrarPanel(); else botAbrir(); }
       function botPregunta(q) {
         botChat.push({ de: 'yo', texto: esc(q) });
         botPintar();
