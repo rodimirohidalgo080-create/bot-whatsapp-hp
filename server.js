@@ -221,6 +221,7 @@ function enviarRespuesta(from, mensaje) {
 /* ---------- OCR (lee el número desde la foto) ---------- */
 
 var leerNumeroDeFoto = require('./ocr-foto').leerNumeroDeFoto;
+var extraerCargaTexto = require('./ocr-carga').extraerCargaTexto;
 
 /* ---------- Lógica principal ---------- */
 
@@ -256,7 +257,7 @@ function procesarMensaje(form) {
       var ahora = Date.now();
       if (ahora - (meta.ultimoAviso || 0) > 3 * 60 * 1000) {
         fb('PATCH', RUTA_PEND_META, { ultimoAviso: ahora }, function () {});
-        enviarRespuesta(from, '📸 Recibí ' + cuantas + ' foto(s), pero no les pude leer el número de contenedor. Mándame el número en un mensaje de texto (ejemplo: ZCSU7448281) y junto tus fotos. Sin el número, NO se registran.');
+        enviarRespuesta(from, '📸 Recibí ' + cuantas + ' foto(s), pero no les pude leer el número de contenedor ni el de la lista de carga. Mándame el número en un mensaje de texto (ejemplo: ZCSU7448281 o 13151LD) y junto tus fotos. Sin el número, NO se registran.');
       } else {
         enviarRespuesta(from, '📸 Foto guardada. Sigo esperando el número de contenedor.');
       }
@@ -291,6 +292,11 @@ function procesarMensaje(form) {
     function trasDescarga() {
       if (numeroTexto) {
         registrarConNumero(numeroTexto, descargadas);
+        return;
+      }
+      var numeroCargaTexto = extraerCargaTexto(body);
+      if (numeroCargaTexto) {
+        registrarCarga(numeroCargaTexto, descargadas, null);
         return;
       }
       /* Sin número en el texto: leerlo de las fotos, una por una */
@@ -328,6 +334,7 @@ function procesarMensaje(form) {
         leerNumeroDeFoto(d.buffer, function (resFoto) {
           if (resFoto && resFoto.patron) patronVisto = true;
           if (resFoto && resFoto.numero) registrarConNumero(resFoto.numero, descargadas);
+          else if (resFoto && resFoto.carga && resFoto.carga.numero) registrarCarga(resFoto.carga.numero, descargadas, resFoto.carga);
           else siguiente();
         });
       }
@@ -344,29 +351,65 @@ function procesarMensaje(form) {
       asignarPuertaAReciente(puertaTexto);
       return;
     }
-    enviarRespuesta(from, 'No encontré el número de contenedor. ' +
-      'Manda la foto junto con el número de contenedor (ejemplo: MSKU1234567).');
+    var numCargaSolo = extraerCargaTexto(body);
+    if (numCargaSolo) {
+      registrarCarga(numCargaSolo, [], null);
+      return;
+    }
+    enviarRespuesta(from, 'No encontré el número de contenedor ni el de la lista de carga. ' +
+      'Manda la foto junto con el número (ejemplos: MSKU1234567 o 13151LD).');
     return;
   }
   registrarConNumero(numeroTexto, []);
 
-  /* Anota la puerta en el último contenedor del remitente */
+  /* Anota la puerta en el último registro (contenedor o carga)
+     que este remitente haya hecho en los últimos 30 minutos */
   function asignarPuertaAReciente(puerta) {
-    fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
-      if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 30 * 60 * 1000) {
-        enviarRespuesta(from, 'El número ' + puerta + ' lo tomo como la PUERTA, pero no tienes ningún contenedor reciente registrado. Primero manda la foto del contenedor.');
+    fb('GET', '/vl/ultimoRegistro/' + claveFrom, null, function (eR, sR, ultR) {
+      if (!eR && ultR && ultR.numero && (Date.now() - (ultR.ts || 0)) <= 30 * 60 * 1000) {
+        anotar(ultR, ultR.tipo === 'carga' ? 'la carga' : 'el contenedor');
         return;
       }
+      fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
+        if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 30 * 60 * 1000) {
+          enviarRespuesta(from, 'El número ' + puerta + ' lo tomo como la PUERTA, pero no tienes ningún contenedor ni carga reciente registrada. Primero manda la foto.');
+          return;
+        }
+        anotar(ult, 'el contenedor');
+      });
+    });
+    function anotar(ult, etiqueta) {
       fb('PATCH', '/vl/contenedores/' + ult.contId, { puerta: puerta }, function (eP) {
         if (eP) { enviarRespuesta(from, 'No pude anotar la puerta ' + puerta + '. Intenta de nuevo.'); return; }
-        enviarRespuesta(from, '✅ Puerta ' + puerta + ' registrada para el contenedor ' + ult.numero + '.');
+        enviarRespuesta(from, '✅ Puerta ' + puerta + ' registrada para ' + etiqueta + ' ' + ult.numero + '.');
       });
+    }
+  }
+
+  /* Notas de una carga con lo que el OCR sacó de la lista */
+  function notasDeCarga(datos) {
+    var partes = [];
+    if (datos && datos.tipo) partes.push('Tipo: ' + datos.tipo);
+    if (datos && datos.totales && datos.totales.length) partes.push(datos.totales.join(' / '));
+    partes.push('Reportado por WhatsApp');
+    return partes.join(' · ');
+  }
+
+  /* Una CARGA (traila) se registra igual que un contenedor, pero
+     con operación «Carga» y el número de la Loading List. */
+  function registrarCarga(numero, descargadasMsg, datos) {
+    registrarConNumero(numero, descargadasMsg, {
+      operacion: 'Carga',
+      destino: (datos && datos.destino) || '',
+      tipoCarga: (datos && datos.tipo) || '',
+      notas: notasDeCarga(datos)
     });
   }
 
   /* Con el número conocido: rescata pendientes, guarda las fotos
-     del mensaje y crea/actualiza el registro del contenedor. */
-  function registrarConNumero(numero, descargadasMsg) {
+     del mensaje y crea/actualiza el registro del contenedor.
+     opcCarga: cuando es una carga, {operacion, destino, notas}. */
+  function registrarConNumero(numero, descargadasMsg, opcCarga) {
     fb('GET', RUTA_PEND_FOTOS, null, function (errPend, stPend, pendFotos) {
       var entradas = [];
       if (!errPend && pendFotos) {
@@ -379,7 +422,7 @@ function procesarMensaje(form) {
       function trasRescate() {
         if (entradas.length) fb('DELETE', RUTA_PEND_FOTOS, null, function () {});
         guardarFotosDelMensaje(numero, descargadasMsg, function (idsMsg, fallo, dups) {
-          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo, puertaTexto, dups);
+          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo, puertaTexto, dups, opcCarga || null);
         });
       }
       if (!entradas.length) { trasRescate(); return; }
@@ -400,15 +443,27 @@ function procesarMensaje(form) {
      se pegaba al anterior (pasó con MSMU6993610 el 2026-12-12).
      cb(true) si se juntaron. */
   function intentarAdjuntarAReciente(descargadasMsg, cb) {
-    fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
-      if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 4 * 60 * 1000) { cb(false); return; }
-      var numeroR = ult.numero;
+    /* Primero el registro más reciente del remitente (puede ser
+       una CARGA: la foto de la traila se junta a su carga); si no
+       hay, el último contenedor (compatibilidad). */
+    fb('GET', '/vl/ultimoRegistro/' + claveFrom, null, function (eR, sR, ultR) {
+      if (!eR && ultR && ultR.numero && (Date.now() - (ultR.ts || 0)) <= 4 * 60 * 1000) {
+        adjuntar(ultR.numero, ultR.tipo === 'carga' ? 'Carga' : 'Descarga', ultR.tipo === 'carga' ? 'la carga' : 'el contenedor');
+        return;
+      }
+      fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
+        if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 4 * 60 * 1000) { cb(false); return; }
+        adjuntar(ult.numero, 'Descarga', 'el contenedor');
+      });
+    });
+    function adjuntar(numeroR, operacionR, etiqueta) {
       fb('GET', '/vl/contenedores', null, function (eC, sC, conts) {
         if (eC || !conts) { cb(false); return; }
         var contId = null;
         for (var id in conts) {
           var c = conts[id];
-          if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numeroR) { contId = id; break; }
+          if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numeroR &&
+              (c.operacion || 'Descarga') === operacionR) { contId = id; break; }
         }
         if (!contId) { cb(false); return; }
         guardarFotosDelMensaje(numeroR, descargadasMsg, function (ids, fallo, dups) {
@@ -423,16 +478,16 @@ function procesarMensaje(form) {
             if (puertaTexto) cambios.puerta = puertaTexto;
             fb('PATCH', '/vl/contenedores/' + contId, cambios, function () {
               if (ids.length) {
-                enviarRespuesta(from, '✅ Foto(s) agregada(s) al contenedor ' + numeroR + ': ' + ids.length + '. Total en el sistema: ' + total + '.');
+                enviarRespuesta(from, '✅ Foto(s) agregada(s) a ' + etiqueta + ' ' + numeroR + ': ' + ids.length + '. Total en el sistema: ' + total + '.');
               } else {
-                enviarRespuesta(from, '♻️ Esa foto ya estaba en el contenedor ' + numeroR + '. Total en el sistema: ' + total + '.');
+                enviarRespuesta(from, '♻️ Esa foto ya estaba en ' + etiqueta + ' ' + numeroR + '. Total en el sistema: ' + total + '.');
               }
               cb(true);
             });
           });
         });
       });
-    });
+    }
   }
 
   /* Guarda las fotos del mensaje bajo el contenedor, SALTANDO
@@ -468,40 +523,56 @@ function procesarMensaje(form) {
     });
   }
 
-  function flujoPrincipal(numero, fotoIds, falloFoto, puerta, dups) {
+  function flujoPrincipal(numero, fotoIds, falloFoto, puerta, dups, opc) {
+    var operacion = (opc && opc.operacion) || 'Descarga';
+    var esCarga = operacion === 'Carga';
+    var etiqueta = esCarga ? 'Carga' : 'Contenedor';
     /* 1) Mapa de teléfonos → nombre de lumper */
     fb('GET', '/vl/config/lumpers', null, function (errL, stL, lumpers) {
       var lumper = 'WhatsApp';
       if (!errL && lumpers && from && lumpers[from]) lumper = String(lumpers[from]);
 
-      /* 2) Buscar si hoy ya existe un registro de este contenedor */
+      /* 2) Buscar si hoy ya existe un registro con este número */
       fb('GET', '/vl/contenedores', null, function (errC, stC, contenedores) {
         if (errC || stC !== 200) {
-          enviarRespuesta(from, 'Hubo un problema guardando el contenedor ' + numero + '. Intenta de nuevo.');
+          enviarRespuesta(from, 'Hubo un problema guardando ' + (esCarga ? 'la carga ' : 'el contenedor ') + numero + '. Intenta de nuevo.');
           return;
         }
         contenedores = contenedores || {};
         var idExistente = null;
         for (var id in contenedores) {
           var c = contenedores[id];
-          if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numero) { idExistente = id; break; }
+          if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numero &&
+              (c.operacion || 'Descarga') === operacion) { idExistente = id; break; }
         }
 
         function seguirConRegistro(contId) {
-          /* Recordar el último contenedor de este remitente (para
-             juntarle después las fotos sin número, ej. el candado) */
-          fb('PATCH', '/vl/ultimoContenedor/' + claveFrom, { numero: numero, ts: Date.now(), contId: contId }, function () {});
+          /* Recordar el último registro de este remitente (para
+             juntarle después las fotos sin número: el candado del
+             contenedor o la foto de la traila en la carga) */
+          fb('PATCH', '/vl/ultimoRegistro/' + claveFrom, { numero: numero, ts: Date.now(), contId: contId, tipo: esCarga ? 'carga' : 'contenedor' }, function () {});
+          if (esCarga) {
+            fb('PATCH', '/vl/ultimaCarga/' + claveFrom, { numero: numero, ts: Date.now(), contId: contId }, function () {});
+          } else {
+            fb('PATCH', '/vl/ultimoContenedor/' + claveFrom, { numero: numero, ts: Date.now(), contId: contId }, function () {});
+          }
           /* Si el mensaje traía la puerta (caption) y el registro
              no la tiene, se la ponemos */
           if (puerta && !(contenedores[contId] || {}).puerta) {
             fb('PATCH', '/vl/contenedores/' + contId, { puerta: puerta }, function () {});
           }
+          /* En una carga, el estilo (Floor/Pallet/Mixta) que el
+             OCR sacó de la lista se guarda en su campo propio
+             para que la contadora sepa cuánto cobrar */
+          if (opc && opc.tipoCarga && !(contenedores[contId] || {}).tipoCarga) {
+            fb('PATCH', '/vl/contenedores/' + contId, { tipoCarga: opc.tipoCarga }, function () {});
+          }
           if (!fotoIds.length) {
             var actual0 = contenedores[contId] || {};
             if (dups) {
-              enviarRespuesta(from, '♻️ Esa(s) foto(s) ya estaba(n) en el contenedor ' + numero + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+              enviarRespuesta(from, '♻️ Esa(s) foto(s) ya estaba(n) en ' + (esCarga ? 'la carga ' : 'el contenedor ') + numero + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
             } else {
-              enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+              enviarRespuesta(from, '✅ ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
             }
             return;
           }
@@ -518,10 +589,12 @@ function procesarMensaje(form) {
             for (var k in fotos) total++;
             fb('PATCH', '/vl/contenedores/' + contId, { fotos: fotos, numFotos: total }, function (errP) {
               if (errP || fallo) {
-                enviarRespuesta(from, 'Contenedor ' + numero + ': se guardó el registro, pero alguna foto falló. Total en el sistema: ' + total + '.');
+                enviarRespuesta(from, etiqueta + ' ' + numero + ': se guardó el registro, pero alguna foto falló. Total en el sistema: ' + total + '.');
               } else {
-                enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado: ' +
-                  fotoIds2.length + ' foto(s). Total en el sistema: ' + total + '.');
+                var extra = '';
+                if (esCarga && opc && opc.destino) extra = ' Destino: ' + opc.destino + '.';
+                enviarRespuesta(from, (esCarga ? '🚛' : '✅') + ' ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + ': ' +
+                  fotoIds2.length + ' foto(s). Total en el sistema: ' + total + '.' + extra);
               }
             });
           });
@@ -536,12 +609,13 @@ function procesarMensaje(form) {
             carga: '',
             fecha: fechaHoy,
             puerta: puerta || '',
-            operacion: 'Descarga',
+            operacion: operacion,
+            tipoCarga: (opc && opc.tipoCarga) || '',
             lumper: lumper,
             chofer: '',
-            destino: '',
+            destino: (opc && opc.destino) || '',
             sello: '',
-            notas: 'Reportado por WhatsApp',
+            notas: (opc && opc.notas) || 'Reportado por WhatsApp',
             estado: 'Reportado',
             creadoPor: 'WhatsApp',
             creadoCuando: selloLA(),
@@ -550,7 +624,7 @@ function procesarMensaje(form) {
           };
           fb('POST', '/vl/contenedores', nuevo, function (errN, stN, respN) {
             if (errN || !respN || !respN.name) {
-              enviarRespuesta(from, 'Hubo un problema guardando el contenedor ' + numero + '. Intenta de nuevo.');
+              enviarRespuesta(from, 'Hubo un problema guardando ' + (esCarga ? 'la carga ' : 'el contenedor ') + numero + '. Intenta de nuevo.');
               return;
             }
             contenedores[respN.name] = nuevo;

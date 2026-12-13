@@ -18,6 +18,8 @@ var detectarPatron = ocrNumero.detectarPatron;
 var detectarDigitos = ocrNumero.detectarDigitos;
 var resolverPorDigitos = ocrNumero.resolverPorDigitos;
 var desempatarPorLetras = ocrNumero.desempatarPorLetras;
+var ocrCarga = require('./ocr-carga');
+var extraerCarga = ocrCarga.extraerCarga;
 
 var workerPromise = null;
 var cola = Promise.resolve();
@@ -134,6 +136,39 @@ function porDigitos(textos) {
   return null;
 }
 
+/* Variantes para la Loading List (carga): el número va impreso
+   grande en el encabezado, a la izquierda junto al código de
+   barras. Recortes A COLOR (los grises con contraste fallaron
+   en la foto real de prueba). Si la foto viene girada, se prueba
+   también rotada ±90°. */
+async function variantesCarga(buffer, angulo) {
+  var Jimp = require('jimp').Jimp;
+  var img = await Jimp.read(buffer);
+  if (angulo) {
+    try { img.rotate(angulo); } catch (e) { img.rotate({ angle: angulo }); }
+  }
+  var out = [];
+  /* La franja del número varía según cuánto escritorio salga en
+     la foto (en una lista empezaba al 33% y en otra al 20%), así
+     que los recortes van anchos: del 8% al 50% de la altura. */
+  var zona = img.clone();
+  zona.crop({ x: 0, y: Math.floor(img.height * 0.08), w: Math.floor(img.width * 0.58), h: Math.floor(img.height * 0.40) });
+  if (zona.width < 1400) zona.scale(1400 / zona.width);
+  out.push({ nombre: 'carga-zona', buffer: await zona.getBuffer('image/png') });
+  var mitad = img.clone();
+  mitad.crop({ x: 0, y: Math.floor(img.height * 0.10), w: Math.floor(img.width * 0.62), h: Math.floor(img.height * 0.40) });
+  if (mitad.width < 1400) mitad.scale(1400 / mitad.width);
+  out.push({ nombre: 'carga-mitad', buffer: await mitad.getBuffer('image/png') });
+  /* Banda superior completa: en la lista mixta girada fue la
+     que mejor leyó el número; da la tercera lectura para
+     corroborar. */
+  var banda = img.clone();
+  banda.crop({ x: 0, y: 0, w: img.width, h: Math.floor(img.height * 0.38) });
+  if (banda.width < 1600) banda.scale(1600 / banda.width);
+  out.push({ nombre: 'carga-banda', buffer: await banda.getBuffer('image/png') });
+  return out;
+}
+
 function leerNumeroDeFoto(buffer, cb) {
   cola = cola.then(async function () {
     var worker = null;
@@ -155,7 +190,66 @@ function leerNumeroDeFoto(buffer, cb) {
       var elegido = elegir(resultados);
       var dig = porDigitos(textos);
       if (dig) { elegido = { numero: dig, nivel: 'A' }; patron = true; }
-      if (!elegido || elegido.nivel !== 'A') {
+      /* Sin número de contenedor: puede ser la foto de una Loading
+         List (una CARGA/traila). Se busca su número (#13151LD,
+         #20870) en recortes del encabezado, con corroboración de
+         2+ pasadas (no hay dígito verificador que lo valide).
+         Va ANTES del pase PSM 11 de contenedores: ese modo deja
+         el worker degradado y la lista se leería mal. */
+      var carga = null;
+      if (!elegido) {
+        var textosZona = [];
+        var varsC = await variantesCarga(buffer, 0);
+        for (i = 0; i < varsC.length; i++) {
+          rec = await worker.recognize(varsC[i].buffer);
+          textosZona.push(rec.data.text);
+          textos.push(rec.data.text);
+        }
+        carga = extraerCarga(textosZona, textos);
+        if (!carga) {
+          /* La foto pudo venir girada (la lista se fotografió de
+             lado): se reintenta con la imagen rotada ±90°. Va
+             ANTES del pase PSM 11: ese modo degrada el worker y
+             las rotaciones saldrían como basura (pasó en pruebas
+             con la lista mixta #20870). */
+          var angs = [90, -90];
+          var varsR90 = null, tzR90 = null;
+          for (var a = 0; a < angs.length && !carga; a++) {
+            try {
+              var varsR = await variantesCarga(buffer, angs[a]);
+              var tzR = [];
+              for (i = 0; i < varsR.length; i++) {
+                rec = await worker.recognize(varsR[i].buffer);
+                tzR.push(rec.data.text);
+                textos.push(rec.data.text);
+              }
+              if (angs[a] === 90) { varsR90 = varsR; tzR90 = tzR; }
+              carga = extraerCarga(tzR, textos);
+            } catch (e) { /* rotación no disponible */ }
+          }
+        }
+        if (!carga) {
+          try {
+            usoPSM11 = true;
+            await worker.setParameters({ tessedit_pageseg_mode: '11' });
+            rec = await worker.recognize(varsC[0].buffer);
+            textosZona.push(rec.data.text);
+            textos.push(rec.data.text);
+            carga = extraerCarga(textosZona, textos);
+            /* Último recurso: PSM 11 también sobre la zona ROTADA
+               (una lista girada pudo quedar a UNA sola lectura de
+               corroborarse; pasó en pruebas con la lista girada) */
+            if (!carga && varsR90) {
+              rec = await worker.recognize(varsR90[0].buffer);
+              textos.push(rec.data.text);
+              carga = extraerCarga((tzR90 || []).concat([rec.data.text]), textos);
+            }
+            await worker.setParameters({ tessedit_pageseg_mode: '3' });
+          } catch (e) { /* sin pase extra */ }
+          carga = carga || extraerCarga(textosZona, textos);
+        }
+      }
+      if ((!elegido || elegido.nivel !== 'A') && !carga) {
         try {
           usoPSM11 = true;
           await worker.setParameters({ tessedit_pageseg_mode: '11' });
@@ -171,10 +265,10 @@ function leerNumeroDeFoto(buffer, cb) {
         dig = porDigitos(textos);
         if (dig) { elegido = { numero: dig, nivel: 'A' }; patron = true; }
       }
-      cb({ numero: elegido ? elegido.numero : null, patron: patron });
+      cb({ numero: elegido ? elegido.numero : null, patron: patron, carga: carga });
     } catch (e) {
       console.log('OCR falló: ' + e.message);
-      cb({ numero: null, patron: false });
+      cb({ numero: null, patron: false, carga: null });
     }
     /* OJO: en este tesseract, tras un pase en PSM 11 el worker ya
        NO vuelve a leer bien aunque se regrese el parámetro a 3
