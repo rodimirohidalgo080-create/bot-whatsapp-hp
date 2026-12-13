@@ -40,6 +40,7 @@ var http = require('http');
 var https = require('https');
 var path = require('path');
 var crypto = require('crypto');
+var fs = require('fs');
 
 /* La extracción del número desde el texto OCR vive en
    ocr-numero.js; la lectura de la foto, en ocr-foto.js. */
@@ -638,12 +639,33 @@ function procesarMensaje(form) {
 
 /* ---------- Servidor ---------- */
 
+/* La app de la tablet «Registro de Horas» se sirve como página
+   web en /horas (URL fija y corta, para favoritos de la tablet).
+   El archivo horas.html vive en este mismo repo. */
+var PAGINA_HORAS = null;
+try {
+  PAGINA_HORAS = fs.readFileSync(path.join(__dirname, 'horas.html'));
+} catch (e) {
+  console.log('No se pudo leer horas.html: ' + e.message);
+}
+
 var servidor = http.createServer(function (req, res) {
   var ruta = new URL(req.url, 'http://localhost').pathname;
 
   if (req.method === 'GET' && ruta === '/') {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Bot de contenedores H&P activo');
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/horas' || ruta === '/horas.html')) {
+    if (PAGINA_HORAS) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(PAGINA_HORAS);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de horas no disponible');
+    }
     return;
   }
 

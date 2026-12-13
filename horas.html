@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de Horas — H&P</title>
+<style>
+  * { box-sizing: border-box; font-family: Arial, sans-serif; }
+  body { margin: 0; background: #eef1f4; color: #222; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .oculto { display: none; }
+  .msg { text-align: center; font-size: 15px; min-height: 22px; margin: 8px 0; color: #b3540a; }
+  /* ---------- TABLETA: toca tu nombre ---------- */
+  .cab { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 0; }
+  .logo { font-weight: bold; color: #14477a; font-size: 19px; line-height: 1.1; }
+  .logo small { display: block; font-size: 10px; letter-spacing: 2px; color: #5a7186; }
+  .reloj-top { font-size: 20px; font-weight: bold; color: #333; }
+  .titulo-toca { text-align: center; font-size: 26px; font-weight: bold; color: #333; margin: 14px 0 4px; }
+  .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 4px; margin-top: 10px; }
+  .persona { width: 23%; min-width: 120px; text-align: center; cursor: pointer; padding: 8px 2px; }
+  .persona:active { opacity: .75; }
+  .circulo { width: 96px; height: 96px; margin: 0 auto; border-radius: 50%;
+             background: radial-gradient(circle at 35% 30%, #e8eef3, #9fb2c1 55%, #71879a);
+             border: 3px solid #8496a7; box-shadow: 0 4px 8px rgba(0,0,0,.25), inset 0 2px 5px rgba(255,255,255,.7);
+             display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+  .circulo .ini { font-size: 33px; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,.45); line-height: 1; }
+  .circulo .hp { font-size: 8px; letter-spacing: 1px; margin-top: 3px; opacity: .85; }
+  .persona .nom { font-weight: bold; font-size: 15.5px; margin-top: 7px; color: #2b2b2b; }
+  .persona .est { font-size: 13px; margin-top: 1px; }
+  .est-fuera { color: #5a7186; } .est-dentro { color: #1e8a3c; font-weight: bold; } .est-comida { color: #d98a16; font-weight: bold; }
+  /* ---------- PIN ---------- */
+  .pin-wrap { max-width: 380px; margin: 0 auto; text-align: center; }
+  .pin-nombre { font-size: 22px; font-weight: bold; margin: 10px 0 2px; }
+  .pin-dots { font-size: 34px; letter-spacing: 12px; min-height: 46px; color: #14477a; }
+  .pad { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+  .pad button { width: 30%; padding: 17px 0; font-size: 24px; font-weight: bold; border: none; border-radius: 12px;
+                background: #fff; color: #14477a; box-shadow: 0 2px 5px rgba(0,0,0,.18); cursor: pointer; }
+  .pad button:active { background: #d7e5f0; }
+  .pad .ok { background: #2fa84f; color: #fff; }
+  .pad .util { background: #e3e8ec; color: #444; font-size: 19px; }
+  /* ---------- pantallas oscuras (empleado/admin) ---------- */
+  .oscuro { background: #0f2e1d; color: #fff; border-radius: 14px; padding: 16px; margin-top: 10px; }
+  .oscuro label { display: block; font-size: 14px; margin: 10px 0 4px; color: #bfe3cd; }
+  .oscuro input { width: 100%; padding: 13px; font-size: 17px; border-radius: 10px; border: none; }
+  .btn { display: block; width: 100%; padding: 17px; margin: 10px 0; font-size: 19px; font-weight: bold;
+         border: none; border-radius: 12px; color: #fff; cursor: pointer; }
+  .btn:active { opacity: .8; }
+  .verde { background: #2fa84f; } .azul { background: #1f6fb2; } .naranja { background: #d98a16; }
+  .rojo { background: #c0272d; } .gris { background: #5a6b60; }
+  .card { background: #17452c; border-radius: 12px; padding: 14px; margin: 12px 0; }
+  .estado { font-size: 16px; text-align: center; padding: 10px; background: #0b2013; border-radius: 10px; }
+  .hora { font-size: 30px; text-align: center; font-weight: bold; margin: 4px 0; }
+  .oscuro .msg { color: #ffe08a; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .oscuro td, .oscuro th { border-bottom: 1px solid #2c5c40; padding: 6px 4px; text-align: left; }
+  .btn-admin { display: block; margin: 22px auto 6px; padding: 11px 26px; font-size: 14px; border: none;
+               border-radius: 10px; background: #c8d2da; color: #33506b; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TABLETA: TOCA TU NOMBRE -->
+  <div id="pantalla-nombres">
+    <div class="cab">
+      <div class="logo">H&amp;P Logistics<small>SOLUTIONS</small></div>
+      <div class="reloj-top" id="reloj-top">--:--</div>
+    </div>
+    <div class="titulo-toca">Toca tu nombre</div>
+    <div class="msg" id="nombres-msg"></div>
+    <div class="grid" id="grid-nombres"></div>
+    <button class="btn-admin" onclick="mostrarAdmin()">Panel de Rodimiro (admin)</button>
+  </div>
+
+  <!-- PIN -->
+  <div id="pantalla-pin" class="oculto">
+    <div class="pin-wrap">
+      <div class="pin-nombre" id="pin-nombre">—</div>
+      <div style="color:#5a7186;">Escribe tu PIN</div>
+      <div class="pin-dots" id="pin-dots"></div>
+      <div class="msg" id="pin-msg"></div>
+      <div class="pad" id="pad"></div>
+    </div>
+  </div>
+
+  <!-- EMPLEADO -->
+  <div id="pantalla-empleado" class="oculto">
+    <div class="oscuro">
+      <div class="card">
+        <div style="text-align:center;font-size:18px;"><b id="emp-nombre"></b></div>
+        <div class="hora" id="reloj">--:--:--</div>
+        <div class="estado" id="emp-estado">—</div>
+      </div>
+      <button class="btn verde" onclick="registrar('ENTRADA')">✅ ENTRADA</button>
+      <button class="btn naranja" onclick="registrar('SALIDA_COMER')">🍽️ SALIDA A COMER</button>
+      <button class="btn azul" onclick="registrar('REGRESO_COMER')">↩️ REGRESO DE COMER</button>
+      <button class="btn rojo" onclick="registrar('SALIDA')">🔴 SALIDA</button>
+      <div class="msg" id="emp-msg"></div>
+      <div class="card"><b>Mis registros de hoy</b><div id="emp-hoy"></div></div>
+      <button class="btn gris" onclick="salir()">Cambiar de empleado</button>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="pantalla-admin" class="oculto">
+    <div class="oscuro">
+      <div class="card">
+        <b>Panel de Rodimiro</b>
+        <label>PIN de admin</label>
+        <input id="admin-pin" type="password" inputmode="numeric" placeholder="PIN admin">
+        <button class="btn verde" onclick="entrarAdmin()">Entrar al panel</button>
+        <div class="msg" id="admin-msg"></div>
+      </div>
+      <div id="admin-contenido" class="oculto">
+        <div class="card">
+          <b>Registros de hoy</b>
+          <button class="btn azul" id="btn-foto" onclick="alternarFoto()">Foto en cada registro: …</button>
+          <div id="admin-hoy"></div>
+        </div>
+        <div class="card">
+          <b>Resumen semanal (lunes a domingo)</b>
+          <label>Semana que empieza el lunes:</label>
+          <input id="admin-lunes" type="date">
+          <button class="btn azul" onclick="resumenSemanal()">Ver resumen</button>
+          <div id="admin-resumen"></div>
+          <button class="btn verde" onclick="exportarCSV()">⬇️ Descargar CSV de la semana</button>
+        </div>
+        <div class="card">
+          <b>Empleados</b>
+          <label>Nombre</label><input id="nuevo-nombre" placeholder="Nombre del empleado">
+          <label>ID</label><input id="nuevo-id" inputmode="numeric" placeholder="Ej. 1001">
+          <label>PIN</label><input id="nuevo-pin" inputmode="numeric" placeholder="PIN">
+          <button class="btn verde" onclick="agregarEmpleado()">Agregar empleado</button>
+          <div id="admin-empleados"></div>
+        </div>
+      </div>
+      <button class="btn gris" onclick="volverNombres()">Volver</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="camara" accept="image/*" capture="user" style="display:none" onchange="fotoTomada(this)">
+
+<script>
+var DB = "https://articulosperdidos-66aa6-default-rtdb.firebaseio.com";
+var fotoObligatoria = true;
+var tipoPendiente = null;
+var sesion = null;        // {id, nombre}
+var adminOK = false;
+var cacheRegistros = {};
+var cacheEmpleados = {};
+var selEmpleado = null;   // {id, nombre, pin}
+var pinTecleado = "";
+
+function api(path, metodo, datos, cb) {
+  var x = new XMLHttpRequest();
+  x.open(metodo, DB + path + ".json", true);
+  x.onreadystatechange = function () {
+    if (x.readyState === 4) {
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      cb(x.status >= 200 && x.status < 300, r);
+    }
+  };
+  x.send(datos ? JSON.stringify(datos) : null);
+}
+function hoyStr(d) {
+  d = d || new Date();
+  var m = ("0" + (d.getMonth() + 1)).slice(-2), dd = ("0" + d.getDate()).slice(-2);
+  return d.getFullYear() + "-" + m + "-" + dd;
+}
+function horaStr(ts) {
+  var d = new Date(ts), h = d.getHours(), ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+  return h + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2) + " " + ap;
+}
+function horaCorta(ts) {
+  var d = new Date(ts), h = d.getHours(), ap = h >= 12 ? "p.m." : "a.m."; h = h % 12 || 12;
+  return h + ":" + ("0" + d.getMinutes()).slice(-2) + " " + ap;
+}
+function $(i) { return document.getElementById(i); }
+function mostrar(id) {
+  ["pantalla-nombres", "pantalla-pin", "pantalla-empleado", "pantalla-admin"].forEach(function (p) { $(p).className = (p === id) ? "" : "oculto"; });
+}
+
+/* ---------- TABLETA: NOMBRES ---------- */
+function iniciales(nombre) {
+  var partes = String(nombre || "?").replace(/^\s+|\s+$/g, "").split(/\s+/);
+  var a = partes[0] ? partes[0].charAt(0) : "?";
+  var b = partes.length > 1 ? partes[1].charAt(0) : "";
+  return (a + b).toUpperCase();
+}
+function estadoDe(id, regsHoy) {
+  var ult = null;
+  regsHoy.forEach(function (r) { if (r.empleadoId === id && (!ult || r.ts > ult.ts)) ult = r; });
+  if (!ult || ult.tipo === "SALIDA") return ["Fuera de turno", "est-fuera"];
+  if (ult.tipo === "SALIDA_COMER") return ["En comida", "est-comida"];
+  return ["En turno", "est-dentro"];
+}
+function cargarNombres() {
+  api("/horas/empleados", "GET", null, function (ok, emps) {
+    if (!ok || !emps) { $("nombres-msg").textContent = "No se pudo cargar la lista. Revisa el internet."; return; }
+    cacheEmpleados = emps;
+    api("/horas/registros", "GET", null, function (ok2, data) {
+      var regsHoy = [];
+      if (ok2 && data) for (var k in data) { if (data[k].fecha === hoyStr()) regsHoy.push(data[k]); }
+      var ids = [];
+      for (var id in emps) ids.push(id);
+      ids.sort(function (a, b) { return String(emps[a].nombre).localeCompare(String(emps[b].nombre)); });
+      var h = "";
+      ids.forEach(function (id) {
+        var e = estadoDe(id, regsHoy);
+        h += "<div class='persona' onclick=\"tocarNombre('" + id + "')\">" +
+             "<div class='circulo'><span class='ini'>" + iniciales(emps[id].nombre) + "</span><span class='hp'>H&amp;P</span></div>" +
+             "<div class='nom'>" + emps[id].nombre + "</div>" +
+             "<div class='est " + e[1] + "'>" + e[0] + "</div></div>";
+      });
+      $("grid-nombres").innerHTML = h || "<p style='text-align:center;'>Todavía no hay empleados. Rodimiro los agrega en el panel de admin.</p>";
+    });
+  });
+}
+function tocarNombre(id) {
+  var emp = cacheEmpleados[id];
+  if (!emp) return;
+  selEmpleado = { id: id, nombre: emp.nombre, pin: String(emp.pin) };
+  pinTecleado = "";
+  pintarPin();
+  $("pin-nombre").textContent = emp.nombre;
+  $("pin-msg").textContent = "";
+  mostrar("pantalla-pin");
+}
+
+/* ---------- PIN ---------- */
+function construirPad() {
+  var h = "";
+  ["1","2","3","4","5","6","7","8","9"].forEach(function (n) { h += "<button onclick=\"teclaPin('" + n + "')\">" + n + "</button>"; });
+  h += "<button class='util' onclick='cancelarPin()'>Cancelar</button>";
+  h += "<button onclick=\"teclaPin('0')\">0</button>";
+  h += "<button class='util' onclick='borrarPin()'>⌫</button>";
+  h += "<button class='ok' style='width:94%;' onclick='confirmarPin()'>ENTRAR ✔</button>";
+  $("pad").innerHTML = h;
+}
+function pintarPin() {
+  var d = "";
+  for (var i = 0; i < pinTecleado.length; i++) d += "●";
+  $("pin-dots").textContent = d || "· · · ·";
+}
+function teclaPin(n) { if (pinTecleado.length < 10) { pinTecleado += n; pintarPin(); } }
+function borrarPin() { pinTecleado = pinTecleado.slice(0, -1); pintarPin(); }
+function cancelarPin() { selEmpleado = null; pinTecleado = ""; mostrar("pantalla-nombres"); cargarNombres(); }
+function confirmarPin() {
+  if (!selEmpleado) return;
+  if (pinTecleado !== selEmpleado.pin) { $("pin-msg").textContent = "PIN incorrecto. Intenta de nuevo."; pinTecleado = ""; pintarPin(); return; }
+  sesion = { id: selEmpleado.id, nombre: selEmpleado.nombre };
+  selEmpleado = null; pinTecleado = "";
+  $("emp-nombre").textContent = sesion.nombre;
+  $("emp-msg").textContent = "";
+  mostrar("pantalla-empleado");
+  api("/horas/config", "GET", null, function (ok2, cfg) {
+    fotoObligatoria = !(cfg && cfg.fotoObligatoria === false);
+  });
+  cargarHoyEmpleado();
+}
+
+/* ---------- EMPLEADO ---------- */
+function salir() { sesion = null; mostrar("pantalla-nombres"); cargarNombres(); }
+setInterval(function () {
+  var t = $("reloj-top"); if (t && $("pantalla-nombres").className === "") t.textContent = horaCorta(Date.now());
+  var el = $("reloj");
+  if (el && $("pantalla-empleado").className === "") el.textContent = horaStr(Date.now());
+}, 1000);
+
+function registrar(tipo) {
+  if (!sesion) return;
+  tipoPendiente = tipo;
+  if (fotoObligatoria) {
+    $("emp-msg").textContent = "📸 Tómate la foto para registrar tu " + tipo + "…";
+    $("camara").value = "";
+    $("camara").click();
+  } else {
+    guardarRegistro(null);
+  }
+}
+function fotoTomada(input) {
+  var file = input.files && input.files[0];
+  if (!file) {
+    if (tipoPendiente) { $("emp-msg").textContent = "Sin foto no se registra. Intenta de nuevo."; tipoPendiente = null; }
+    return;
+  }
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    var max = 480, esc = Math.min(1, max / Math.max(img.width, img.height));
+    var cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * esc); cv.height = Math.round(img.height * esc);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    guardarRegistro(cv.toDataURL("image/jpeg", 0.6));
+  };
+  img.onerror = function () { guardarRegistro(null); };
+  img.src = url;
+}
+function guardarRegistro(foto) {
+  var tipo = tipoPendiente; tipoPendiente = null;
+  if (!sesion || !tipo) return;
+  var ahora = Date.now();
+  var reg = { empleadoId: sesion.id, nombre: sesion.nombre, tipo: tipo, ts: ahora, fecha: hoyStr(new Date(ahora)) };
+  if (foto) reg.foto = foto;
+  api("/horas/registros", "POST", reg, function (ok) {
+    $("emp-msg").textContent = ok ? ("✔ " + tipo + " registrado a las " + horaStr(ahora)) : "❌ No se pudo guardar. Revisa el internet.";
+    if (ok) cargarHoyEmpleado();
+  });
+}
+function cargarHoyEmpleado() {
+  api("/horas/registros", "GET", null, function (ok, data) {
+    if (!ok || !data) { $("emp-hoy").innerHTML = "Sin registros."; return; }
+    var lista = [];
+    for (var k in data) { var r = data[k]; if (r.empleadoId === sesion.id && r.fecha === hoyStr()) lista.push(r); }
+    lista.sort(function (a, b) { return a.ts - b.ts; });
+    pintarRegistros($("emp-hoy"), lista);
+    var ult = lista.length ? lista[lista.length - 1].tipo : "SIN REGISTRO";
+    $("emp-estado").textContent = "Último registro: " + ult;
+  });
+}
+function pintarRegistros(el, lista) {
+  if (!lista.length) { el.innerHTML = "<p>Sin registros.</p>"; return; }
+  var h = "<table>";
+  lista.forEach(function (r) {
+    var f = r.foto ? "<img src='" + r.foto + "' style='width:52px;height:52px;object-fit:cover;border-radius:8px;'>" : "—";
+    h += "<tr><td>" + f + "</td><td>" + r.nombre + "</td><td>" + r.tipo + "</td><td>" + horaStr(r.ts) + "</td></tr>";
+  });
+  el.innerHTML = h + "</table>";
+}
+
+/* ---------- ADMIN ---------- */
+function mostrarAdmin() { mostrar("pantalla-admin"); }
+function volverNombres() { mostrar("pantalla-nombres"); cargarNombres(); }
+function entrarAdmin() {
+  api("/horas/config", "GET", null, function (ok, cfg) {
+    var pinAdmin = (cfg && cfg.pinAdmin) ? String(cfg.pinAdmin) : "1234";
+    if ($("admin-pin").value.trim() !== pinAdmin) { $("admin-msg").textContent = "PIN de admin incorrecto."; return; }
+    adminOK = true;
+    $("admin-msg").textContent = "";
+    $("admin-contenido").className = "";
+    var d = new Date(), day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day);
+    $("admin-lunes").value = hoyStr(d);
+    cargarTodoAdmin();
+  });
+}
+function alternarFoto() {
+  var nuevo = !fotoObligatoria;
+  api("/horas/config/fotoObligatoria", "PUT", nuevo, function (ok) {
+    if (ok) { fotoObligatoria = nuevo; pintarBotonFoto(); }
+  });
+}
+function pintarBotonFoto() {
+  $("btn-foto").textContent = "Foto en cada registro: " + (fotoObligatoria ? "SÍ 📸" : "NO");
+}
+function cargarTodoAdmin() {
+  api("/horas/config", "GET", null, function (ok, cfg) {
+    fotoObligatoria = !(cfg && cfg.fotoObligatoria === false);
+    pintarBotonFoto();
+  });
+  api("/horas/registros", "GET", null, function (ok, data) {
+    cacheRegistros = data || {};
+    var lista = [];
+    for (var k in cacheRegistros) { var r = cacheRegistros[k]; if (r.fecha === hoyStr()) lista.push(r); }
+    lista.sort(function (a, b) { return a.ts - b.ts; });
+    pintarRegistros($("admin-hoy"), lista);
+  });
+  api("/horas/empleados", "GET", null, function (ok, data) {
+    cacheEmpleados = data || {};
+    var h = "<table>";
+    for (var id in cacheEmpleados) h += "<tr><td>" + id + "</td><td>" + cacheEmpleados[id].nombre + "</td></tr>";
+    $("admin-empleados").innerHTML = h + "</table>";
+  });
+}
+function agregarEmpleado() {
+  var n = $("nuevo-nombre").value.trim(), id = $("nuevo-id").value.trim(), pin = $("nuevo-pin").value.trim();
+  if (!n || !id || !pin) { alert("Llena nombre, ID y PIN."); return; }
+  api("/horas/empleados/" + id, "PUT", { nombre: n, pin: pin }, function (ok) {
+    if (ok) { $("nuevo-nombre").value = $("nuevo-id").value = $("nuevo-pin").value = ""; cargarTodoAdmin(); }
+    else alert("No se pudo guardar.");
+  });
+}
+function redondear2(x) { return Math.floor(x * 100) / 100; }
+function resumenSemanal() {
+  var lunesVal = $("admin-lunes").value;
+  if (!lunesVal) return;
+  var lunes = new Date(lunesVal + "T00:00:00");
+  var dias = [];
+  for (var i = 0; i < 7; i++) { var d = new Date(lunes); d.setDate(d.getDate() + i); dias.push(hoyStr(d)); }
+  var porEmp = {};
+  for (var k in cacheRegistros) {
+    var r = cacheRegistros[k];
+    if (dias.indexOf(r.fecha) < 0) continue;
+    porEmp[r.nombre] = porEmp[r.nombre] || {};
+    porEmp[r.nombre][r.fecha] = porEmp[r.nombre][r.fecha] || [];
+    porEmp[r.nombre][r.fecha].push(r);
+  }
+  var h = "<table><tr><th>Empleado</th><th>Horas semana</th></tr>";
+  window._resumen = [];
+  for (var nombre in porEmp) {
+    var total = 0, detalle = [];
+    dias.forEach(function (f) {
+      var regs = (porEmp[nombre][f] || []).sort(function (a, b) { return a.ts - b.ts; });
+      var diaH = 0;
+      for (var j = 0; j + 1 < regs.length; j += 2) diaH += redondear2((regs[j + 1].ts - regs[j].ts) / 3600000);
+      total += diaH; detalle.push(diaH.toFixed(2));
+    });
+    h += "<tr><td>" + nombre + "</td><td><b>" + total.toFixed(2) + "</b></td></tr>";
+    window._resumen.push([nombre].concat(detalle, [total.toFixed(2)]));
+  }
+  $("admin-resumen").innerHTML = h + "</table><p style='color:#bfe3cd;font-size:12px;'>Las horas se calculan por pares entrada/salida, igual que la hoja semanal (redondeo hacia abajo a 2 decimales por segmento).</p>";
+}
+function exportarCSV() {
+  if (!window._resumen) { resumenSemanal(); }
+  var filas = [["Empleado", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom", "Total"]];
+  (window._resumen || []).forEach(function (f) { filas.push(f); });
+  var csv = filas.map(function (f) { return f.join(","); }).join("\n");
+  var a = document.createElement("a");
+  a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+  a.download = "horas-semana-" + $("admin-lunes").value + ".csv";
+  a.click();
+}
+
+/* ---------- ARRANQUE ---------- */
+construirPad();
+cargarNombres();
+$("reloj-top").textContent = horaCorta(Date.now());
+setInterval(function () { if ($("pantalla-nombres").className === "") cargarNombres(); }, 60000);
+</script>
+</body>
+</html>
