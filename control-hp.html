@@ -690,6 +690,22 @@
       .hoyDash .lista-simple .quien { color: #fff; font-weight: 700; }
       .hoyDash .lista-simple .dato { color: #a9c2d8; font-size: .9rem; }
       .hoyDash .vacio-msg, .hoyDash .ayuda { color: #8fb0cc; }
+
+      /* Día de Contenedores en tabla compacta (aguanta 35-40 camiones) */
+      .contDash .tabla-dia { width: 100%; border-collapse: collapse; min-width: 880px; }
+      .contDash .tabla-dia th {
+        text-align: left; font-size: .68rem; letter-spacing: 1.1px; text-transform: uppercase;
+        color: #8fb0cc; padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.16);
+      }
+      .contDash .tabla-dia td {
+        padding: 9px 10px; color: #e8f1f8; font-size: .93rem; vertical-align: middle;
+        border-bottom: 1px solid rgba(255,255,255,.07); background: transparent;
+      }
+      .contDash .tabla-dia tr:nth-child(even) td { background: rgba(255,255,255,.03); }
+      .contDash .tabla-dia .td-num { color: #fff; font-size: 1rem; letter-spacing: .2px; }
+      .contDash .tabla-dia .td-sub { color: #8fb0cc; font-size: .8rem; margin-top: 2px; }
+
+      .tabla-scroll { overflow-x: auto; }
 </style>
   </head>
   <body>
@@ -4695,6 +4711,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         });
         return lista;
       }
+      function filaRegistroHTML(c) {
+        var comp = c.estado === 'Completado';
+        return '<tr>' +
+          '<td><b class="td-num">' + esc(c.numero) + '</b>' + (c.carga ? '<div class="td-sub">Carga #: ' + esc(c.carga) + '</div>' : '') + (c.notas ? '<div class="td-sub">' + esc(c.notas) + '</div>' : '') + '</td>' +
+          '<td>' + (esc(c.puerta) || '—') + '</td>' +
+          '<td>' + esc(c.operacion || 'Descarga') + (c.operacion === 'Carga' && c.tipoCarga ? ' · ' + esc(c.tipoCarga) : '') + '</td>' +
+          '<td>' + (esc(c.lumper) || '—') + '</td>' +
+          '<td>' + (esc(c.chofer) || '—') + '</td>' +
+          '<td>' + (esc(c.destino) || '—') + '</td>' +
+          '<td>' + (esc(c.sello) || '—') + '</td>' +
+          '<td>' + (c.numFotos ? '📷 ' + c.numFotos : '—') + '</td>' +
+          '<td><span class="etiqueta ' + (comp ? 'et-completado' : 'et-reportado') + '">' + esc(c.estado || 'Reportado') + '</span></td>' +
+          '<td><div class="fila" style="gap:5px;flex-wrap:nowrap">' +
+          (c.numFotos ? '<button class="btn btn-claro btn-chico" onclick="verFotos(\'' + c._id + '\')">Fotos</button>' : '') +
+          '<button class="btn btn-claro btn-chico" onclick="abrirFormContenedor(\'' + c._id + '\', null)">Editar</button>' +
+          (comp
+            ? '<button class="btn btn-claro btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Reportado\')">Reabrir</button>'
+            : '<button class="btn btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Completado\')">Completar</button>') +
+          '</div></td></tr>';
+      }
       function tarjetaRegistroHTML(c, conFecha) {
         var comp = c.estado === 'Completado';
         return '<div class="reg-card">' +
@@ -4728,15 +4764,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + diaSel + '\')">+ Agregar contenedor</button>' +
           '<button class="btn btn-ambar" onclick="reporteDelDiaPDF()">Reporte del día (PDF)</button> ' +
           '<button class="btn" onclick="reporteDelDia()">Reporte del día (CSV)</button></div>' +
-          '<div class="tarjeta">';
+          '';
         if (!lista.length) {
-          h += '<p class="vacio-msg">No hay contenedores registrados este día.</p>';
+          h += '<div class="tarjeta"><p class="vacio-msg">No hay contenedores registrados este día.</p></div>';
         } else {
-          h += '<div class="reg-lista">';
-          for (var i = 0; i < lista.length; i++) h += tarjetaRegistroHTML(lista[i], false);
-          h += '</div>';
+          var nDesc = 0, nCarg = 0;
+          for (var j = 0; j < lista.length; j++) { if (lista[j].operacion === 'Carga') nCarg++; else nDesc++; }
+          h += '<p class="pdash-sub" style="margin:0 0 10px">Total del día: ' + lista.length + ' · ' + nDesc + ' descargas · ' + nCarg + ' cargas</p>';
+          h += '<div class="tabla-scroll"><table class="tabla-dia"><tr><th>Número</th><th>Puerta</th><th>Operación</th><th>Lumper</th><th>Chofer #</th><th>Destino</th><th>Sello</th><th>Fotos</th><th>Estado</th><th></th></tr>';
+          for (var i = 0; i < lista.length; i++) h += filaRegistroHTML(lista[i]);
+          h += '</table></div>';
         }
-        h += '</div></div>';
+        h += '</div>';
         return h;
       }
       function cambiarEstadoCont(id, estado) {
