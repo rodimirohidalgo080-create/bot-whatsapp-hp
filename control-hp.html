@@ -449,6 +449,48 @@
         padding: 5px 12px; font-size: .82rem; cursor: pointer; font-family: inherit;
       }
       .idioma-login button.on { background: #0d2438; color: #fff; border-color: #0d2438; font-weight: 700; }
+
+      /* ================= PRODUCCIÓN — TABLERO PROFESIONAL ================= */
+      .pdash {
+        background: linear-gradient(155deg, #081a2c 0%, #0d2a47 55%, #0a2138 100%);
+        border-radius: 18px; padding: 24px; color: #e8f1f8;
+        box-shadow: 0 14px 34px rgba(8, 26, 44, .28);
+      }
+      .pdash-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+      .pdash-cabeza h2 { margin: 0; color: #fff; font-size: 1.45rem; letter-spacing: .2px; }
+      .pdash-sub { color: #9fb6c9; margin-top: 4px; font-size: .92rem; }
+      .pdash-tabs { margin: 0; }
+      .pdash-tabs .subpestana { background: rgba(255,255,255,.07); color: #cfe0ef; border: 1px solid rgba(255,255,255,.14); }
+      .pdash-tabs .subpestana.activa { background: #f0a500; color: #0d2438; border-color: #f0a500; font-weight: 700; }
+      .pdash-vacio { color: #9fb6c9; padding: 26px 4px 10px; }
+      .pdash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 16px; }
+      .pdash-kpi {
+        background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
+        border-radius: 14px; padding: 16px 18px;
+      }
+      .pdash-kpi-num { font-size: 2.05rem; font-weight: 800; color: #f5b921; line-height: 1.05; letter-spacing: .3px; }
+      .pdash-kpi-lab { margin-top: 6px; font-size: .74rem; letter-spacing: 1.6px; color: #9fb6c9; font-weight: 600; }
+      .pdash-card {
+        background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+        border-radius: 14px; padding: 18px; margin-bottom: 16px;
+      }
+      .pdash-card-t { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: #f3d489; font-weight: 700; font-size: .98rem; margin-bottom: 10px; }
+      .pdash-leyenda { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; color: #a9c2d8; font-weight: 500; }
+      .pdash-leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 10px; }
+      .pdash-leyenda i:first-child { margin-left: 0; }
+      .pdash-cols { display: grid; grid-template-columns: minmax(300px, 5fr) 7fr; gap: 16px; align-items: start; }
+      @media (max-width: 900px) { .pdash-cols { grid-template-columns: 1fr; } }
+      .pdash-dona { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+      .pdash-dona-svg { width: 168px; height: 168px; flex: none; }
+      .pdash-ley { flex: 1; min-width: 130px; }
+      .pdash-ley-fila { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: .9rem; color: #d7e5f1; }
+      .pdash-ley-fila i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 8px; }
+      .pdash-tabla { width: 100%; border-collapse: collapse; }
+      .pdash-tabla th { text-align: left; color: #8fb0cc; font-size: .74rem; letter-spacing: 1.2px; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.14); background: transparent; }
+      .pdash-tabla td { padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.07); color: #e8f1f8; }
+      .pdash-tabla .num { text-align: right; }
+      .pdash-lider td { color: #f5b921; }
+      .pdash-uno { background: #f0a500; color: #0d2438; font-size: .68rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
 </style>
   </head>
   <body>
@@ -3553,48 +3595,86 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         for (var p in porPuerta) lista.push({ puerta: p, total: porPuerta[p].total, cont: porPuerta[p].cont, cargas: porPuerta[p].cargas });
         lista.sort(function (a, b) { return b.total - a.total; });
         var max = lista.length ? lista[0].total : 0;
+        var totalMov = totC + totG;
         var nombres = { hoy: L('Hoy', 'Today', '今天'), semana: L('Últimos 7 días', 'Last 7 days', '最近7天'), mes: L('Últimos 30 días', 'Last 30 days', '最近30天') };
-        var h = '<div class="panel"><h2>' + L('Producción por puerta', 'Production by door', '按码头门生产') + '</h2>' +
-          '<div class="subpestanas">' +
-          '<button class="subpestana' + (prodPeriodo === 'hoy' ? ' activa' : '') + '" onclick="prodIr(\'hoy\')">' + L('Hoy', 'Today', '今天') + '</button>' +
-          '<button class="subpestana' + (prodPeriodo === 'semana' ? ' activa' : '') + '" onclick="prodIr(\'semana\')">' + L('Semana', 'Week', '本周') + '</button>' +
-          '<button class="subpestana' + (prodPeriodo === 'mes' ? ' activa' : '') + '" onclick="prodIr(\'mes\')">' + L('Mes', 'Month', '本月') + '</button></div>' +
-          '<p class="ayuda">' + nombres[prodPeriodo] + ': ' + (totC + totG) + L(' movimientos · ', ' movements · ', ' 条 · ') + totC + L(' contenedores · ', ' containers · ', ' 集装箱 · ') + totG + L(' cargas', ' loads', ' 装车') + (sinPuerta ? ' · ' + sinPuerta + L(' sin puerta', ' without door', ' 未分配门') : '') + '.</p>';
-        if (!lista.length) {
-          h += '<p class="vacio-msg">' + L('Sin movimientos con puerta en este periodo.', 'No movements with a door in this period.', '该时段暂无记录。') + '</p>';
-        } else {
-          h += '<div class="prod-lider">🏆 ' + L('La puerta que más lleva: ', 'Top door: ', '业务量最大的门：') + '<b>' + L('Puerta ', 'Door ', '门 ') + esc(lista[0].puerta) + '</b>' + L(' con ', ' with ', ' 共 ') + lista[0].total + L(' movimientos', ' movements', ' 条') + '</div>';
-          /* Gráfica estilo WeCharmer: barras azul (contenedores) y naranja (cargas) por puerta, con la línea roja del total */
-          var W = 720, H = 280, base = 228, plotH = 178;
-          var n = lista.length, grupoW = W / n, barraW = Math.max(4, Math.min(30, grupoW / 2 - 6));
-          var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="graf-svg" role="img">';
-          svg += '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#c7d0d9" stroke-width="1"/>';
-          var pts = [];
-          for (var b = 0; b < n; b++) {
-            var bk = lista[b], cx = b * grupoW + grupoW / 2;
-            var hc = Math.round(bk.cont / max * plotH), hg = Math.round(bk.cargas / max * plotH), ht = Math.round(bk.total / max * plotH);
-            svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="#2f6fb2"/>';
-            svg += '<rect x="' + (cx + 2) + '" y="' + (base - hg) + '" width="' + barraW + '" height="' + hg + '" rx="3" fill="#f08c00"/>';
-            if (bk.cont > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hc - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#2f6fb2">' + bk.cont + '</text>';
-            if (bk.cargas > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hg - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#c77400">' + bk.cargas + '</text>';
-            svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#44536a">' + L('Puerta ', 'Door ', '') + esc(bk.puerta) + '</text>';
-            pts.push(cx + ',' + (base - ht));
-          }
-          svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#d43d2a" stroke-width="2"/>';
-          for (var p2 = 0; p2 < n; p2++) {
-            var pp = pts[p2].split(',');
-            svg += '<circle cx="' + pp[0] + '" cy="' + pp[1] + '" r="3" fill="#d43d2a"/>';
-            svg += '<text x="' + pp[0] + '" y="' + (pp[1] - 8) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#d43d2a">' + lista[p2].total + '</text>';
-          }
-          svg += '</svg>';
-          h += '<div class="prod-leyenda"><span><i style="background:#2f6fb2"></i>' + L('Contenedores', 'Containers', '集装箱') + '</span><span><i style="background:#f08c00"></i>' + L('Cargas', 'Loads', '装车') + '</span><span><i style="background:#d43d2a;border-radius:50%"></i>' + L('Total', 'Total', '总计') + '</span></div>' + svg;
-          h += '<table style="margin-top:10px"><tr><th>' + L('Puerta', 'Door', '码头门') + '</th><th class="num">' + L('Contenedores', 'Containers', '集装箱') + '</th><th class="num">' + L('Cargas', 'Loads', '装车') + '</th><th class="num">' + L('Total', 'Total', '总计') + '</th></tr>';
-          for (var t = 0; t < lista.length; t++) {
-            var d3 = lista[t];
-            h += '<tr><td><b>' + L('Puerta ', 'Door ', '门 ') + esc(d3.puerta) + '</b></td><td class="num">' + d3.cont + '</td><td class="num">' + d3.cargas + '</td><td class="num"><b>' + d3.total + '</b></td></tr>';
-          }
-          h += '</table>';
+        function tab(per, txt) {
+          return '<button class="subpestana' + (prodPeriodo === per ? ' activa' : '') + '" onclick="prodIr(\'' + per + '\')">' + txt + '</button>';
         }
+        var h = '<div class="pdash">' +
+          '<div class="pdash-cabeza"><div><h2>' + L('Producción por puerta', 'Production by door', '按码头门生产') + '</h2>' +
+          '<div class="pdash-sub">' + nombres[prodPeriodo] + (sinPuerta ? ' · ' + sinPuerta + L(' sin puerta asignada', ' without an assigned door', ' 未分配码头门') : '') + '</div></div>' +
+          '<div class="subpestanas pdash-tabs">' + tab('hoy', L('Hoy', 'Today', '今天')) + tab('semana', L('Semana', 'Week', '本周')) + tab('mes', L('Mes', 'Month', '本月')) + '</div></div>';
+        if (!lista.length) {
+          return h + '<p class="pdash-vacio">' + L('Sin movimientos con puerta en este periodo.', 'No movements with a door in this period.', '该时段暂无记录。') + '</p></div>';
+        }
+        function kpi(num, lab) {
+          return '<div class="pdash-kpi"><div class="pdash-kpi-num">' + num + '</div><div class="pdash-kpi-lab">' + lab + '</div></div>';
+        }
+        h += '<div class="pdash-kpis">' +
+          kpi(totalMov, L('MOVIMIENTOS', 'MOVEMENTS', '总业务量')) +
+          kpi(totC, L('CONTENEDORES', 'CONTAINERS', '集装箱')) +
+          kpi(totG, L('CARGAS', 'LOADS', '装车')) +
+          kpi(L('Puerta ', 'Door ', '门 ') + esc(lista[0].puerta), L('PUERTA LÍDER', 'TOP DOOR', '领先码头门') + ' · ' + lista[0].total) +
+          '</div>';
+        /* Gráfica principal: barras por puerta con línea del total */
+        var W = 720, H = 300, base = 242, plotH = 182, n = lista.length;
+        var grupoW = W / n, barraW = Math.max(4, Math.min(30, grupoW / 2 - 6));
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="graf-svg" role="img">';
+        svg += '<defs>' +
+          '<linearGradient id="pdAzul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#2f6fb2"/></linearGradient>' +
+          '<linearGradient id="pdOro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc94d"/><stop offset="1" stop-color="#f08c00"/></linearGradient></defs>';
+        for (var g = 0; g <= 4; g++) {
+          var gy = base - Math.round(plotH * g / 4);
+          var gv = Math.round(max * g / 4);
+          svg += '<line x1="34" y1="' + gy + '" x2="' + (W - 6) + '" y2="' + gy + '" stroke="rgba(255,255,255,.09)" stroke-width="1"/>';
+          svg += '<text x="28" y="' + (gy + 3) + '" font-size="9.5" text-anchor="end" fill="#7d93a8">' + gv + '</text>';
+        }
+        var pts = [];
+        for (var b = 0; b < n; b++) {
+          var bk = lista[b], cx = 34 + (b + 0.5) * (W - 40) / n;
+          var hc = Math.round(bk.cont / max * plotH), hg = Math.round(bk.cargas / max * plotH), ht = Math.round(bk.total / max * plotH);
+          svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="url(#pdAzul)"/>';
+          svg += '<rect x="' + (cx + 2) + '" y="' + (base - hg) + '" width="' + barraW + '" height="' + hg + '" rx="3" fill="url(#pdOro)"/>';
+          if (bk.cont > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hc - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#7db8f7">' + bk.cont + '</text>';
+          if (bk.cargas > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hg - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffb84d">' + bk.cargas + '</text>';
+          svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#a9c2d8">' + L('Puerta ', 'Door ', '') + esc(bk.puerta) + '</text>';
+          pts.push(cx + ',' + (base - ht));
+        }
+        svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#f5b921" stroke-width="2"/>';
+        for (var p2 = 0; p2 < n; p2++) {
+          var pp = pts[p2].split(',');
+          svg += '<circle cx="' + pp[0] + '" cy="' + pp[1] + '" r="3" fill="#f5b921"/>';
+          svg += '<text x="' + pp[0] + '" y="' + (pp[1] - 8) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#f5b921">' + lista[p2].total + '</text>';
+        }
+        svg += '</svg>';
+        h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Movimientos por puerta', 'Movements by door', '各码头门业务量') + '</span>' +
+          '<span class="pdash-leyenda"><i style="background:#4da3ff"></i>' + L('Contenedores', 'Containers', '集装箱') + '<i style="background:#ffc94d"></i>' + L('Cargas', 'Loads', '装车') + '<i style="background:#f5b921;border-radius:50%"></i>' + L('Total', 'Total', '总计') + '</span></div>' + svg + '</div>';
+        /* Dona de reparto + tabla de detalle */
+        var COLORES = ['#f5b921', '#2fbf9b', '#4da3ff', '#f0764d', '#b197fc', '#63c7e6', '#e6c964', '#8ce99a', '#ffa8a8', '#a9c2d8'];
+        var circ = 2 * Math.PI * 70, acum = 0, dona = '';
+        for (var s = 0; s < lista.length; s++) {
+          var frac = lista[s].total / totalMov, largo = Math.max(frac * circ - 2, 0);
+          dona += '<circle cx="90" cy="90" r="70" fill="none" stroke="' + COLORES[s % COLORES.length] + '" stroke-width="26" stroke-dasharray="' + largo + ' ' + circ + '" stroke-dashoffset="' + (-acum) + '" transform="rotate(-90 90 90)"/>';
+          acum += frac * circ;
+        }
+        var leyenda = '';
+        for (var s2 = 0; s2 < lista.length; s2++) {
+          leyenda += '<div class="pdash-ley-fila"><span><i style="background:' + COLORES[s2 % COLORES.length] + '"></i>' + L('Puerta ', 'Door ', '门 ') + esc(lista[s2].puerta) + '</span><b>' + Math.round(lista[s2].total / totalMov * 100) + '%</b></div>';
+        }
+        var tabla = '<table class="pdash-tabla"><tr><th>' + L('Puerta', 'Door', '码头门') + '</th><th class="num">' + L('Contenedores', 'Containers', '集装箱') + '</th><th class="num">' + L('Cargas', 'Loads', '装车') + '</th><th class="num">' + L('Total', 'Total', '总计') + '</th><th class="num">%</th></tr>';
+        for (var t = 0; t < lista.length; t++) {
+          var d3 = lista[t];
+          tabla += '<tr' + (t === 0 ? ' class="pdash-lider"' : '') + '><td><b>' + L('Puerta ', 'Door ', '门 ') + esc(d3.puerta) + '</b>' + (t === 0 ? ' <span class="pdash-uno">#1</span>' : '') + '</td><td class="num">' + d3.cont + '</td><td class="num">' + d3.cargas + '</td><td class="num"><b>' + d3.total + '</b></td><td class="num">' + Math.round(d3.total / totalMov * 100) + '%</td></tr>';
+        }
+        tabla += '</table>';
+        h += '<div class="pdash-cols">' +
+          '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Reparto por puerta', 'Share by door', '各门占比') + '</span></div>' +
+          '<div class="pdash-dona"><svg viewBox="0 0 180 180" class="pdash-dona-svg">' + dona +
+          '<text x="90" y="86" font-size="30" font-weight="800" text-anchor="middle" fill="#f5b921">' + totalMov + '</text>' +
+          '<text x="90" y="106" font-size="10.5" text-anchor="middle" fill="#a9c2d8">' + L('movimientos', 'movements', '条') + '</text></svg>' +
+          '<div class="pdash-ley">' + leyenda + '</div></div></div>' +
+          '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Detalle por puerta', 'Detail by door', '各门明细') + '</span></div>' + tabla + '</div>' +
+          '</div>';
         return h + '</div>';
       }
       function prodIr(p) { prodPeriodo = p; render(); }
