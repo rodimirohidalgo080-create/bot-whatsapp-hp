@@ -641,7 +641,7 @@ function procesarMensaje(form) {
             destino: (opc && opc.destino) || '',
             sello: '',
             notas: (opc && opc.notas) || 'Reportado por WhatsApp',
-            estado: 'Reportado',
+            estado: 'Completado', /* H&P Connect: lo reportado por WhatsApp entra ya terminado (descargas y cargas) */
             creadoPor: 'WhatsApp',
             creadoCuando: selloLA(),
             fotos: {},
@@ -680,18 +680,21 @@ function revisarResumenNocturno() {
         if (e2 || !conts) return;
         fb('GET', '/vl/config/tarifaDescarga', null, function (e3, s3, tarifaCfg) {
           var tarifa = (typeof tarifaCfg === 'number' && tarifaCfg > 0) ? tarifaCfg : 200;
-          var nC = 0, nG = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
-          for (var id in conts) {
-            var r = conts[id];
-            if (!r || r.fecha !== hoy) continue;
-            if (r.operacion === 'Carga') { nG++; if (r.tipoCarga && est.hasOwnProperty(r.tipoCarga)) est[r.tipoCarga]++; }
-            else nC++;
-          }
-          var txt = '🌙 Resumen del día — H&P Connect\n' +
-            '🚛 Contenedores: ' + nC + ' (por cobrar $' + (nC * tarifa).toLocaleString('en-US') + ')\n' +
-            '📦 Cargas: ' + nG + ' · Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + '\n' +
-            'Detalle: https://sistema-hp.onrender.com/control';
-          enviarRespuesta(AVISO_DUENO, txt);
+          fb('GET', '/vl/config/preciosCargas', null, function (e4, s4, pc) {
+            pc = pc || {};
+            var nC = 0, nG = 0, dineroG = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+            for (var id in conts) {
+              var r = conts[id];
+              if (!r || r.fecha !== hoy) continue;
+              if (r.operacion === 'Carga') { nG++; dineroG += parseFloat(pc[r.tipoCarga]) || 0; if (r.tipoCarga && est.hasOwnProperty(r.tipoCarga)) est[r.tipoCarga]++; }
+              else nC++;
+            }
+            var txt = '🌙 Resumen del día — H&P Connect\n' +
+              '🚛 Contenedores: ' + nC + ' (por cobrar $' + (nC * tarifa).toLocaleString('en-US') + ')\n' +
+              '📦 Cargas: ' + nG + ' · Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + (dineroG > 0 ? ' (por cobrar $' + dineroG.toLocaleString('en-US') + ')' : '') + '\n' +
+              'Detalle: https://sistema-hp.onrender.com/control';
+            enviarRespuesta(AVISO_DUENO, txt);
+          });
         });
       });
     });

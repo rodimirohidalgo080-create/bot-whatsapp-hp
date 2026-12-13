@@ -3227,6 +3227,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         return ['hoy', 'contenedores', 'muelle', 'reloj', 'etiquetas'];
       }
+      function precioCarga(tipo) {
+        var pc = (datos.config && datos.config.preciosCargas) || {};
+        return parseFloat(pc[tipo]) || 0;
+      }
+      function dineroCargas(lista) {
+        var s = 0;
+        for (var i = 0; i < lista.length; i++) if (lista[i].operacion === 'Carga') s += precioCarga(lista[i].tipoCarga);
+        return s;
+      }
       function puede(v) {
         if (!sesion) return false;
         var u = ((datos.config || {}).usuarios || {})[sesion.id];
@@ -3517,7 +3526,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="hoy-saludo">' + saludo + ', <b>' + esc(sesion.nombre) + '</b></div></div>' +
           '<div class="kpis">' +
           kpiHTML('🚛', conts.length, 'Contenedores hoy', 'Por cobrar: ' + fmtDinero(ingresos)) +
-          kpiHTML('📦', cargas.length, 'Cargas hoy', 'Floor ' + estilos['Floor'] + ' · Pallet ' + estilos['Pallet'] + ' · Mixta ' + estilos['Mixta']) +
+          kpiHTML('📦', cargas.length, 'Cargas hoy', 'Floor ' + estilos['Floor'] + ' · Pallet ' + estilos['Pallet'] + ' · Mixta ' + estilos['Mixta'] + (dineroCargas(cargas) > 0 ? ' · ' + fmtDinero(dineroCargas(cargas)) : '')) +
           kpiHTML('🟢', enTurno, 'En turno ahora', enComida + ' en comida') +
           kpiHTML('🚪', sinPuerta, 'Sin puerta asignada', sinPuerta ? 'Hay registros de hoy sin puerta' : 'Todo tiene puerta') +
           '</div>' +
@@ -4003,10 +4012,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 30, 30); doc.setFontSize(9);
         }
         cabeceraTabla();
-        var nC = 0, nG = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+        var nC = 0, nG = 0, dineroC = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
         for (var i = 0; i < lista.length; i++) {
           var c = lista[i];
-          if (c.operacion === 'Carga') { nG++; if (c.tipoCarga && est.hasOwnProperty(c.tipoCarga)) est[c.tipoCarga]++; }
+          if (c.operacion === 'Carga') { nG++; dineroC += precioCarga(c.tipoCarga); if (c.tipoCarga && est.hasOwnProperty(c.tipoCarga)) est[c.tipoCarga]++; }
           else nC++;
           if (y > 720) { doc.addPage(); banda(); y = 88; cabeceraTabla(); }
           var vals = [ String(c.numero || '').slice(0, 18), String(c.puerta || '-'), String(c.operacion || ''), String(c.tipoCarga || '-'), String(c.lumper || '').slice(0, 15), String(c.destino || '').slice(0, 13), String(c.estado || '').slice(0, 15) ];
@@ -4022,7 +4031,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         doc.setTextColor(13, 36, 56); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
         doc.text('Contenedores: ' + nC + '  x  $' + tarifa + '  =  $' + (nC * tarifa).toLocaleString('en-US'), M, y);
         y += 16;
-        doc.text('Cargas: ' + nG + '  (Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + ')', M, y);
+        doc.text('Cargas: ' + nG + '  (Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + ')  =  $' + dineroC.toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Total del día: $' + (nC * tarifa + dineroC).toLocaleString('en-US'), M, y);
         y += 22;
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 130, 140);
         doc.text('Generado con H&P Connect · ' + selloAhoraLocal(), M, y);
@@ -4602,7 +4613,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var c = datos.contenedores[id];
           if (c.operacion !== 'Carga' && c.estado === 'Completado' && c.fecha >= finDesde && c.fecha <= finHasta) descargas++;
         }
-        var ingresos = descargas * tarifa;
+        var cargasPorTipo = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+        var ingresosCargas = 0;
+        for (var idc in datos.contenedores) {
+          var cc = datos.contenedores[idc];
+          if (cc.operacion === 'Carga' && cc.estado === 'Completado' && cc.fecha >= finDesde && cc.fecha <= finHasta) {
+            if (cargasPorTipo.hasOwnProperty(cc.tipoCarga)) cargasPorTipo[cc.tipoCarga]++;
+            ingresosCargas += precioCarga(cc.tipoCarga);
+          }
+        }
+        var ingresos = descargas * tarifa + ingresosCargas;
         /* Costo de personal: horas por día dentro del rango × tarifa de cada quien */
         var detalle = [];
         var costoTotal = 0;
@@ -4614,7 +4634,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var ingresoPorFecha = {};
         for (var idf in datos.contenedores) {
           var cf = datos.contenedores[idf];
-          if (cf.operacion !== 'Carga' && cf.estado === 'Completado') ingresoPorFecha[cf.fecha] = (ingresoPorFecha[cf.fecha] || 0) + tarifa;
+          if (cf.estado === 'Completado') {
+            var sumaF = cf.operacion === 'Carga' ? precioCarga(cf.tipoCarga) : tarifa;
+            if (sumaF) ingresoPorFecha[cf.fecha] = (ingresoPorFecha[cf.fecha] || 0) + sumaF;
+          }
         }
         var serie = [];
         var fs = finDesde, guardia = 0;
@@ -4646,8 +4669,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<input type="date" id="finHasta" style="width:auto" value="' + esc(finHasta) + '" onchange="cambiarFin(\'hasta\', this.value)">' +
           '</div></div>' +
           '<div class="tres">' +
-          '<div class="cifra"><div class="rotulo">INGRESOS POR DESCARGAS</div><div class="numero">' + fmtDinero(ingresos) + '</div>' +
-          '<div class="detalle">' + descargas + ' descargas completadas × ' + fmtDinero(tarifa) + '</div></div>' +
+          '<div class="cifra"><div class="rotulo">INGRESOS</div><div class="numero">' + fmtDinero(ingresos) + '</div>' +
+          '<div class="detalle">' + descargas + ' descargas × ' + fmtDinero(tarifa) + ' · Cargas: ' + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
           '<div class="cifra"><div class="rotulo">COSTO DE PERSONAL</div><div class="numero">' + fmtDinero(costoTotal) + '</div>' +
           '<div class="detalle">Horas del Reloj en el rango elegido</div></div>' +
           '<div class="cifra ganancia"><div class="rotulo">GANANCIA</div><div class="numero" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
@@ -4806,7 +4829,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<p class="ayuda">Lo que se cobra por cada contenedor de descarga completado. Se usa en Finanzas.</p>' +
           '<label class="campo" for="cfg_tarifa">Tarifa por contenedor ($)</label>' +
           '<input type="number" id="cfg_tarifa" min="0" step="1" value="' + esc(cfg.tarifaDescarga) + '">' +
-          '<div style="margin-top:14px"><button class="btn" onclick="guardarTarifaDescarga()">Guardar tarifa</button></div></div></div>';
+          '<div style="margin-top:14px"><button class="btn" onclick="guardarTarifaDescarga()">Guardar tarifa</button></div></div>' +
+          '<div class="tarjeta"><h2 class="sec">Precios de cargas</h2>' +
+          '<p class="ayuda">Lo que se cobra por cada carga según su estilo. Se usa en Finanzas, en el tablero Hoy y en el reporte PDF del día.</p>' +
+          '<label class="campo" for="cfg_pc_floor">Floor / piso ($)</label>' +
+          '<input type="number" id="cfg_pc_floor" min="0" step="1" value="' + esc((cfg.preciosCargas || {}).Floor || '') + '">' +
+          '<label class="campo" for="cfg_pc_pallet">Pallet ($)</label>' +
+          '<input type="number" id="cfg_pc_pallet" min="0" step="1" value="' + esc((cfg.preciosCargas || {}).Pallet || '') + '">' +
+          '<label class="campo" for="cfg_pc_mixta">Mixta ($)</label>' +
+          '<input type="number" id="cfg_pc_mixta" min="0" step="1" value="' + esc((cfg.preciosCargas || {}).Mixta || '') + '">' +
+          '<div style="margin-top:14px"><button class="btn" onclick="guardarPreciosCargas()">Guardar precios</button></div></div></div>';
         return h;
       }
       function guardarPuertas() {
@@ -4818,6 +4850,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         if (!puertas.length) { toast('Escribe al menos una puerta.'); return; }
         guardar('PATCH', '/config', { puertas: puertas }, 'Puertas guardadas.');
+      }
+      function guardarPreciosCargas() {
+        var pc = {
+          Floor: parseFloat(val('cfg_pc_floor')) || 0,
+          Pallet: parseFloat(val('cfg_pc_pallet')) || 0,
+          Mixta: parseFloat(val('cfg_pc_mixta')) || 0
+        };
+        guardar('PATCH', '/config', { preciosCargas: pc }, 'Precios de cargas guardados.');
       }
       function guardarTarifaDescarga() {
         var t = parseFloat(val('cfg_tarifa'));
