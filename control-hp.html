@@ -293,8 +293,9 @@
       .btn:hover { background: #17334d; }
       .btn-ambar { background: #f0a500; border-color: #f0a500; color: #0a1f30; }
       .btn-ambar:hover { background: #d99600; border-color: #d99600; }
-      .btn-claro { border-color: #c7d0d9; box-shadow: none; }
+      .btn-claro { background: #fff; color: #0d2438; border-color: #c7d0d9; box-shadow: none; }
       .btn-claro:hover { background: #f2f5f8; }
+      .btn-peligro { background: #fff; color: #a12622; }
       th {
         background: #0d2438; font-size: .83rem; text-transform: uppercase;
         letter-spacing: .05em; padding: 11px 12px;
@@ -511,6 +512,22 @@
       .pdash .graf-val { color: #a9c2d8; }
       .pdash .ayuda { color: #8aa3ba; }
       .pdash .vacio-msg { color: #8aa3ba; }
+
+      /* ================= ADAPTACIÓN A PANTALLAS ================= */
+      img, video, canvas { max-width: 100%; }
+      .tarjeta, .panel, .pdash-card { overflow-x: auto; }
+      .pestanas { overflow-x: auto; scrollbar-width: none; }
+      .pestanas::-webkit-scrollbar { display: none; }
+      .pestana { flex: none; }
+      .barra { flex-wrap: wrap; }
+      .modal-caja { max-width: 94vw; }
+      @media (max-width: 640px) {
+        .pdash { padding: 16px 14px; border-radius: 14px; }
+        .pdash-kpi-num { font-size: 1.7rem; }
+        .pdash-cabeza h2 { font-size: 1.25rem; }
+        .pdash-dona { justify-content: center; }
+        input, select, textarea { font-size: 16px; }
+      }
 </style>
   </head>
   <body>
@@ -3649,26 +3666,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           svg += '<line x1="34" y1="' + gy + '" x2="' + (W - 6) + '" y2="' + gy + '" stroke="rgba(255,255,255,.09)" stroke-width="1"/>';
           svg += '<text x="28" y="' + (gy + 3) + '" font-size="9.5" text-anchor="end" fill="#7d93a8">' + gv + '</text>';
         }
-        var pts = [];
         for (var b = 0; b < n; b++) {
           var bk = lista[b], cx = 34 + (b + 0.5) * (W - 40) / n;
-          var hc = Math.round(bk.cont / max * plotH), hg = Math.round(bk.cargas / max * plotH), ht = Math.round(bk.total / max * plotH);
+          var hc = Math.round(bk.cont / max * plotH), hg = Math.round(bk.cargas / max * plotH);
           svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="url(#pdAzul)"/>';
           svg += '<rect x="' + (cx + 2) + '" y="' + (base - hg) + '" width="' + barraW + '" height="' + hg + '" rx="3" fill="url(#pdOro)"/>';
           if (bk.cont > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hc - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#7db8f7">' + bk.cont + '</text>';
           if (bk.cargas > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hg - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffb84d">' + bk.cargas + '</text>';
           svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#a9c2d8">' + L('Puerta ', 'Door ', '') + esc(bk.puerta) + '</text>';
-          pts.push(cx + ',' + (base - ht));
-        }
-        svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#f5b921" stroke-width="2"/>';
-        for (var p2 = 0; p2 < n; p2++) {
-          var pp = pts[p2].split(',');
-          svg += '<circle cx="' + pp[0] + '" cy="' + pp[1] + '" r="3" fill="#f5b921"/>';
-          svg += '<text x="' + pp[0] + '" y="' + (pp[1] - 8) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#f5b921">' + lista[p2].total + '</text>';
         }
         svg += '</svg>';
         h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Movimientos por puerta', 'Movements by door', '各码头门业务量') + '</span>' +
-          '<span class="pdash-leyenda"><i style="background:#4da3ff"></i>' + L('Contenedores', 'Containers', '集装箱') + '<i style="background:#ffc94d"></i>' + L('Cargas', 'Loads', '装车') + '<i style="background:#f5b921;border-radius:50%"></i>' + L('Total', 'Total', '总计') + '</span></div>' + svg + '</div>';
+          '<span class="pdash-leyenda"><i style="background:#4da3ff"></i>' + L('Contenedores', 'Containers', '集装箱') + '<i style="background:#ffc94d"></i>' + L('Cargas', 'Loads', '装车') + '</span></div>' + svg + '</div>';
         /* Dona de reparto + tabla de detalle */
         var COLORES = ['#f5b921', '#2fbf9b', '#4da3ff', '#f0764d', '#b197fc', '#63c7e6', '#e6c964', '#8ce99a', '#ffa8a8', '#a9c2d8'];
         var circ = 2 * Math.PI * 70, acum = 0, dona = '';
