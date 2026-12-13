@@ -66,15 +66,18 @@
 <body>
 <div class="wrap">
 
-  <!-- TABLETA: TOCA TU NOMBRE -->
-  <div id="pantalla-nombres">
+  <!-- TABLETA: TECLEA TU NÚMERO -->
+  <div id="pantalla-inicio">
     <div class="cab">
       <div class="logo">H&amp;P Logistics<small>SOLUTIONS</small></div>
       <div class="reloj-top" id="reloj-top">--:--</div>
     </div>
-    <div class="titulo-toca">Toca tu nombre</div>
-    <div class="msg" id="nombres-msg"></div>
-    <div class="grid" id="grid-nombres"></div>
+    <div class="pin-wrap">
+      <div class="titulo-toca">Escribe tu número de empleado</div>
+      <div class="pin-dots" id="codigo-dots">· · · ·</div>
+      <div class="msg" id="inicio-msg"></div>
+      <div class="pad" id="pad-codigo"></div>
+    </div>
     <button class="btn-admin" onclick="mostrarAdmin()">Panel de Rodimiro (admin)</button>
   </div>
 
@@ -185,63 +188,54 @@ function horaCorta(ts) {
 }
 function $(i) { return document.getElementById(i); }
 function mostrar(id) {
-  ["pantalla-nombres", "pantalla-camara", "pantalla-empleado", "pantalla-admin"].forEach(function (p) { $(p).className = (p === id) ? "" : "oculto"; });
+  ["pantalla-inicio", "pantalla-camara", "pantalla-empleado", "pantalla-admin"].forEach(function (p) { $(p).className = (p === id) ? "" : "oculto"; });
 }
 
-/* ---------- TABLETA: NOMBRES ---------- */
-function iniciales(nombre) {
-  var partes = String(nombre || "?").replace(/^\s+|\s+$/g, "").split(/\s+/);
-  var a = partes[0] ? partes[0].charAt(0) : "?";
-  var b = partes.length > 1 ? partes[1].charAt(0) : "";
-  return (a + b).toUpperCase();
-}
-function estadoDe(id, regsHoy) {
-  var ult = null;
-  regsHoy.forEach(function (r) { if (r.empleadoId === id && (!ult || r.ts > ult.ts)) ult = r; });
-  if (!ult || ult.tipo === "SALIDA") return ["Fuera de turno", "est-fuera"];
-  if (ult.tipo === "SALIDA_COMER") return ["En comida", "est-comida"];
-  return ["En turno", "est-dentro"];
-}
-function cargarNombres() {
+/* ---------- TABLETA: NÚMERO DE EMPLEADO ---------- */
+var codigoTecleado = "";
+function cargarEmpleadosCache() {
   api("/horas/empleados", "GET", null, function (ok, emps) {
-    if (!ok || !emps) { $("nombres-msg").textContent = "No se pudo cargar la lista. Revisa el internet."; return; }
-    cacheEmpleados = emps;
-    api("/horas/registros", "GET", null, function (ok2, data) {
-      var regsHoy = [];
-      if (ok2 && data) for (var k in data) { if (data[k].fecha === hoyStr()) regsHoy.push(data[k]); }
-      var ids = [];
-      for (var id in emps) ids.push(id);
-      ids.sort(function (a, b) { return String(emps[a].nombre).localeCompare(String(emps[b].nombre)); });
-      var h = "";
-      ids.forEach(function (id) {
-        var e = estadoDe(id, regsHoy);
-        h += "<div class='persona' onclick=\"tocarNombre('" + id + "')\">" +
-             "<div class='circulo'><span class='ini'>" + iniciales(emps[id].nombre) + "</span><span class='hp'>H&amp;P</span></div>" +
-             "<div class='nom'>" + emps[id].nombre + "</div>" +
-             "<div class='est " + e[1] + "'>" + e[0] + "</div></div>";
-      });
-      $("grid-nombres").innerHTML = h || "<p style='text-align:center;'>Todavía no hay empleados. Rodimiro los agrega en el panel de admin.</p>";
-    });
+    if (ok && emps) cacheEmpleados = emps;
   });
 }
-function tocarNombre(id) {
-  var emp = cacheEmpleados[id];
-  if (!emp) return;
-  /* Sin PIN: tocar el nombre entra directo a su pantalla. */
-  sesion = { id: id, nombre: emp.nombre };
-  $("emp-nombre").textContent = emp.nombre;
-  $("emp-msg").textContent = "";
-  mostrar("pantalla-empleado");
-  api("/horas/config", "GET", null, function (ok2, cfg) {
-    fotoObligatoria = !(cfg && cfg.fotoObligatoria === false);
+function construirPadCodigo() {
+  var h = "";
+  ["1","2","3","4","5","6","7","8","9"].forEach(function (n) { h += "<button onclick=\"teclaCodigo('" + n + "')\">" + n + "</button>"; });
+  h += "<button class='util' onclick='limpiarCodigo()'>Limpiar</button>";
+  h += "<button onclick=\"teclaCodigo('0')\">0</button>";
+  h += "<button class='util' onclick='borrarCodigo()'>\u232b</button>";
+  h += "<button class='ok' style='width:94%;' onclick='entrarConCodigo()'>ENTRAR \u2714</button>";
+  $("pad-codigo").innerHTML = h;
+}
+function pintarCodigo() { $("codigo-dots").textContent = codigoTecleado || "\u00b7 \u00b7 \u00b7 \u00b7"; }
+function teclaCodigo(n) { if (codigoTecleado.length < 10) { codigoTecleado += n; pintarCodigo(); } }
+function borrarCodigo() { codigoTecleado = codigoTecleado.slice(0, -1); pintarCodigo(); }
+function limpiarCodigo() { codigoTecleado = ""; pintarCodigo(); }
+function entrarConCodigo() {
+  if (!codigoTecleado) { $("inicio-msg").textContent = "Escribe tu número de empleado."; return; }
+  var codigo = codigoTecleado;
+  /* Se busca en la lista fresca, por si Rodimiro acaba de dar de alta al empleado. */
+  api("/horas/empleados", "GET", null, function (ok, emps) {
+    if (ok && emps) cacheEmpleados = emps;
+    var emp = cacheEmpleados[codigo];
+    if (!emp) { $("inicio-msg").textContent = "N\u00famero no encontrado. Revisa tu n\u00famero o avisa a Rodimiro."; limpiarCodigo(); return; }
+    sesion = { id: codigo, nombre: emp.nombre };
+    limpiarCodigo();
+    $("inicio-msg").textContent = "";
+    $("emp-nombre").textContent = emp.nombre;
+    $("emp-msg").textContent = "";
+    mostrar("pantalla-empleado");
+    api("/horas/config", "GET", null, function (ok2, cfg) {
+      fotoObligatoria = !(cfg && cfg.fotoObligatoria === false);
+    });
+    cargarHoyEmpleado();
   });
-  cargarHoyEmpleado();
 }
 
 /* ---------- EMPLEADO ---------- */
-function salir() { sesion = null; mostrar("pantalla-nombres"); cargarNombres(); }
+function salir() { sesion = null; limpiarCodigo(); mostrar("pantalla-inicio"); cargarEmpleadosCache(); }
 setInterval(function () {
-  var t = $("reloj-top"); if (t && $("pantalla-nombres").className === "") t.textContent = horaCorta(Date.now());
+  var t = $("reloj-top"); if (t && $("pantalla-inicio").className === "") t.textContent = horaCorta(Date.now());
   var el = $("reloj");
   if (el && $("pantalla-empleado").className === "") el.textContent = horaStr(Date.now());
 }, 1000);
@@ -370,7 +364,7 @@ function pintarRegistros(el, lista) {
 
 /* ---------- ADMIN ---------- */
 function mostrarAdmin() { mostrar("pantalla-admin"); }
-function volverNombres() { mostrar("pantalla-nombres"); cargarNombres(); }
+function volverNombres() { mostrar("pantalla-inicio"); cargarEmpleadosCache(); }
 function entrarAdmin() {
   api("/horas/config", "GET", null, function (ok, cfg) {
     var pinAdmin = (cfg && cfg.pinAdmin) ? String(cfg.pinAdmin) : "1234";
@@ -461,9 +455,11 @@ function exportarCSV() {
 }
 
 /* ---------- ARRANQUE ---------- */
-cargarNombres();
+construirPadCodigo();
+pintarCodigo();
+cargarEmpleadosCache();
 $("reloj-top").textContent = horaCorta(Date.now());
-setInterval(function () { if ($("pantalla-nombres").className === "") cargarNombres(); }, 60000);
+setInterval(function () { if ($("pantalla-inicio").className === "") cargarEmpleadosCache(); }, 60000);
 </script>
 </body>
 </html>
