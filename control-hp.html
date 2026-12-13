@@ -434,6 +434,9 @@
         background: linear-gradient(120deg, #fdf3e0, #fbe9bd); border: 1px solid #f0d9a8;
         border-radius: 12px; padding: 13px 16px; margin-bottom: 16px; color: #0d2438; font-size: 1.03rem;
       }
+
+      /* ================= FINANZAS: 4 CIFRAS ================= */
+      .cuatro { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
 </style>
   </head>
   <body>
@@ -3163,6 +3166,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var sesion = null;              /* {id, nombre, rol} */
       var vista = 'hoy';     /* hoy | contenedores | reloj | finanzas | admin */
       var prodPeriodo = 'hoy';
+      var finBase = null;
       var subReloj = 'ahora';         /* ahora | personal | registros | semana */
       var hoyDate = new Date();
       var calAnio = hoyDate.getFullYear();
@@ -3238,6 +3242,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function precioCarga(tipo) {
         var pc = (datos.config && datos.config.preciosCargas) || {};
         return parseFloat(pc[tipo]) || 0;
+      }
+      function pagoLumper(tipo) {
+        var pl = (datos.config && datos.config.pagosLumpers) || {};
+        return parseFloat(pl[tipo]) || 0;
       }
       function dineroCargas(lista) {
         var s = 0;
@@ -3554,7 +3562,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var hora = new Date().getHours();
         var saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
         var tarifa = (datos.config && datos.config.tarifaDescarga) || 200;
-        var conts = [], cargas = [], sinPuerta = 0, ingresos = 0;
+        var conts = [], cargas = [], sinPuerta = 0, ingresos = 0, lumpersHoy = 0;
         var estilos = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
         var todos = datos.contenedores || {};
         for (var id in todos) {
@@ -3562,8 +3570,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (r.fecha !== hoyS) continue;
           if (r.operacion === 'Carga') {
             cargas.push(r);
+            ingresos += precioCarga(r.tipoCarga);
+            lumpersHoy += pagoLumper(r.tipoCarga);
             if (r.tipoCarga && estilos.hasOwnProperty(r.tipoCarga)) estilos[r.tipoCarga]++;
-          } else { conts.push(r); ingresos += tarifa; }
+          } else { conts.push(r); ingresos += tarifa; lumpersHoy += pagoLumper('Descarga'); }
           if (!r.puerta) sinPuerta++;
         }
         var gente = personalOrdenado(true), enTurno = 0, enComida = 0;
@@ -3579,7 +3589,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="hoy-fecha">' + esc(fechaLarga(hoyS)) + '</div></div>' +
           '<div class="hoy-saludo">' + saludo + ', <b>' + esc(sesion.nombre) + '</b></div></div>' +
           '<div class="kpis">' +
-          kpiHTML('🚛', conts.length, 'Contenedores hoy', 'Por cobrar: ' + fmtDinero(ingresos)) +
+          kpiHTML('🚛', conts.length, 'Contenedores hoy', 'Por cobrar: ' + fmtDinero(conts.length * tarifa)) +
+          kpiHTML('💰', fmtDinero(ingresos - lumpersHoy), 'Margen de hoy (tras lumpers)', 'Bruto ' + fmtDinero(ingresos) + ' − lumpers ' + fmtDinero(lumpersHoy) + ' · falta restar forklift') +
           kpiHTML('📦', cargas.length, 'Cargas hoy', 'Floor ' + estilos['Floor'] + ' · Pallet ' + estilos['Pallet'] + ' · Mixta ' + estilos['Mixta'] + (dineroCargas(cargas) > 0 ? ' · ' + fmtDinero(dineroCargas(cargas)) : '')) +
           kpiHTML('🟢', enTurno, 'En turno ahora', enComida + ' en comida') +
           kpiHTML('🚪', sinPuerta, 'Sin puerta asignada', sinPuerta ? 'Hay registros de hoy sin puerta' : 'Todo tiene puerta') +
@@ -4066,11 +4077,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 30, 30); doc.setFontSize(9);
         }
         cabeceraTabla();
-        var nC = 0, nG = 0, dineroC = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+        var nC = 0, nG = 0, dineroC = 0, dineroL = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
         for (var i = 0; i < lista.length; i++) {
           var c = lista[i];
-          if (c.operacion === 'Carga') { nG++; dineroC += precioCarga(c.tipoCarga); if (c.tipoCarga && est.hasOwnProperty(c.tipoCarga)) est[c.tipoCarga]++; }
-          else nC++;
+          if (c.operacion === 'Carga') { nG++; dineroC += precioCarga(c.tipoCarga); dineroL += pagoLumper(c.tipoCarga); if (c.tipoCarga && est.hasOwnProperty(c.tipoCarga)) est[c.tipoCarga]++; }
+          else { nC++; dineroL += pagoLumper('Descarga'); }
           if (y > 720) { doc.addPage(); banda(); y = 88; cabeceraTabla(); }
           var vals = [ String(c.numero || '').slice(0, 18), String(c.puerta || '-'), String(c.operacion || ''), String(c.tipoCarga || '-'), String(c.lumper || '').slice(0, 15), String(c.destino || '').slice(0, 13), String(c.estado || '').slice(0, 15) ];
           for (var j = 0; j < cols.length; j++) doc.text(vals[j], cols[j][0], y);
@@ -4088,6 +4099,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         doc.text('Cargas: ' + nG + '  (Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + ')  =  $' + dineroC.toLocaleString('en-US'), M, y);
         y += 16;
         doc.text('Total del día: $' + (nC * tarifa + dineroC).toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Pago a lumpers: $' + dineroL.toLocaleString('en-US'), M, y);
+        y += 16;
+        doc.text('Margen tras lumpers: $' + (nC * tarifa + dineroC - dineroL).toLocaleString('en-US') + '  (falta restar forklift drivers)', M, y);
         y += 22;
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 130, 140);
         doc.text('Generado con H&P Connect · ' + selloAhoraLocal(), M, y);
@@ -4668,15 +4683,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (c.operacion !== 'Carga' && c.estado === 'Completado' && c.fecha >= finDesde && c.fecha <= finHasta) descargas++;
         }
         var cargasPorTipo = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
-        var ingresosCargas = 0;
+        var ingresosCargas = 0, lumpersCargas = 0;
         for (var idc in datos.contenedores) {
           var cc = datos.contenedores[idc];
           if (cc.operacion === 'Carga' && cc.estado === 'Completado' && cc.fecha >= finDesde && cc.fecha <= finHasta) {
             if (cargasPorTipo.hasOwnProperty(cc.tipoCarga)) cargasPorTipo[cc.tipoCarga]++;
             ingresosCargas += precioCarga(cc.tipoCarga);
+            lumpersCargas += pagoLumper(cc.tipoCarga);
           }
         }
         var ingresos = descargas * tarifa + ingresosCargas;
+        var lumpersTotal = descargas * pagoLumper('Descarga') + lumpersCargas;
         /* Costo de personal: horas por día dentro del rango × tarifa de cada quien */
         var detalle = [];
         var costoTotal = 0;
@@ -4685,12 +4702,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         for (var g = 0; g < gente.length; g++) porTrab[gente[g]._id] = 0;
         var pagoPorId = {};
         for (var g2 = 0; g2 < gente.length; g2++) pagoPorId[gente[g2]._id] = parseFloat(gente[g2].pagoHora) || 0;
-        var ingresoPorFecha = {};
+        var ingresoPorFecha = {}, lumpersPorFecha = {};
         for (var idf in datos.contenedores) {
           var cf = datos.contenedores[idf];
           if (cf.estado === 'Completado') {
             var sumaF = cf.operacion === 'Carga' ? precioCarga(cf.tipoCarga) : tarifa;
             if (sumaF) ingresoPorFecha[cf.fecha] = (ingresoPorFecha[cf.fecha] || 0) + sumaF;
+            var restaF = cf.operacion === 'Carga' ? pagoLumper(cf.tipoCarga) : pagoLumper('Descarga');
+            if (restaF) lumpersPorFecha[cf.fecha] = (lumpersPorFecha[cf.fecha] || 0) + restaF;
           }
         }
         var serie = [];
@@ -4702,7 +4721,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             porTrab[k] += hd;
             costoDiaFs += hd * (pagoPorId[k] || 0);
           }
-          serie.push({ fecha: fs, ingreso: ingresoPorFecha[fs] || 0, costo: costoDiaFs });
+          serie.push({ fecha: fs, ingreso: ingresoPorFecha[fs] || 0, costo: costoDiaFs + (lumpersPorFecha[fs] || 0) });
           fs = addDias(fs, 1); guardia++;
         }
         for (var i = 0; i < gente.length; i++) {
@@ -4713,7 +4732,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           detalle.push({ p: p, horas: horas, costo: costo });
         }
         detalle.sort(function (a, b) { return b.costo - a.costo; });
-        var ganancia = ingresos - costoTotal;
+        var ganancia = ingresos - lumpersTotal - costoTotal;
+        finBase = { ingresos: ingresos, lumpers: lumpersTotal, costoReloj: costoTotal };
 
         var h = '<div class="contenido"><h1 class="pag">Finanzas</h1>' +
           '<div class="tarjeta"><div class="fila">' +
@@ -4722,14 +4742,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<label for="finHasta" style="font-weight:600">Hasta:</label>' +
           '<input type="date" id="finHasta" style="width:auto" value="' + esc(finHasta) + '" onchange="cambiarFin(\'hasta\', this.value)">' +
           '</div></div>' +
-          '<div class="tres">' +
+          '<div class="cuatro">' +
           '<div class="cifra"><div class="rotulo">INGRESOS</div><div class="numero">' + fmtDinero(ingresos) + '</div>' +
           '<div class="detalle">' + descargas + ' descargas × ' + fmtDinero(tarifa) + ' · Cargas: ' + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
+          '<div class="cifra"><div class="rotulo">PAGO A LUMPERS</div><div class="numero">' + fmtDinero(lumpersTotal) + '</div>' +
+          '<div class="detalle">' + descargas + ' descargas × ' + fmtDinero(pagoLumper('Descarga')) + ' · Cargas ' + fmtDinero(lumpersCargas) + ' — por contenedor/carga, no por persona</div></div>' +
           '<div class="cifra"><div class="rotulo">COSTO DE PERSONAL</div><div class="numero">' + fmtDinero(costoTotal) + '</div>' +
-          '<div class="detalle">Horas del Reloj en el rango elegido</div></div>' +
-          '<div class="cifra ganancia"><div class="rotulo">GANANCIA</div><div class="numero" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
-          '<div class="detalle">Ingresos − costo de personal</div></div></div>' +
-          '<div class="tarjeta"><h2 class="sec">Gráficas</h2>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal) + '</div>' +
+          '<div class="detalle">Forklift drivers: horas del Reloj + app de la tablet</div></div>' +
+          '<div class="cifra ganancia"><div class="rotulo">LO QUE TE QUEDA</div><div class="numero" id="finGanancia" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
+          '<div class="detalle" id="finGananciaDet">Ingresos − lumpers − personal…</div></div></div>' +
+          '<div class="tarjeta"><h2 class="sec">Gráficas</h2>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal + lumpersTotal) + '</div>' +
           '<div class="tarjeta"><h2 class="sec">Detalle por trabajador</h2>';
         h += '<table><tr><th>Trabajador</th><th class="num">Horas</th><th class="num">Pago por hora</th><th class="num">Costo</th></tr>';
         for (var j = 0; j < detalle.length; j++) {
@@ -4751,7 +4773,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '';
         var pct = ingresos > 0 ? Math.round(costoTotal / ingresos * 100) : 0;
         h += '<div class="graf-proporcion"><div class="graf-prop-bar"><div class="graf-prop-fill" style="width:' + Math.min(pct, 100) + '%"></div></div>' +
-          '<div class="graf-prop-txt">El personal se lleva el <b>' + pct + '%</b> de los ingresos en este rango.</div></div>';
+          '<div class="graf-prop-txt">Lumpers y personal se llevan el <b>' + pct + '%</b> de los ingresos en este rango.</div></div>';
         var buckets = serie, porSemana = false;
         if (serie.length > 31) {
           porSemana = true; buckets = [];
@@ -4802,6 +4824,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       /* Costo de los forklift drivers según la app de la tablet
          (/horas/*), en el rango de fechas de Finanzas.
          TODAS las horas a tarifa regular: sin overtime ni doble. */
+      function finAjustarApp(costoApp) {
+        var g = document.getElementById('finGanancia');
+        if (!g || !finBase) return;
+        var neta = finBase.ingresos - finBase.lumpers - finBase.costoReloj - costoApp;
+        g.textContent = fmtDinero(neta);
+        g.style.color = neta < 0 ? '#a12622' : '#14532a';
+        var gd = document.getElementById('finGananciaDet');
+        if (gd) gd.textContent = 'Ingresos − lumpers − personal (Reloj + app de la tablet)';
+      }
       function cargarFinanzasApp() {
         fbRaiz('/horas/empleados', function (st1, emps) {
           if (st1 !== 200 || !emps) return;
@@ -4839,7 +4870,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               filas.push({ nombre: e.nombre || id, horas: horas, tarifa: tarifa, costo: costo });
             }
             filas.sort(function (a, b) { return b.costo - a.costo; });
-            if (!filas.length) { el.innerHTML = '<p class="vacio-msg">Todavía no hay forklift drivers dados de alta en la app.</p>'; return; }
+            if (!filas.length) { el.innerHTML = '<p class="vacio-msg">Todavía no hay forklift drivers dados de alta en la app.</p>'; finAjustarApp(0); return; }
             var h = '<table><tr><th>Trabajador</th><th class="num">Horas</th><th class="num">Tarifa</th><th class="num">Costo</th></tr>';
             for (var q = 0; q < filas.length; q++) {
               var d = filas[q];
@@ -4848,6 +4879,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             h += '<tr><td><b>Total</b></td><td class="num"></td><td class="num"></td><td class="num"><b>' + fmtDinero(totalCosto) + '</b></td></tr></table>';
             el.innerHTML = h;
+            finAjustarApp(totalCosto);
           });
         });
       }
@@ -4892,6 +4924,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<input type="number" id="cfg_pc_pallet" min="0" step="1" value="' + esc((cfg.preciosCargas || {}).Pallet || '') + '">' +
           '<label class="campo" for="cfg_pc_mixta">Mixta ($)</label>' +
           '<input type="number" id="cfg_pc_mixta" min="0" step="1" value="' + esc((cfg.preciosCargas || {}).Mixta || '') + '">' +
+          '<p class="ayuda" style="margin-top:14px">Pago a los lumpers: es <b>por contenedor o por carga, en total</b> (no por persona; se reparte entre los que sean) y se resta solo en los reportes.</p>' +
+          '<label class="campo" for="cfg_pl_desc">Pago lumpers por descarga ($)</label>' +
+          '<input type="number" id="cfg_pl_desc" min="0" step="1" value="' + esc((cfg.pagosLumpers || {}).Descarga || '') + '">' +
+          '<label class="campo" for="cfg_pl_floor">Pago lumpers — Floor ($)</label>' +
+          '<input type="number" id="cfg_pl_floor" min="0" step="1" value="' + esc((cfg.pagosLumpers || {}).Floor || '') + '">' +
+          '<label class="campo" for="cfg_pl_pallet">Pago lumpers — Pallet ($)</label>' +
+          '<input type="number" id="cfg_pl_pallet" min="0" step="1" value="' + esc((cfg.pagosLumpers || {}).Pallet || '') + '">' +
+          '<label class="campo" for="cfg_pl_mixta">Pago lumpers — Mixta ($)</label>' +
+          '<input type="number" id="cfg_pl_mixta" min="0" step="1" value="' + esc((cfg.pagosLumpers || {}).Mixta || '') + '">' +
           '<div style="margin-top:14px"><button class="btn" onclick="guardarPreciosCargas()">Guardar precios</button></div></div></div>';
         return h;
       }
@@ -4911,7 +4952,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           Pallet: parseFloat(val('cfg_pc_pallet')) || 0,
           Mixta: parseFloat(val('cfg_pc_mixta')) || 0
         };
-        guardar('PATCH', '/config', { preciosCargas: pc }, 'Precios de cargas guardados.');
+        var pl = {
+          Descarga: parseFloat(val('cfg_pl_desc')) || 0,
+          Floor: parseFloat(val('cfg_pl_floor')) || 0,
+          Pallet: parseFloat(val('cfg_pl_pallet')) || 0,
+          Mixta: parseFloat(val('cfg_pl_mixta')) || 0
+        };
+        guardar('PATCH', '/config', { preciosCargas: pc, pagosLumpers: pl }, 'Precios y pagos a lumpers guardados.');
       }
       function guardarTarifaDescarga() {
         var t = parseFloat(val('cfg_tarifa'));

@@ -682,25 +682,30 @@ function revisarResumenNocturno() {
           var tarifa = (typeof tarifaCfg === 'number' && tarifaCfg > 0) ? tarifaCfg : 200;
           fb('GET', '/vl/config/preciosCargas', null, function (e4, s4, pc) {
             pc = pc || {};
-            var nC = 0, nG = 0, dineroG = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
-            for (var id in conts) {
-              var r = conts[id];
-              if (!r || r.fecha !== hoy) continue;
-              if (r.operacion === 'Carga') { nG++; dineroG += parseFloat(pc[r.tipoCarga]) || 0; if (r.tipoCarga && est.hasOwnProperty(r.tipoCarga)) est[r.tipoCarga]++; }
-              else nC++;
-            }
-            var txt = '🌙 Resumen del día — H&P Connect\n' +
-              '🚛 Contenedores: ' + nC + ' (por cobrar $' + (nC * tarifa).toLocaleString('en-US') + ')\n' +
-              '📦 Cargas: ' + nG + ' · Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + (dineroG > 0 ? ' (por cobrar $' + dineroG.toLocaleString('en-US') + ')' : '') + '\n' +
-              'Detalle: https://sistema-hp.onrender.com/control';
-            enviarRespuesta(AVISO_DUENO, txt);
+            fb('GET', '/vl/config/pagosLumpers', null, function (e5, s5, pl) {
+              pl = pl || {};
+              var nC = 0, nG = 0, dineroG = 0, lumpers = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+              for (var id in conts) {
+                var r = conts[id];
+                if (!r || r.fecha !== hoy) continue;
+                if (r.operacion === 'Carga') { nG++; dineroG += parseFloat(pc[r.tipoCarga]) || 0; lumpers += parseFloat(pl[r.tipoCarga]) || 0; if (r.tipoCarga && est.hasOwnProperty(r.tipoCarga)) est[r.tipoCarga]++; }
+                else { nC++; lumpers += parseFloat(pl['Descarga']) || 0; }
+              }
+              var bruto = nC * tarifa + dineroG;
+              var txt = '🌙 Resumen del día — H&P Connect\n' +
+                '🚛 Contenedores: ' + nC + ' (por cobrar $' + (nC * tarifa).toLocaleString('en-US') + ')\n' +
+                '📦 Cargas: ' + nG + ' · Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + (dineroG > 0 ? ' (por cobrar $' + dineroG.toLocaleString('en-US') + ')' : '') + '\n' +
+                '💰 Margen tras lumpers: $' + (bruto - lumpers).toLocaleString('en-US') + ' (bruto $' + bruto.toLocaleString('en-US') + ' − lumpers $' + lumpers.toLocaleString('en-US') + '; falta restar forklift drivers)\n' +
+                'Detalle: https://sistema-hp.onrender.com/control';
+              enviarRespuesta(AVISO_DUENO, txt);
+            });
           });
         });
       });
     });
   } catch (e) { /* el resumen nunca debe tumbar el bot */ }
 }
-setInterval(revisarResumenNocturno, 10 * 60 * 1000);
+/* Resumen nocturno DESACTIVADO por orden de Rodimiro (2026-12-12): el número del bot se compartirá con todo el almacén. */
 
 /* ---------- Servidor ---------- */
 
