@@ -39,6 +39,7 @@
 var http = require('http');
 var https = require('https');
 var path = require('path');
+var crypto = require('crypto');
 
 /* La extracción del número desde el texto OCR vive en
    ocr-numero.js; la lectura de la foto, en ocr-foto.js. */
@@ -108,10 +109,14 @@ function claveRemitente(from) {
   return String(from || '').replace(/[^A-Za-z0-9]+/g, '_');
 }
 
-/* Puerta del muelle si viene en el texto (ej. caption «Puerta 11») */
+/* Puerta del muelle: viene como «Puerta 11» o como un caption/texto
+   que es SOLO el número (ej. «15» = se descargó en la puerta 15) */
 function extraerPuerta(texto) {
-  var m = String(texto || '').match(/puerta\s*#?\s*(\d{1,3})/i);
-  return m ? m[1] : '';
+  var t = String(texto || '').trim();
+  var m = t.match(/puerta\s*#?\s*(\d{1,3})/i);
+  if (m) return m[1];
+  if (/^\d{1,3}$/.test(t)) return t;
+  return '';
 }
 
 /* ---------- HTTP genérico (Firebase y descarga de fotos) ---------- */
@@ -178,7 +183,11 @@ function descargarFoto(mediaUrl, contentType, cb) {
       }
       if (status < 200 || status >= 300 || !buf || !buf.length) { cb(null); return; }
       var tipo = contentType || respHeaders['content-type'] || 'image/jpeg';
-      cb({ buffer: buf, tipo: tipo, dataUrl: 'data:' + tipo + ';base64,' + buf.toString('base64') });
+      cb({
+        buffer: buf, tipo: tipo,
+        dataUrl: 'data:' + tipo + ';base64,' + buf.toString('base64'),
+        hash: crypto.createHash('md5').update(buf).digest('hex')
+      });
     });
   }
   ir(mediaUrl);
@@ -260,7 +269,7 @@ function procesarMensaje(form) {
     if (!validas.length) { cb(0); return; }
     var quedan = validas.length, guardadas = 0;
     validas.forEach(function (d) {
-      guardarRegistroFoto(RUTA_PEND_FOTOS, { ts: Date.now(), from: from, data: d.dataUrl }, function (id) {
+      guardarRegistroFoto(RUTA_PEND_FOTOS, { ts: Date.now(), from: from, data: d.dataUrl, hash: d.hash || '' }, function (id) {
         if (id) guardadas++;
         if (--quedan === 0) cb(guardadas);
       });
@@ -286,13 +295,25 @@ function procesarMensaje(form) {
       }
       /* Sin número en el texto: leerlo de las fotos, una por una */
       var idx = 0;
+      var patronVisto = false;
       function siguiente() {
         if (idx >= descargadas.length) {
-          /* Ninguna foto trajo número: primero intentar juntarla con
-             el contenedor que ESTE remitente registró hace poco
-             (caso típico: la foto del candado llega después de la
-             foto de la puerta). Si no hay registro reciente, la
-             foto queda pendiente. */
+          /* Ninguna foto trajo número válido.
+             - Si alguna foto SÍ trae el patrón de un número pintado
+               (es la PUERTA de un contenedor nuevo que no se pudo
+               leer), JAMÁS se pega al contenedor anterior: queda
+               pendiente y se pide el número.
+             - Si ninguna trae patrón (es el candado/sello), se
+               intenta juntarla con el contenedor que ESTE remitente
+               registró en los últimos minutos. Si no hay registro
+               tan reciente, la foto queda pendiente. */
+          if (patronVisto) {
+            guardarPendientes(descargadas, function (n) {
+              if (n > 0) avisarFaltaNumero(n);
+              else enviarRespuesta(from, 'No pude descargar tu(s) foto(s). Intenta de nuevo.');
+            });
+            return;
+          }
           intentarAdjuntarAReciente(descargadas, function (adjunto) {
             if (adjunto) return;
             guardarPendientes(descargadas, function (n) {
@@ -304,8 +325,9 @@ function procesarMensaje(form) {
         }
         var d = descargadas[idx++];
         if (!d) { siguiente(); return; }
-        leerNumeroDeFoto(d.buffer, function (numeroFoto) {
-          if (numeroFoto) registrarConNumero(numeroFoto, descargadas);
+        leerNumeroDeFoto(d.buffer, function (resFoto) {
+          if (resFoto && resFoto.patron) patronVisto = true;
+          if (resFoto && resFoto.numero) registrarConNumero(resFoto.numero, descargadas);
           else siguiente();
         });
       }
@@ -316,11 +338,31 @@ function procesarMensaje(form) {
 
   /* --- Mensaje de solo texto --- */
   if (!numeroTexto) {
+    /* ¿El texto es solo el número de PUERTA? Se anota en el
+       contenedor que este remitente registró hace poco. */
+    if (puertaTexto) {
+      asignarPuertaAReciente(puertaTexto);
+      return;
+    }
     enviarRespuesta(from, 'No encontré el número de contenedor. ' +
       'Manda la foto junto con el número de contenedor (ejemplo: MSKU1234567).');
     return;
   }
   registrarConNumero(numeroTexto, []);
+
+  /* Anota la puerta en el último contenedor del remitente */
+  function asignarPuertaAReciente(puerta) {
+    fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
+      if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 30 * 60 * 1000) {
+        enviarRespuesta(from, 'El número ' + puerta + ' lo tomo como la PUERTA, pero no tienes ningún contenedor reciente registrado. Primero manda la foto del contenedor.');
+        return;
+      }
+      fb('PATCH', '/vl/contenedores/' + ult.contId, { puerta: puerta }, function (eP) {
+        if (eP) { enviarRespuesta(from, 'No pude anotar la puerta ' + puerta + '. Intenta de nuevo.'); return; }
+        enviarRespuesta(from, '✅ Puerta ' + puerta + ' registrada para el contenedor ' + ult.numero + '.');
+      });
+    });
+  }
 
   /* Con el número conocido: rescata pendientes, guarda las fotos
      del mensaje y crea/actualiza el registro del contenedor. */
@@ -336,14 +378,14 @@ function procesarMensaje(form) {
       var rescatadas = [];
       function trasRescate() {
         if (entradas.length) fb('DELETE', RUTA_PEND_FOTOS, null, function () {});
-        guardarFotosDelMensaje(numero, descargadasMsg, function (idsMsg, fallo) {
-          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo, puertaTexto);
+        guardarFotosDelMensaje(numero, descargadasMsg, function (idsMsg, fallo, dups) {
+          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo, puertaTexto, dups);
         });
       }
       if (!entradas.length) { trasRescate(); return; }
       var q = entradas.length;
       entradas.forEach(function (pf) {
-        guardarRegistroFoto('/fotosVL/' + numero, { ts: pf.ts || Date.now(), from: pf.from || from, data: pf.data }, function (idR) {
+        guardarRegistroFoto('/fotosVL/' + numero, { ts: pf.ts || Date.now(), from: pf.from || from, data: pf.data, hash: pf.hash || '' }, function (idR) {
           if (idR) rescatadas.push(idR);
           if (--q === 0) trasRescate();
         });
@@ -351,11 +393,15 @@ function procesarMensaje(form) {
     });
   }
 
-  /* Junta las fotos con el último contenedor que este remitente
-     registró en los últimos 30 minutos. cb(true) si se juntaron. */
+  /* Junta las fotos SIN patrón (el candado) con el último
+     contenedor que este remitente registró en los últimos
+     4 minutos — la misma tanda. Una tanda nueva llega mucho
+     después; con 30 minutos, la puerta de un contenedor nuevo
+     se pegaba al anterior (pasó con MSMU6993610 el 2026-12-12).
+     cb(true) si se juntaron. */
   function intentarAdjuntarAReciente(descargadasMsg, cb) {
     fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
-      if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 30 * 60 * 1000) { cb(false); return; }
+      if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 4 * 60 * 1000) { cb(false); return; }
       var numeroR = ult.numero;
       fb('GET', '/vl/contenedores', null, function (eC, sC, conts) {
         if (eC || !conts) { cb(false); return; }
@@ -365,15 +411,22 @@ function procesarMensaje(form) {
           if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numeroR) { contId = id; break; }
         }
         if (!contId) { cb(false); return; }
-        guardarFotosDelMensaje(numeroR, descargadasMsg, function (ids, fallo) {
-          if (!ids.length) { cb(false); return; }
+        guardarFotosDelMensaje(numeroR, descargadasMsg, function (ids, fallo, dups) {
+          if (!ids.length && !dups) { cb(false); return; }
           fb('GET', '/vl/contenedores/' + contId, null, function (eG, sG, actual) {
             actual = actual || {};
             var fotos = actual.fotos || {};
             ids.forEach(function (fid) { fotos[fid] = true; });
             var total = Object.keys(fotos).length;
-            fb('PATCH', '/vl/contenedores/' + contId, { fotos: fotos, numFotos: total }, function () {
-              enviarRespuesta(from, '✅ Foto(s) agregada(s) al contenedor ' + numeroR + ': ' + ids.length + '. Total en el sistema: ' + total + '.');
+            var cambios = { fotos: fotos, numFotos: total };
+            /* Si la foto traía la puerta en el caption, se anota */
+            if (puertaTexto) cambios.puerta = puertaTexto;
+            fb('PATCH', '/vl/contenedores/' + contId, cambios, function () {
+              if (ids.length) {
+                enviarRespuesta(from, '✅ Foto(s) agregada(s) al contenedor ' + numeroR + ': ' + ids.length + '. Total en el sistema: ' + total + '.');
+              } else {
+                enviarRespuesta(from, '♻️ Esa foto ya estaba en el contenedor ' + numeroR + '. Total en el sistema: ' + total + '.');
+              }
               cb(true);
             });
           });
@@ -382,21 +435,40 @@ function procesarMensaje(form) {
     });
   }
 
+  /* Guarda las fotos del mensaje bajo el contenedor, SALTANDO
+     las que ya están guardadas (misma imagen = mismo hash):
+     si el lumper reenvía la misma foto, no se duplica.
+     cb(idsNuevos, fallo, duplicadas) */
   function guardarFotosDelMensaje(numero, descargadasMsg, cb) {
-    var ids = [], fallo = false;
     var validas = descargadasMsg.filter(function (d) { return d; });
-    if (descargadasMsg.length && !validas.length) { cb([], true); return; }
-    if (!validas.length) { cb([], false); return; }
-    var quedan = validas.length;
-    validas.forEach(function (d) {
-      guardarRegistroFoto('/fotosVL/' + numero, { ts: Date.now(), from: from, data: d.dataUrl }, function (id) {
-        if (id) ids.push(id); else fallo = true;
-        if (--quedan === 0) cb(ids, fallo);
+    if (descargadasMsg.length && !validas.length) { cb([], true, 0); return; }
+    if (!validas.length) { cb([], false, 0); return; }
+    fb('GET', '/fotosVL/' + numero, null, function (eF, sF, existentes) {
+      var hashes = {};
+      if (!eF && existentes) {
+        for (var fid in existentes) {
+          if (existentes[fid] && existentes[fid].hash) hashes[existentes[fid].hash] = true;
+        }
+      }
+      var ids = [], fallo = false, dups = 0;
+      var nuevas = [];
+      validas.forEach(function (d) {
+        if (d.hash && hashes[d.hash]) { dups++; return; }
+        if (d.hash) hashes[d.hash] = true; /* ni dentro del mismo mensaje */
+        nuevas.push(d);
+      });
+      if (!nuevas.length) { cb([], false, dups); return; }
+      var quedan = nuevas.length;
+      nuevas.forEach(function (d) {
+        guardarRegistroFoto('/fotosVL/' + numero, { ts: Date.now(), from: from, data: d.dataUrl, hash: d.hash || '' }, function (id) {
+          if (id) ids.push(id); else fallo = true;
+          if (--quedan === 0) cb(ids, fallo, dups);
+        });
       });
     });
   }
 
-  function flujoPrincipal(numero, fotoIds, falloFoto, puerta) {
+  function flujoPrincipal(numero, fotoIds, falloFoto, puerta, dups) {
     /* 1) Mapa de teléfonos → nombre de lumper */
     fb('GET', '/vl/config/lumpers', null, function (errL, stL, lumpers) {
       var lumper = 'WhatsApp';
@@ -426,7 +498,11 @@ function procesarMensaje(form) {
           }
           if (!fotoIds.length) {
             var actual0 = contenedores[contId] || {};
-            enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+            if (dups) {
+              enviarRespuesta(from, '♻️ Esa(s) foto(s) ya estaba(n) en el contenedor ' + numero + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+            } else {
+              enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+            }
             return;
           }
           terminar(fotoIds, contId, falloFoto);

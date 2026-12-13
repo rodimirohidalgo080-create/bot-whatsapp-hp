@@ -43,7 +43,7 @@ function digitoOK(num) {
    letra de una lectura y robarle el lugar al verdadero. */
 var PREFIJOS = {};
 [
-  'MSKU', 'MAEU', 'MSCU', 'MEDU', 'ZCSU', 'JXLU', 'MATU', 'CAAU', 'MIEU', 'MRSU',
+  'MSKU', 'MAEU', 'MSCU', 'MSMU', 'MEDU', 'ZCSU', 'JXLU', 'MATU', 'CAAU', 'MIEU', 'MRSU',
   'MSNU', 'TGBU', 'UETU', 'CMAU', 'CSNU', 'COSU', 'EGLV', 'EGHU', 'EMCU', 'HLCU',
   'ONEY', 'OOLU', 'YMLU', 'HDMU', 'HMMU', 'WHLU', 'SUDU', 'TCLU', 'TEXU', 'TRHU',
   'FCIU', 'BEAU', 'GESU', 'SEGU', 'TCNU', 'CRXU', 'CAIU'
@@ -133,6 +133,97 @@ function resolverLetras(letrasLeidas, digitos7) {
 function extraerNumeroDeTextoOCR(texto) {
   var r = extraerConNivel(texto);
   return r ? r.numero : null;
+}
+
+/* Patrones de SOLO DÍGITOS en el texto: serie de 6 + verificador
+   suelto, o los 7 dígitos juntos. Las letras a veces se leen mal
+   (las barras de la puerta cruzan el número: «MSMU» salió como
+   «Busuu» en la foto real del MSMU6993610), pero los dígitos
+   suelen leerse bien. */
+function detectarDigitos(texto) {
+  var tokens = String(texto || '').toUpperCase().split(/[^A-Z0-9]+/).filter(function (t) { return t.length > 0; });
+  var vistos = {}, res = [];
+  function agregar(serie6, suelto) {
+    var k = serie6 + suelto;
+    if (!vistos[k]) { vistos[k] = true; res.push({ serie6: serie6, suelto: suelto }); }
+  }
+  for (var i = 0; i < tokens.length; i++) {
+    var t = tokens[i];
+    if (/^[0-9]{7}$/.test(t)) agregar(t.substr(0, 6), t[6]);
+    if (/^[0-9]{6}$/.test(t) && i + 1 < tokens.length && /^[0-9]$/.test(tokens[i + 1])) agregar(t, tokens[i + 1]);
+  }
+  return res;
+}
+
+/* Dada la serie de 6 dígitos y el verificador impreso, ¿qué
+   navieras CONOCIDAS completan un número válido? Si es UNA
+   sola, el número queda determinado por los dígitos. */
+function resolverPorDigitos(serie6, suelto) {
+  var res = [];
+  if (!/^[0-9]{6}$/.test(serie6) || !/^[0-9]$/.test(String(suelto))) return res;
+  for (var p in PREFIJOS) {
+    var cand = p + serie6 + suelto;
+    if (digitoOK(cand)) res.push(cand);
+  }
+  return res;
+}
+
+function distancia(a, b) {
+  var m = [];
+  for (var i = 0; i <= a.length; i++) { m[i] = [i]; }
+  for (var j = 0; j <= b.length; j++) { m[0][j] = j; }
+  for (i = 1; i <= a.length; i++) {
+    for (j = 1; j <= b.length; j++) {
+      m[i][j] = Math.min(
+        m[i - 1][j] + 1,
+        m[i][j - 1] + 1,
+        m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+  }
+  return m[a.length][b.length];
+}
+
+/* Desempate por LETRAS cuando varias navieras validan con los
+   mismos dígitos: se comparan los prefijos candidatos contra
+   todos los tokens de letras (4-5) leídos en las pasadas OCR y
+   gana el de menor distancia, SOLO si es único y ≤ 2.
+   Ej. real: dígitos 699361+0 dan 8 candidatas; los tokens
+   «USMU»/«USUU» dejan a MSMU como única cercana. */
+function desempatarPorLetras(candidatos, textos) {
+  var tokens = [];
+  (textos || []).forEach(function (texto) {
+    String(texto || '').toUpperCase().split(/[^A-Z0-9]+/).forEach(function (t) {
+      if (/^[A-Z]{4}$/.test(t)) tokens.push(t);
+      else if (/^[A-Z]{5}$/.test(t)) { tokens.push(t.substr(0, 4)); tokens.push(t.substr(1, 4)); }
+    });
+  });
+  if (!tokens.length || !candidatos.length) return null;
+  var mejor = null, mejorD = 1e9, empate = false;
+  candidatos.forEach(function (cand) {
+    var pref = cand.substr(0, 4), dMin = 1e9;
+    tokens.forEach(function (t) {
+      var d = distancia(pref, t);
+      if (d < dMin) dMin = d;
+    });
+    if (dMin < mejorD) { mejor = cand; mejorD = dMin; empate = false; }
+    else if (dMin === mejorD && cand !== mejor) { empate = true; }
+  });
+  return (mejor && !empate && mejorD <= 2) ? mejor : null;
+}
+
+/* ¿El texto trae ALGO con forma de número de contenedor, aunque
+   no valide? Distingue la foto de la PUERTA de un contenedor
+   nuevo (sí trae el patrón pintado) de la foto del CANDADO
+   (no trae ningún patrón). */
+function detectarPatron(texto) {
+  var tokens = String(texto || '').toUpperCase().split(/[^A-Z0-9]+/).filter(function (t) { return t.length > 0; });
+  for (var i = 0; i < tokens.length; i++) {
+    var t = tokens[i];
+    if (/^[A-Z0-9]{4}$/.test(t) && i + 1 < tokens.length && /^[0-9]{6,7}$/.test(tokens[i + 1])) return true;
+    if (t.length >= 10 && /^[0-9]{6}$/.test(t.substr(4, 6))) return true;
+  }
+  return false;
 }
 
 function extraerConNivel(texto) {
@@ -234,4 +325,4 @@ function extraerConNivel(texto) {
   return null;
 }
 
-module.exports = { extraerNumeroDeTextoOCR: extraerNumeroDeTextoOCR, extraerConNivel: extraerConNivel, digitoOK: digitoOK };
+module.exports = { extraerNumeroDeTextoOCR: extraerNumeroDeTextoOCR, extraerConNivel: extraerConNivel, detectarPatron: detectarPatron, detectarDigitos: detectarDigitos, resolverPorDigitos: resolverPorDigitos, desempatarPorLetras: desempatarPorLetras, digitoOK: digitoOK };
