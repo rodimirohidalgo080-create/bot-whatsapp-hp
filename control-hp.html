@@ -428,6 +428,12 @@
       .graf-track { flex: 1; background: #eef2f5; border-radius: 999px; height: 16px; overflow: hidden; }
       .graf-fill { background: linear-gradient(90deg, #173d5c, #0d2438); height: 100%; border-radius: 999px; }
       .graf-val { flex: 0 0 86px; text-align: right; font-weight: 700; color: #0d2438; }
+
+      /* ================= PRODUCCIÓN POR PUERTA ================= */
+      .prod-lider {
+        background: linear-gradient(120deg, #fdf3e0, #fbe9bd); border: 1px solid #f0d9a8;
+        border-radius: 12px; padding: 13px 16px; margin-bottom: 16px; color: #0d2438; font-size: 1.03rem;
+      }
 </style>
   </head>
   <body>
@@ -3156,6 +3162,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var errorConexion = false;
       var sesion = null;              /* {id, nombre, rol} */
       var vista = 'hoy';     /* hoy | contenedores | reloj | finanzas | admin */
+      var prodPeriodo = 'hoy';
       var subReloj = 'ahora';         /* ahora | personal | registros | semana */
       var hoyDate = new Date();
       var calAnio = hoyDate.getFullYear();
@@ -3209,6 +3216,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         { k: 'hoy', n: 'Hoy' },
         { k: 'contenedores', n: 'Contenedores' },
         { k: 'muelle', n: 'Mapa del muelle' },
+        { k: 'produccion', n: 'Producción' },
         { k: 'reloj', n: 'Reloj' },
         { k: 'etiquetas', n: 'Imprimir etiquetas' },
         { k: 'horas', n: 'Horas empleados' },
@@ -3225,7 +3233,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (copia.indexOf('hoy') < 0) copia.unshift('hoy');
           return copia;
         }
-        return ['hoy', 'contenedores', 'muelle', 'reloj', 'etiquetas'];
+        return ['hoy', 'contenedores', 'muelle', 'produccion', 'reloj', 'etiquetas'];
       }
       function precioCarga(tipo) {
         var pc = (datos.config && datos.config.preciosCargas) || {};
@@ -3413,6 +3421,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (vista === 'hoy') h += hoyHTML();
         else if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
         else if (vista === 'muelle') h += muelleHTML();
+        else if (vista === 'produccion') h += produccionHTML();
         else if (vista === 'reloj') h += relojHTML();
         else if (vista === 'etiquetas') h += etiquetasHTML();
         else if (vista === 'horas') h += horasAppHTML();
@@ -3492,6 +3501,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         return h + '</div>';
       }
+
+      /* =========================================================
+         PRODUCCIÓN — qué puerta lleva más contenedores o cargas
+         ========================================================= */
+      function produccionHTML() {
+        var hoyS = fFecha(new Date());
+        var desde = prodPeriodo === 'hoy' ? hoyS : (prodPeriodo === 'semana' ? addDias(hoyS, -6) : addDias(hoyS, -29));
+        var porPuerta = {}, sinPuerta = 0, totC = 0, totG = 0;
+        var todos = datos.contenedores || {};
+        for (var id in todos) {
+          var r = todos[id];
+          if (r.fecha < desde || r.fecha > hoyS) continue;
+          var esCarga = r.operacion === 'Carga';
+          if (esCarga) totG++; else totC++;
+          if (!r.puerta) { sinPuerta++; continue; }
+          var d = porPuerta[r.puerta] || (porPuerta[r.puerta] = { total: 0, cont: 0, cargas: 0 });
+          d.total++;
+          if (esCarga) d.cargas++; else d.cont++;
+        }
+        var lista = [];
+        for (var p in porPuerta) lista.push({ puerta: p, total: porPuerta[p].total, cont: porPuerta[p].cont, cargas: porPuerta[p].cargas });
+        lista.sort(function (a, b) { return b.total - a.total; });
+        var max = lista.length ? lista[0].total : 0;
+        var nombres = { hoy: 'Hoy', semana: 'Últimos 7 días', mes: 'Últimos 30 días' };
+        var h = '<div class="panel"><h2>Producción por puerta</h2>' +
+          '<div class="subpestanas">' +
+          '<button class="subpestana' + (prodPeriodo === 'hoy' ? ' activa' : '') + '" onclick="prodIr(\'hoy\')">Hoy</button>' +
+          '<button class="subpestana' + (prodPeriodo === 'semana' ? ' activa' : '') + '" onclick="prodIr(\'semana\')">Semana</button>' +
+          '<button class="subpestana' + (prodPeriodo === 'mes' ? ' activa' : '') + '" onclick="prodIr(\'mes\')">Mes</button></div>' +
+          '<p class="ayuda">' + nombres[prodPeriodo] + ': ' + (totC + totG) + ' movimientos · ' + totC + ' contenedores · ' + totG + ' cargas' + (sinPuerta ? ' · ' + sinPuerta + ' sin puerta' : '') + '.</p>';
+        if (!lista.length) {
+          h += '<p class="vacio-msg">Sin movimientos con puerta en este periodo.</p>';
+        } else {
+          h += '<div class="prod-lider">🏆 La puerta que más lleva: <b>Puerta ' + esc(lista[0].puerta) + '</b> con ' + lista[0].total + ' movimientos</div>';
+          for (var i = 0; i < lista.length; i++) {
+            var d2 = lista[i];
+            var w = Math.max(2, Math.round(d2.total / max * 100));
+            h += '<div class="graf-fila"><div class="graf-nom">Puerta ' + esc(d2.puerta) + '</div>' +
+              '<div class="graf-track"><div class="graf-fill" style="width:' + w + '%"></div></div>' +
+              '<div class="graf-val" style="flex-basis:180px;flex-grow:0">' + d2.total + ' (' + d2.cont + ' cont · ' + d2.cargas + ' cargas)</div></div>';
+          }
+        }
+        return h + '</div>';
+      }
+      function prodIr(p) { prodPeriodo = p; render(); }
       /* =========================================================
          HOY EN H&P — tablero de arranque propio del sistema
          ========================================================= */
