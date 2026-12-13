@@ -4195,7 +4195,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           sesion = { id: uid, nombre: u.nombre, rol: u.rol };
           IDIOMA = u.idioma || 'es';
           try { localStorage.setItem('hp_sesion', JSON.stringify(sesion)); } catch (e) {}
-          vista = 'contenedores'; diaSel = null;
+          vista = 'hoy'; diaSel = null;
           render();
         } else {
           document.getElementById('loginError').innerHTML = '<div class="error">' + L('Usuario o PIN incorrecto. Inténtalo de nuevo.', 'Incorrect username or PIN. Please try again.', '用户名或PIN码错误，请重试。') + '</div>';
