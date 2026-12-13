@@ -3103,6 +3103,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return (r < 0 ? '-$' : '$') + conComas + '.' + pad2(dec);
       }
       function esAdmin() { return sesion && sesion.rol === 'Admin'; }
+      var HERRAMIENTAS = [
+        { k: 'contenedores', n: 'Contenedores' },
+        { k: 'reloj', n: 'Reloj' },
+        { k: 'etiquetas', n: 'Imprimir etiquetas' },
+        { k: 'horas', n: 'Horas empleados' },
+        { k: 'finanzas', n: 'Finanzas' },
+        { k: 'admin', n: 'Configuración' }
+      ];
+      function permisosDe(u) {
+        var todas = [];
+        for (var i = 0; i < HERRAMIENTAS.length; i++) todas.push(HERRAMIENTAS[i].k);
+        if (!u) return [];
+        if (u.rol === 'Admin') return todas;
+        if (u.permisos instanceof Array) return u.permisos.slice();
+        return ['contenedores', 'reloj', 'etiquetas'];
+      }
+      function puede(v) {
+        if (!sesion) return false;
+        var u = ((datos.config || {}).usuarios || {})[sesion.id];
+        return permisosDe(u).indexOf(v) >= 0;
+      }
+      function herramientasTexto(u) {
+        if (u && u.rol === 'Admin') return 'Todas';
+        var ps = permisosDe(u), ns = [];
+        for (var i = 0; i < HERRAMIENTAS.length; i++) if (ps.indexOf(HERRAMIENTAS[i].k) >= 0) ns.push(HERRAMIENTAS[i].n);
+        return ns.length ? ns.join(', ') : '—';
+      }
+      function checksHerramientas(prefijo, marcados) {
+        var h = '';
+        for (var i = 0; i < HERRAMIENTAS.length; i++) {
+          var t = HERRAMIENTAS[i];
+          var on = marcados.indexOf(t.k) >= 0 ? ' checked' : '';
+          h += '<label style="display:block;margin:7px 0;font-size:1rem;cursor:pointer">' +
+            '<input type="checkbox" id="' + prefijo + '_' + t.k + '"' + on + ' style="width:20px;height:20px;vertical-align:-3px;margin-right:8px">' + esc(t.n) + '</label>';
+        }
+        return h;
+      }
+      function leerChecksHerramientas(prefijo) {
+        var out = [];
+        for (var i = 0; i < HERRAMIENTAS.length; i++) {
+          var el = document.getElementById(prefijo + '_' + HERRAMIENTAS[i].k);
+          if (el && el.checked) out.push(HERRAMIENTAS[i].k);
+        }
+        return out;
+      }
       function copiaId(o, id) { var c = {}; for (var k in o) c[k] = o[k]; c._id = id; return c; }
       function ahoraTexto() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
       function selloAhora() { var d = new Date(); return fFecha(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
@@ -3243,6 +3288,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           return;
         }
         if (!sesion) { app.innerHTML = loginHTML(); return; }
+        if (!puede(vista)) {
+          var ps0 = permisosDe(((datos.config || {}).usuarios || {})[sesion.id]);
+          vista = ps0.length ? ps0[0] : 'contenedores';
+        }
         var h = encabezadoHTML();
         if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
         else if (vista === 'reloj') h += relojHTML();
@@ -3262,14 +3311,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="rol">' + esc(sesion.rol) + '</div></div>' +
           '<button class="btn btn-claro btn-chico" onclick="salir()">Salir</button>' +
           '<div class="sync" id="syncTxt"></div></div>';
-        h += '<div class="pestanas">' +
-          '<button class="pestana' + (vista === 'contenedores' ? ' activa' : '') + '" onclick="irA(\'contenedores\')">Contenedores</button>' +
-          '<button class="pestana' + (vista === 'reloj' ? ' activa' : '') + '" onclick="irA(\'reloj\')">Reloj</button>' +
-          '<button class="pestana' + (vista === 'etiquetas' ? ' activa' : '') + '" onclick="irA(\'etiquetas\')">Imprimir etiquetas</button>';
-        if (esAdmin()) {
-          h += '<button class="pestana' + (vista === 'horas' ? ' activa' : '') + '" onclick="irA(\'horas\')">Horas empleados</button>' +
-               '<button class="pestana' + (vista === 'finanzas' ? ' activa' : '') + '" onclick="irA(\'finanzas\')">Finanzas</button>' +
-               '<button class="pestana' + (vista === 'admin' ? ' activa' : '') + '" onclick="irA(\'admin\')">Configuración</button>';
+        h += '<div class="pestanas">';
+        for (var ti = 0; ti < HERRAMIENTAS.length; ti++) {
+          var ht = HERRAMIENTAS[ti];
+          if (!puede(ht.k)) continue;
+          h += '<button class="pestana' + (vista === ht.k ? ' activa' : '') + '" onclick="irA(\'' + ht.k + '\')">' + esc(ht.n) + '</button>';
         }
         h += '</div>';
         setTimeout(pintarSync, 0);
@@ -4369,11 +4415,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '<div class="contenido"><h1 class="pag">Configuración</h1>' +
           '<div class="tarjeta"><div class="fila entre"><h2 class="sec" style="margin:0">Usuarios del sistema</h2>' +
           '<button class="btn btn-ambar" onclick="abrirFormUsuario()">+ Crear usuario</button></div>' +
-          '<table><tr><th>Nombre</th><th>Rol</th><th>Acciones</th></tr>';
+          '<table><tr><th>Nombre</th><th>Rol</th><th>Herramientas</th><th>Acciones</th></tr>';
         for (var id in usuarios) {
           var u = usuarios[id];
-          h += '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.rol) + '</td>' +
-            '<td><button class="btn btn-claro btn-chico" onclick="abrirCambiarPin(\'' + esc(id) + '\')">Cambiar PIN</button></td></tr>';
+          h += '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.rol) + '</td><td>' + esc(herramientasTexto(u)) + '</td>' +
+            '<td><button class="btn btn-claro btn-chico" onclick="abrirHerramientas(\'' + esc(id) + '\')">Herramientas</button> ' +
+            '<button class="btn btn-claro btn-chico" onclick="abrirCambiarPin(\'' + esc(id) + '\')">Cambiar PIN</button></td></tr>';
         }
         h += '</table></div>' +
           '<div class="tarjeta"><h2 class="sec">Puertas del muelle</h2>' +
@@ -4411,6 +4458,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<input type="password" id="fu_pin" maxlength="4" inputmode="numeric" autocomplete="off">' +
           '<label class="campo" for="fu_rol">Rol</label>' +
           '<select id="fu_rol"><option>Admin</option><option>Gerente</option><option>Líder</option><option>Muelle</option></select>' +
+          '<label class="campo">Herramientas que puede usar</label>' +
+          checksHerramientas('fu_h', ['contenedores', 'reloj', 'etiquetas']) +
+          '<p class="ayuda">Marca solo las que necesita. El rol Admin ve todas siempre.</p>' +
           '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
           '<button class="btn btn-ambar" onclick="guardarUsuario()">Crear usuario</button></div>');
       }
@@ -4420,7 +4470,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!nombre) { errorEnModal('Falta el nombre.'); return; }
         if (!/^\d{4}$/.test(pin)) { errorEnModal('El PIN debe ser de 4 dígitos.'); return; }
         cerrarModalSinRender();
-        guardar('POST', '/config/usuarios', { nombre: nombre, pin: pin, rol: val('fu_rol') }, 'Usuario creado.');
+        guardar('POST', '/config/usuarios', { nombre: nombre, pin: pin, rol: val('fu_rol'), permisos: leerChecksHerramientas('fu_h') }, 'Usuario creado.');
       }
       function abrirCambiarPin(id) {
         var u = ((datos.config || {}).usuarios || {})[id] || {};
@@ -4435,6 +4485,28 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!/^\d{4}$/.test(pin)) { errorEnModal('El PIN debe ser de 4 dígitos.'); return; }
         cerrarModalSinRender();
         guardar('PATCH', '/config/usuarios/' + id, { pin: pin }, 'PIN actualizado.');
+      }
+      function abrirHerramientas(id) {
+        var u = ((datos.config || {}).usuarios || {})[id] || {};
+        var esAdm = u.rol === 'Admin';
+        abrirModal('<h2>Herramientas — ' + esc(u.nombre || '') + '</h2><div id="modalError"></div>' +
+          (esAdm ? '<p class="ayuda">Este usuario es Admin: ve todas las herramientas siempre.</p>'
+                 : '<p class="ayuda">Marca solo las herramientas que este usuario necesita. Las demás no le aparecen.</p>') +
+          checksHerramientas('fh', permisosDe(u)) +
+          '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
+          (esAdm ? '' : '<button class="btn btn-ambar" onclick="guardarHerramientas(\'' + id + '\')">Guardar herramientas</button>') + '</div>');
+        if (esAdm) {
+          for (var i = 0; i < HERRAMIENTAS.length; i++) {
+            var el = document.getElementById('fh_' + HERRAMIENTAS[i].k);
+            if (el) el.disabled = true;
+          }
+        }
+      }
+      function guardarHerramientas(id) {
+        var ps = leerChecksHerramientas('fh');
+        if (!ps.length) { errorEnModal('Marca al menos una herramienta.'); return; }
+        cerrarModalSinRender();
+        guardar('PATCH', '/config/usuarios/' + id, { permisos: ps }, 'Herramientas actualizadas.');
       }
 
       /* =========================================================
