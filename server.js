@@ -309,10 +309,17 @@ function procesarMensaje(form) {
       var idx = 0;
       function siguiente() {
         if (idx >= descargadas.length) {
-          /* Ninguna foto trajo número: quedan pendientes */
-          guardarPendientes(descargadas, function (n) {
-            if (n > 0) avisarFaltaNumero(n);
-            else enviarRespuesta(from, 'No pude descargar tu(s) foto(s). Intenta de nuevo.');
+          /* Ninguna foto trajo número: primero intentar juntarla con
+             el contenedor que ESTE remitente registró hace poco
+             (caso típico: la foto del candado llega después de la
+             foto de la puerta). Si no hay registro reciente, la
+             foto queda pendiente. */
+          intentarAdjuntarAReciente(descargadas, function (adjunto) {
+            if (adjunto) return;
+            guardarPendientes(descargadas, function (n) {
+              if (n > 0) avisarFaltaNumero(n);
+              else enviarRespuesta(from, 'No pude descargar tu(s) foto(s). Intenta de nuevo.');
+            });
           });
           return;
         }
@@ -365,6 +372,37 @@ function procesarMensaje(form) {
     });
   }
 
+  /* Junta las fotos con el último contenedor que este remitente
+     registró en los últimos 30 minutos. cb(true) si se juntaron. */
+  function intentarAdjuntarAReciente(descargadasMsg, cb) {
+    fb('GET', '/vl/ultimoContenedor/' + claveFrom, null, function (eU, sU, ult) {
+      if (eU || !ult || !ult.numero || (Date.now() - (ult.ts || 0)) > 30 * 60 * 1000) { cb(false); return; }
+      var numeroR = ult.numero;
+      fb('GET', '/vl/contenedores', null, function (eC, sC, conts) {
+        if (eC || !conts) { cb(false); return; }
+        var contId = null;
+        for (var id in conts) {
+          var c = conts[id];
+          if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numeroR) { contId = id; break; }
+        }
+        if (!contId) { cb(false); return; }
+        guardarFotosDelMensaje(numeroR, descargadasMsg, function (ids, fallo) {
+          if (!ids.length) { cb(false); return; }
+          fb('GET', '/vl/contenedores/' + contId, null, function (eG, sG, actual) {
+            actual = actual || {};
+            var fotos = actual.fotos || {};
+            ids.forEach(function (fid) { fotos[fid] = true; });
+            var total = Object.keys(fotos).length;
+            fb('PATCH', '/vl/contenedores/' + contId, { fotos: fotos, numFotos: total }, function () {
+              enviarRespuesta(from, '✅ Foto(s) agregada(s) al contenedor ' + numeroR + ': ' + ids.length + '. Total en el sistema: ' + total + '.');
+              cb(true);
+            });
+          });
+        });
+      });
+    });
+  }
+
   function guardarFotosDelMensaje(numero, descargadasMsg, cb) {
     var ids = [], fallo = false;
     var validas = descargadasMsg.filter(function (d) { return d; });
@@ -399,6 +437,9 @@ function procesarMensaje(form) {
         }
 
         function seguirConRegistro(contId) {
+          /* Recordar el último contenedor de este remitente (para
+             juntarle después las fotos sin número, ej. el candado) */
+          fb('PATCH', '/vl/ultimoContenedor/' + claveFrom, { numero: numero, ts: Date.now(), contId: contId }, function () {});
           if (!fotoIds.length) {
             var actual0 = contenedores[contId] || {};
             enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
