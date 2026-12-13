@@ -55,6 +55,12 @@
   .oscuro td, .oscuro th { border-bottom: 1px solid #2c5c40; padding: 6px 4px; text-align: left; }
   .btn-admin { display: block; margin: 22px auto 6px; padding: 11px 26px; font-size: 14px; border: none;
                border-radius: 10px; background: #c8d2da; color: #33506b; cursor: pointer; }
+  /* ---------- CÁMARA: foto automática con conteo ---------- */
+  .cam-wrap { position: relative; max-width: 520px; margin: 10px auto; }
+  .cam-wrap video { width: 100%; border-radius: 14px; background: #000; transform: scaleX(-1); display: block; }
+  .cam-cuenta { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+                font-size: 150px; font-weight: bold; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.8); pointer-events: none; }
+  .cam-tipo { text-align: center; font-size: 22px; font-weight: bold; margin-top: 10px; color: #14477a; }
 </style>
 </head>
 <body>
@@ -72,15 +78,16 @@
     <button class="btn-admin" onclick="mostrarAdmin()">Panel de Rodimiro (admin)</button>
   </div>
 
-  <!-- PIN -->
-  <div id="pantalla-pin" class="oculto">
-    <div class="pin-wrap">
-      <div class="pin-nombre" id="pin-nombre">—</div>
-      <div style="color:#5a7186;">Escribe tu PIN</div>
-      <div class="pin-dots" id="pin-dots"></div>
-      <div class="msg" id="pin-msg"></div>
-      <div class="pad" id="pad"></div>
+  <!-- CÁMARA: foto automática con conteo de 3 segundos -->
+  <div id="pantalla-camara" class="oculto">
+    <div class="cam-tipo" id="cam-titulo">ENTRADA</div>
+    <div style="text-align:center;color:#5a7186;margin-top:2px;">Mira a la cámara — la foto se toma sola</div>
+    <div class="cam-wrap">
+      <video id="cam-video" autoplay playsinline muted></video>
+      <div class="cam-cuenta" id="cam-cuenta"></div>
     </div>
+    <div class="msg" id="cam-msg"></div>
+    <button class="btn-admin" onclick="cancelarCamara()">Cancelar</button>
   </div>
 
   <!-- EMPLEADO -->
@@ -129,7 +136,6 @@
           <b>Empleados</b>
           <label>Nombre</label><input id="nuevo-nombre" placeholder="Nombre del empleado">
           <label>ID</label><input id="nuevo-id" inputmode="numeric" placeholder="Ej. 1001">
-          <label>PIN</label><input id="nuevo-pin" inputmode="numeric" placeholder="PIN">
           <button class="btn verde" onclick="agregarEmpleado()">Agregar empleado</button>
           <div id="admin-empleados"></div>
         </div>
@@ -179,7 +185,7 @@ function horaCorta(ts) {
 }
 function $(i) { return document.getElementById(i); }
 function mostrar(id) {
-  ["pantalla-nombres", "pantalla-pin", "pantalla-empleado", "pantalla-admin"].forEach(function (p) { $(p).className = (p === id) ? "" : "oculto"; });
+  ["pantalla-nombres", "pantalla-camara", "pantalla-empleado", "pantalla-admin"].forEach(function (p) { $(p).className = (p === id) ? "" : "oculto"; });
 }
 
 /* ---------- TABLETA: NOMBRES ---------- */
@@ -221,38 +227,9 @@ function cargarNombres() {
 function tocarNombre(id) {
   var emp = cacheEmpleados[id];
   if (!emp) return;
-  selEmpleado = { id: id, nombre: emp.nombre, pin: String(emp.pin) };
-  pinTecleado = "";
-  pintarPin();
-  $("pin-nombre").textContent = emp.nombre;
-  $("pin-msg").textContent = "";
-  mostrar("pantalla-pin");
-}
-
-/* ---------- PIN ---------- */
-function construirPad() {
-  var h = "";
-  ["1","2","3","4","5","6","7","8","9"].forEach(function (n) { h += "<button onclick=\"teclaPin('" + n + "')\">" + n + "</button>"; });
-  h += "<button class='util' onclick='cancelarPin()'>Cancelar</button>";
-  h += "<button onclick=\"teclaPin('0')\">0</button>";
-  h += "<button class='util' onclick='borrarPin()'>⌫</button>";
-  h += "<button class='ok' style='width:94%;' onclick='confirmarPin()'>ENTRAR ✔</button>";
-  $("pad").innerHTML = h;
-}
-function pintarPin() {
-  var d = "";
-  for (var i = 0; i < pinTecleado.length; i++) d += "●";
-  $("pin-dots").textContent = d || "· · · ·";
-}
-function teclaPin(n) { if (pinTecleado.length < 10) { pinTecleado += n; pintarPin(); } }
-function borrarPin() { pinTecleado = pinTecleado.slice(0, -1); pintarPin(); }
-function cancelarPin() { selEmpleado = null; pinTecleado = ""; mostrar("pantalla-nombres"); cargarNombres(); }
-function confirmarPin() {
-  if (!selEmpleado) return;
-  if (pinTecleado !== selEmpleado.pin) { $("pin-msg").textContent = "PIN incorrecto. Intenta de nuevo."; pinTecleado = ""; pintarPin(); return; }
-  sesion = { id: selEmpleado.id, nombre: selEmpleado.nombre };
-  selEmpleado = null; pinTecleado = "";
-  $("emp-nombre").textContent = sesion.nombre;
+  /* Sin PIN: tocar el nombre entra directo a su pantalla. */
+  sesion = { id: id, nombre: emp.nombre };
+  $("emp-nombre").textContent = emp.nombre;
   $("emp-msg").textContent = "";
   mostrar("pantalla-empleado");
   api("/horas/config", "GET", null, function (ok2, cfg) {
@@ -271,14 +248,67 @@ setInterval(function () {
 
 function registrar(tipo) {
   if (!sesion) return;
+  if (window._logoutTimer) { clearTimeout(window._logoutTimer); window._logoutTimer = null; }
   tipoPendiente = tipo;
   if (fotoObligatoria) {
-    $("emp-msg").textContent = "📸 Tómate la foto para registrar tu " + tipo + "…";
-    $("camara").value = "";
-    $("camara").click();
+    abrirCamara(tipo);
   } else {
     guardarRegistro(null);
   }
+}
+
+/* ---------- CÁMARA AUTOMÁTICA (conteo de 3 y foto sola) ---------- */
+var camStream = null, camTimer = null, camIntentos = 0;
+function abrirCamara(tipo) {
+  $("cam-titulo").textContent = tipo.replace(/_/g, " ") + " — " + sesion.nombre;
+  $("cam-cuenta").textContent = "";
+  $("cam-msg").textContent = "Si la tablet pide permiso de cámara, dale «Permitir».";
+  mostrar("pantalla-camara");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { volverConArchivo(); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function (st) {
+    camStream = st;
+    $("cam-video").srcObject = st;
+    $("cam-msg").textContent = "";
+    var n = 3;
+    $("cam-cuenta").textContent = n;
+    camTimer = setInterval(function () {
+      n--;
+      if (n <= 0) { clearInterval(camTimer); camTimer = null; camIntentos = 0; capturarFoto(); }
+      else $("cam-cuenta").textContent = n;
+    }, 1000);
+  }).catch(function () { volverConArchivo(); });
+}
+function detenerCamara() {
+  if (camTimer) { clearInterval(camTimer); camTimer = null; }
+  if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+}
+function cancelarCamara() { detenerCamara(); tipoPendiente = null; mostrar("pantalla-empleado"); }
+function volverConArchivo() {
+  /* Respaldo: si la cámara en vivo no jala, se usa la cámara
+     normal del sistema (el empleado toma la foto a mano). */
+  detenerCamara();
+  mostrar("pantalla-empleado");
+  $("emp-msg").textContent = "📸 Tómate la foto para registrar tu " + tipoPendiente + "…";
+  $("camara").value = "";
+  $("camara").click();
+}
+function capturarFoto() {
+  var v = $("cam-video");
+  if (!v.videoWidth) {
+    camIntentos++;
+    if (camIntentos <= 5) { setTimeout(capturarFoto, 400); return; }
+  }
+  var dataUrl = null;
+  if (v.videoWidth) {
+    var max = 480, esc = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+    var cv = document.createElement("canvas");
+    cv.width = Math.round(v.videoWidth * esc); cv.height = Math.round(v.videoHeight * esc);
+    cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+    dataUrl = cv.toDataURL("image/jpeg", 0.6);
+  }
+  detenerCamara();
+  mostrar("pantalla-empleado");
+  guardarRegistro(dataUrl);
 }
 function fotoTomada(input) {
   var file = input.files && input.files[0];
@@ -306,8 +336,15 @@ function guardarRegistro(foto) {
   var reg = { empleadoId: sesion.id, nombre: sesion.nombre, tipo: tipo, ts: ahora, fecha: hoyStr(new Date(ahora)) };
   if (foto) reg.foto = foto;
   api("/horas/registros", "POST", reg, function (ok) {
-    $("emp-msg").textContent = ok ? ("✔ " + tipo + " registrado a las " + horaStr(ahora)) : "❌ No se pudo guardar. Revisa el internet.";
-    if (ok) cargarHoyEmpleado();
+    if (ok) {
+      /* Registrado: muestra la confirmación unos segundos y
+         cierra la sesión solo, para que siga el siguiente. */
+      $("emp-msg").textContent = "✔ " + tipo + " registrado a las " + horaStr(ahora);
+      $("emp-estado").textContent = "Último registro: " + tipo;
+      window._logoutTimer = setTimeout(function () { window._logoutTimer = null; salir(); }, 2500);
+    } else {
+      $("emp-msg").textContent = "❌ No se pudo guardar. Revisa el internet.";
+    }
   });
 }
 function cargarHoyEmpleado() {
@@ -375,10 +412,10 @@ function cargarTodoAdmin() {
   });
 }
 function agregarEmpleado() {
-  var n = $("nuevo-nombre").value.trim(), id = $("nuevo-id").value.trim(), pin = $("nuevo-pin").value.trim();
-  if (!n || !id || !pin) { alert("Llena nombre, ID y PIN."); return; }
-  api("/horas/empleados/" + id, "PUT", { nombre: n, pin: pin }, function (ok) {
-    if (ok) { $("nuevo-nombre").value = $("nuevo-id").value = $("nuevo-pin").value = ""; cargarTodoAdmin(); }
+  var n = $("nuevo-nombre").value.trim(), id = $("nuevo-id").value.trim();
+  if (!n || !id) { alert("Llena nombre e ID."); return; }
+  api("/horas/empleados/" + id, "PUT", { nombre: n, pin: "" }, function (ok) {
+    if (ok) { $("nuevo-nombre").value = $("nuevo-id").value = ""; cargarTodoAdmin(); }
     else alert("No se pudo guardar.");
   });
 }
@@ -424,7 +461,6 @@ function exportarCSV() {
 }
 
 /* ---------- ARRANQUE ---------- */
-construirPad();
 cargarNombres();
 $("reloj-top").textContent = horaCorta(Date.now());
 setInterval(function () { if ($("pantalla-nombres").className === "") cargarNombres(); }, 60000);
