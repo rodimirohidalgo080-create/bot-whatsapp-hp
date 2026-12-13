@@ -491,6 +491,26 @@
       .pdash-tabla .num { text-align: right; }
       .pdash-lider td { color: #f5b921; }
       .pdash-uno { background: #f0a500; color: #0d2438; font-size: .68rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+
+      /* ================= FINANZAS EN TABLERO OSCURO ================= */
+      .pdash-fechas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .pdash-fechas label { color: #9fb6c9; font-size: .88rem; font-weight: 600; }
+      .pdash-fechas input[type="date"] {
+        background: rgba(255,255,255,.08); color: #e8f1f8; border: 1px solid rgba(255,255,255,.18);
+        border-radius: 9px; padding: 7px 10px; font-family: inherit; color-scheme: dark; width: auto;
+      }
+      .pdash-kpi-det { margin-top: 7px; font-size: .78rem; color: #8aa3ba; line-height: 1.45; }
+      .pdash-kpi-net { border-color: rgba(240,165,0,.55); background: rgba(240,165,0,.07); }
+      .pdash .graf-tit { color: #f3d489; }
+      .pdash .graf-prop-txt { color: #a9c2d8; }
+      .pdash .graf-prop-bar { background: rgba(255,255,255,.1); }
+      .pdash .graf-prop-fill { background: linear-gradient(90deg, #f08c00, #ffc94d); }
+      .pdash .graf-nom { color: #d7e5f1; }
+      .pdash .graf-track { background: rgba(255,255,255,.09); }
+      .pdash .graf-fill { background: linear-gradient(90deg, #f08c00, #ffc94d); }
+      .pdash .graf-val { color: #a9c2d8; }
+      .pdash .ayuda { color: #8aa3ba; }
+      .pdash .vacio-msg { color: #8aa3ba; }
 </style>
   </head>
   <body>
@@ -4864,32 +4884,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var ganancia = ingresos - lumpersTotal - costoTotal;
         finBase = { ingresos: ingresos, lumpers: lumpersTotal, costoReloj: costoTotal };
 
-        var h = '<div class="contenido"><h1 class="pag">' + L('Finanzas', 'Finances', '财务') + '</h1>' +
-          '<div class="tarjeta"><div class="fila">' +
-          '<label for="finDesde" style="font-weight:600">' + L('Desde:', 'From:', '从：') + '</label>' +
-          '<input type="date" id="finDesde" style="width:auto" value="' + esc(finDesde) + '" onchange="cambiarFin(\'desde\', this.value)">' +
-          '<label for="finHasta" style="font-weight:600">' + L('Hasta:', 'To:', '到：') + '</label>' +
-          '<input type="date" id="finHasta" style="width:auto" value="' + esc(finHasta) + '" onchange="cambiarFin(\'hasta\', this.value)">' +
+        var h = '<div class="pdash">' +
+          '<div class="pdash-cabeza"><div><h2>' + L('Finanzas', 'Finances', '财务') + '</h2>' +
+          '<div class="pdash-sub">' + L('Ingresos, costos y lo que te queda, en el rango elegido', 'Income, costs and your net for the selected range', '所选范围内的收入、成本与净收入') + '</div></div>' +
+          '<div class="pdash-fechas">' +
+          '<label for="finDesde">' + L('Desde:', 'From:', '从：') + '</label>' +
+          '<input type="date" id="finDesde" value="' + esc(finDesde) + '" onchange="cambiarFin(\'desde\', this.value)">' +
+          '<label for="finHasta">' + L('Hasta:', 'To:', '到：') + '</label>' +
+          '<input type="date" id="finHasta" value="' + esc(finHasta) + '" onchange="cambiarFin(\'hasta\', this.value)">' +
           '</div></div>' +
-          '<div class="cuatro">' +
-          '<div class="cifra"><div class="rotulo">' + L('INGRESOS', 'INCOME', '收入') + '</div><div class="numero">' + fmtDinero(ingresos) + '</div>' +
-          '<div class="detalle">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(tarifa) + L(' · Cargas: ', ' · Loads: ', ' · 装车：') + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
-          '<div class="cifra"><div class="rotulo">' + L('PAGO A LUMPERS', 'LUMPER PAYMENTS', '搬运工费用') + '</div><div class="numero">' + fmtDinero(lumpersTotal) + '</div>' +
-          '<div class="detalle">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(pagoLumper('Descarga')) + L(' · Cargas ', ' · Loads ', ' · 装车 ') + fmtDinero(lumpersCargas) + L(' — por contenedor/carga, no por persona', ' — per container/load, not per person', ' — 按柜/车计算，非按人') + '</div></div>' +
-          '<div class="cifra"><div class="rotulo">' + L('COSTO DE PERSONAL', 'STAFF COST', '人工成本') + '</div><div class="numero">' + fmtDinero(costoTotal) + '</div>' +
-          '<div class="detalle">' + L('Forklift drivers: horas del Reloj + app de la tablet', 'Forklift drivers: time clock + tablet app hours', '叉车司机：考勤钟 + 平板应用工时') + '</div></div>' +
-          '<div class="cifra ganancia"><div class="rotulo">' + L('LO QUE TE QUEDA', 'YOUR NET', '您的净收入') + '</div><div class="numero" id="finGanancia" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
-          '<div class="detalle" id="finGananciaDet">' + L('Ingresos − lumpers − personal…', 'Income − lumpers − staff…', '收入 − 搬运工 − 人工…') + '</div></div></div>' +
-          '<div class="tarjeta"><h2 class="sec">' + L('Gráficas', 'Charts', '图表') + '</h2>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal + lumpersTotal) + '</div>' +
-          '<div class="tarjeta"><h2 class="sec">' + L('Detalle por trabajador', 'Detail by worker', '按员工明细') + '</h2>';
-        h += '<table><tr><th>' + L('Trabajador', 'Worker', '员工') + '</th><th class="num">' + L('Horas', 'Hours', '工时') + '</th><th class="num">' + L('Pago por hora', 'Hourly rate', '时薪') + '</th><th class="num">' + L('Costo', 'Cost', '成本') + '</th></tr>';
+          '<div class="pdash-kpis">' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtDinero(ingresos) + '</div><div class="pdash-kpi-lab">' + L('INGRESOS', 'INCOME', '收入') + '</div>' +
+          '<div class="pdash-kpi-det">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(tarifa) + L(' · Cargas: ', ' · Loads: ', ' · 装车：') + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtDinero(lumpersTotal) + '</div><div class="pdash-kpi-lab">' + L('PAGO A LUMPERS', 'LUMPER PAYMENTS', '搬运工费用') + '</div>' +
+          '<div class="pdash-kpi-det">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(pagoLumper('Descarga')) + L(' · Cargas ', ' · Loads ', ' · 装车 ') + fmtDinero(lumpersCargas) + L(' — por contenedor/carga, no por persona', ' — per container/load, not per person', ' — 按柜/车计算，非按人') + '</div></div>' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtDinero(costoTotal) + '</div><div class="pdash-kpi-lab">' + L('COSTO DE PERSONAL', 'STAFF COST', '人工成本') + '</div>' +
+          '<div class="pdash-kpi-det">' + L('Forklift drivers: horas del Reloj + app de la tablet', 'Forklift drivers: time clock + tablet app hours', '叉车司机：考勤钟 + 平板应用工时') + '</div></div>' +
+          '<div class="pdash-kpi pdash-kpi-net"><div class="pdash-kpi-num" id="finGanancia" style="color:' + (ganancia < 0 ? '#ff8787' : '#7be495') + '">' + fmtDinero(ganancia) + '</div><div class="pdash-kpi-lab">' + L('LO QUE TE QUEDA', 'YOUR NET', '您的净收入') + '</div>' +
+          '<div class="pdash-kpi-det" id="finGananciaDet">' + L('Ingresos − lumpers − personal…', 'Income − lumpers − staff…', '收入 − 搬运工 − 人工…') + '</div></div></div>' +
+          '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Gráficas', 'Charts', '图表') + '</span></div>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal + lumpersTotal) + '</div>' +
+          '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Detalle por trabajador', 'Detail by worker', '按员工明细') + '</span></div>';
+        h += '<table class="pdash-tabla"><tr><th>' + L('Trabajador', 'Worker', '员工') + '</th><th class="num">' + L('Horas', 'Hours', '工时') + '</th><th class="num">' + L('Pago por hora', 'Hourly rate', '时薪') + '</th><th class="num">' + L('Costo', 'Cost', '成本') + '</th></tr>';
         for (var j = 0; j < detalle.length; j++) {
           var d = detalle[j];
           h += '<tr><td><b>' + esc(d.p.nombre) + '</b></td><td class="num">' + fmtHoras(d.horas) + '</td>' +
             '<td class="num">' + fmtDinero(parseFloat(d.p.pagoHora) || 0) + '</td><td class="num">' + fmtDinero(d.costo) + '</td></tr>';
         }
         h += '<tr><td><b>' + L('Total', 'Total', '总计') + '</b></td><td class="num"></td><td class="num"></td><td class="num"><b>' + fmtDinero(costoTotal) + '</b></td></tr></table></div>';
-        h += '<div class="tarjeta"><h2 class="sec">' + L('Forklift drivers — app de la tablet', 'Forklift drivers — tablet app', '叉车司机 — 平板应用') + '</h2>' +
+        h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Forklift drivers — app de la tablet', 'Forklift drivers — tablet app', '叉车司机 — 平板应用') + '</span></div>' +
           '<div id="finAppContenido"><p class="vacio-msg">' + L('Cargando horas de la app…', 'Loading app hours…', '正在加载应用工时…') + '</p></div>' +
           '<p class="ayuda" style="margin:12px 0 0">' + L('Horas de la app «Registro de Horas» en el rango elegido, todas a tarifa regular (sin overtime ni doble). Los lumpers no van aquí: se pagan por contenedor.', 'Hours from the "Registro de Horas" app in the selected range, all at regular rate (no overtime or double time). Lumpers are not here: they are paid per container.', '所选范围内的«Registro de Horas»应用工时，全部按正常时薪计算（无加班费）。搬运工不在此处：按柜支付。') + '</p></div></div>';
         setTimeout(cargarFinanzasApp, 0);
@@ -4921,7 +4943,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var W = 720, H = 240, base = 200, plotH = 165, n = buckets.length;
           var grupoW = W / n, barraW = Math.max(3, Math.min(26, grupoW / 2 - 4));
           var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="graf-svg" role="img">';
-          svg += '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#c7d0d9" stroke-width="1"/>';
+          svg += '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="rgba(255,255,255,.25)" stroke-width="1"/>';
           for (var b2 = 0; b2 < n; b2++) {
             var bk = buckets[b2];
             var cx = b2 * grupoW + grupoW / 2;
@@ -4929,8 +4951,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hi) + '" width="' + barraW + '" height="' + hi + '" rx="3" fill="#2f9e44"/>';
             svg += '<rect x="' + (cx + 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="#e8590c"/>';
             if (n <= 20) {
-              if (bk.ingreso > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hi - 5) + '" font-size="9.5" text-anchor="middle" fill="#2b6b34">' + Math.round(bk.ingreso) + '</text>';
-              if (bk.costo > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hc - 5) + '" font-size="9.5" text-anchor="middle" fill="#a33d05">' + Math.round(bk.costo) + '</text>';
+              if (bk.ingreso > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hi - 5) + '" font-size="9.5" text-anchor="middle" fill="#57cc6e">' + Math.round(bk.ingreso) + '</text>';
+              if (bk.costo > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hc - 5) + '" font-size="9.5" text-anchor="middle" fill="#ff9a5c">' + Math.round(bk.costo) + '</text>';
             }
             svg += '<text x="' + cx + '" y="' + (base + 16) + '" font-size="9.5" text-anchor="middle" fill="#68798a">' + bk.fecha.slice(5) + '</text>';
           }
@@ -4958,7 +4980,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!g || !finBase) return;
         var neta = finBase.ingresos - finBase.lumpers - finBase.costoReloj - costoApp;
         g.textContent = fmtDinero(neta);
-        g.style.color = neta < 0 ? '#a12622' : '#14532a';
+        g.style.color = neta < 0 ? '#ff8787' : '#7be495';
         var gd = document.getElementById('finGananciaDet');
         if (gd) gd.textContent = L('Ingresos − lumpers − personal (Reloj + app de la tablet)', 'Income − lumpers − staff (time clock + tablet app)', '收入 − 搬运工 − 人工（考勤钟 + 平板应用）');
       }
@@ -5000,7 +5022,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             }
             filas.sort(function (a, b) { return b.costo - a.costo; });
             if (!filas.length) { el.innerHTML = '<p class="vacio-msg">' + L('Todavía no hay forklift drivers dados de alta en la app.', 'No forklift drivers have been added in the app yet.', '应用中尚未添加叉车司机。') + '</p>'; finAjustarApp(0); return; }
-            var h = '<table><tr><th>' + L('Trabajador', 'Worker', '员工') + '</th><th class="num">' + L('Horas', 'Hours', '工时') + '</th><th class="num">' + L('Tarifa', 'Rate', '时薪') + '</th><th class="num">' + L('Costo', 'Cost', '成本') + '</th></tr>';
+            var h = '<table class="pdash-tabla"><tr><th>' + L('Trabajador', 'Worker', '员工') + '</th><th class="num">' + L('Horas', 'Hours', '工时') + '</th><th class="num">' + L('Tarifa', 'Rate', '时薪') + '</th><th class="num">' + L('Costo', 'Cost', '成本') + '</th></tr>';
             for (var q = 0; q < filas.length; q++) {
               var d = filas[q];
               h += '<tr><td><b>' + esc(d.nombre) + '</b></td><td class="num">' + fmtHoras(d.horas) + '</td>' +
