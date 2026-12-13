@@ -649,6 +649,16 @@ try {
   console.log('No se pudo leer horas.html: ' + e.message);
 }
 
+/* El sistema «Control H&P» se sirve como página web en /control
+   (URL fija y corta, para compartir con la contadora y la
+   administración). El archivo control-hp.html vive en este repo. */
+var PAGINA_CONTROL = null;
+try {
+  PAGINA_CONTROL = fs.readFileSync(path.join(__dirname, 'control-hp.html'));
+} catch (e) {
+  console.log('No se pudo leer control-hp.html: ' + e.message);
+}
+
 var servidor = http.createServer(function (req, res) {
   var ruta = new URL(req.url, 'http://localhost').pathname;
 
@@ -665,6 +675,17 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de horas no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/control' || ruta === '/control.html')) {
+    if (PAGINA_CONTROL) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(PAGINA_CONTROL);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página del sistema no disponible');
     }
     return;
   }
