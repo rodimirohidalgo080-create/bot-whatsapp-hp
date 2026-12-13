@@ -756,6 +756,17 @@ try {
   console.log('No se pudo leer control-hp.html: ' + e.message);
 }
 
+/* La página pública de contratación «Now Hiring» se sirve en
+   /empleos y /logistics (réplica propia de hplogistics.llc/logistics,
+   pedida por Rodimiro el 2026-12-13 para dejar de pagarla aparte).
+   El archivo empleos.html vive en este mismo repo. */
+var PAGINA_EMPLEOS = null;
+try {
+  PAGINA_EMPLEOS = fs.readFileSync(path.join(__dirname, 'empleos.html'));
+} catch (e) {
+  console.log('No se pudo leer empleos.html: ' + e.message);
+}
+
 var servidor = http.createServer(function (req, res) {
   var ruta = new URL(req.url, 'http://localhost').pathname;
 
@@ -784,6 +795,67 @@ var servidor = http.createServer(function (req, res) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página del sistema no disponible');
     }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/empleos' || ruta === '/empleos.html' || ruta === '/logistics' || ruta === '/logistics.html')) {
+    if (PAGINA_EMPLEOS) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(PAGINA_EMPLEOS);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de empleos no disponible');
+    }
+    return;
+  }
+
+  /* Solicitudes de empleo desde la página pública: se guardan en
+     Firebase /solicitudes y se avisa a Rodimiro por WhatsApp. */
+  if (ruta === '/solicitud' && (req.method === 'POST' || req.method === 'OPTIONS')) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    var trozos = [];
+    var bytes = 0;
+    req.on('data', function (c) {
+      bytes += c.length;
+      if (bytes > 32 * 1024) { req.destroy(); return; }
+      trozos.push(c);
+    });
+    req.on('end', function () {
+      var d = null;
+      try { d = JSON.parse(Buffer.concat(trozos).toString('utf8')); } catch (e) { d = null; }
+      function limpio(v, max) { return String((v === null || v === undefined) ? '' : v).slice(0, max).trim(); }
+      var nombre = d ? limpio(d.nombre, 120) : '';
+      var email = d ? limpio(d.email, 160) : '';
+      if (!d || !nombre || email.indexOf('@') < 1) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'faltan datos' }));
+        return;
+      }
+      var registro = {
+        nombre: nombre,
+        telefono: limpio(d.telefono, 40),
+        email: email,
+        puesto: limpio(d.puesto, 40),
+        experiencia: limpio(d.experiencia, 20),
+        notas: limpio(d.notas, 1000),
+        idioma: limpio(d.idioma, 5),
+        cuando: limpio(d.cuando, 40),
+        recibidoCuando: new Date().toISOString()
+      };
+      fb('POST', '/solicitudes', registro, function () {});
+      var aviso = '📋 Nueva solicitud de empleo (página H&P)\n'
+        + 'Nombre: ' + registro.nombre + '\n'
+        + 'Puesto: ' + (registro.puesto || '—') + '\n'
+        + 'Teléfono: ' + (registro.telefono || '—') + '\n'
+        + 'Email: ' + registro.email
+        + (registro.notas ? '\nNotas: ' + registro.notas : '');
+      enviarRespuesta(AVISO_DUENO, aviso);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    });
     return;
   }
 
