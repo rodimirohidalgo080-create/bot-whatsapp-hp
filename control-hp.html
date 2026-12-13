@@ -528,6 +528,11 @@
         .pdash-dona { justify-content: center; }
         input, select, textarea { font-size: 16px; }
       }
+
+      /* Tablas del tablero oscuro: sin franjas claras del tema base */
+      .pdash .pdash-tabla td { background: transparent; }
+      .pdash .pdash-tabla tr:nth-child(even) td { background: rgba(255,255,255,.035); }
+      .pdash .pdash-tabla tr:hover td { background: rgba(255,255,255,.06); }
 </style>
   </head>
   <body>
