@@ -535,6 +535,38 @@
       .pdash .pdash-tabla td { background: transparent; }
       .pdash .pdash-tabla tr:nth-child(even) td { background: rgba(255,255,255,.035); }
       .pdash .pdash-tabla tr:hover td { background: rgba(255,255,255,.06); }
+
+      /* ================= RELOJ — TABLERO OSCURO ================= */
+      .relojDash .tarjeta {
+        background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+        border-radius: 14px; box-shadow: none; color: #e8f1f8;
+      }
+      .relojDash h2.sec, .relojDash .sec { color: #f3d489; }
+      .relojDash table { width: 100%; border-collapse: collapse; }
+      .relojDash th {
+        background: transparent; color: #8fb0cc; font-size: .74rem; letter-spacing: 1.2px;
+        text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,.14); padding: 8px 10px;
+      }
+      .relojDash td { color: #e8f1f8; border-bottom: 1px solid rgba(255,255,255,.07); padding: 9px 10px; background: transparent; }
+      .relojDash tr:nth-child(even) td { background: rgba(255,255,255,.035); }
+      .relojDash tr:hover td { background: rgba(255,255,255,.06); }
+      .relojDash .grupo-titulo { color: #f3d489; font-weight: 700; margin: 16px 0 8px; }
+      .relojDash .lista-simple li { border-bottom: 1px solid rgba(255,255,255,.07); background: transparent; }
+      .relojDash .quien { color: #fff; font-weight: 600; }
+      .relojDash .dato { color: #a9c2d8; }
+      .relojDash .ayuda, .relojDash .vacio-msg { color: #8aa3ba; }
+      .relojDash label.campo { color: #a9c2d8; }
+      .relojDash input, .relojDash select, .relojDash textarea {
+        background: rgba(255,255,255,.08); color: #e8f1f8; border: 1px solid rgba(255,255,255,.18);
+        border-radius: 9px; color-scheme: dark;
+      }
+      .relojDash .btn { background: #173d5c; border-color: #2a5a85; color: #fff; box-shadow: none; }
+      .relojDash .btn:hover { background: #1f4c73; }
+      .relojDash .btn-claro { background: #fff; color: #0d2438; border-color: #c7d0d9; }
+      .relojDash .btn-peligro { background: transparent; color: #ff9d97; border-color: rgba(255,135,135,.5); }
+      .relojDash .tachado { color: #8aa3ba; }
+      .relojDash .nota-anulado { color: #ff9d97; }
+      .relojDash .error { background: rgba(161,38,34,.28); color: #ffb3ae; border: 1px solid rgba(255,135,135,.35); }
 </style>
   </head>
   <body>
@@ -4463,8 +4495,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
 
       function relojHTML() {
-        var h = '<div class="contenido"><h1 class="pag">Reloj del personal</h1>' +
-          '<div class="subpestanas">' +
+        var h = '<div class="pdash relojDash">' +
+          '<div class="pdash-cabeza"><div><h2>Reloj del personal</h2>' +
+          '<div class="pdash-sub">Entradas, salidas y horas del equipo</div></div>' +
+          '<div class="subpestanas pdash-tabs">' +
           '<button class="subpestana' + (subReloj === 'ahora' ? ' activa' : '') + '" onclick="subIr(\'ahora\')">Ahora</button>' +
           '<button class="subpestana' + (subReloj === 'personal' ? ' activa' : '') + '" onclick="subIr(\'personal\')">Personal</button>' +
           '<button class="subpestana' + (subReloj === 'registros' ? ' activa' : '') + '" onclick="subIr(\'registros\')">Registros</button>' +
@@ -4477,6 +4511,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         h += '</div>';
         return h;
       }
+      /* (el cierre de .pdash lo incluye el return de arriba) */
       function subIr(s) { subReloj = s; render(); }
 
       /* ---------- Ahora ---------- */
