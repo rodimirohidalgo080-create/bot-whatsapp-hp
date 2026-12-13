@@ -50,6 +50,8 @@ var PUERTO = process.env.PORT || 3000;
 var TWILIO_SID = process.env.TWILIO_ACCOUNT_SID || '';
 var TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN || '';
 var TWILIO_FROM = process.env.TWILIO_WHATSAPP_FROM || 'whatsapp:+19093613495';
+/* Avisos de H&P Connect: cada registro nuevo y el resumen de la noche van a Rodimiro */
+var AVISO_DUENO = process.env.AVISO_DUENO || 'whatsapp:+19092069970';
 
 /* ---------- Utilidades ---------- */
 
@@ -528,6 +530,26 @@ function procesarMensaje(form) {
     var operacion = (opc && opc.operacion) || 'Descarga';
     var esCarga = operacion === 'Carga';
     var etiqueta = esCarga ? 'Carga' : 'Contenedor';
+    var esRegistroNuevo = false;
+    function avisarNuevoRegistro(lumperNombre) {
+      if (!esRegistroNuevo) return;
+      esRegistroNuevo = false;
+      if (!from || from === AVISO_DUENO) return;
+      var quien = (lumperNombre && lumperNombre !== 'WhatsApp') ? lumperNombre : String(from).replace('whatsapp:', '');
+      var txt;
+      if (esCarga) {
+        txt = '🚛 Nueva carga reportada: ' + numero +
+          (opc && opc.tipoCarga ? ' · ' + opc.tipoCarga : '') +
+          (opc && opc.destino ? ' · Destino ' + opc.destino : '') +
+          (puerta ? ' · Puerta ' + puerta : '') +
+          ' · Reportó: ' + quien + ' · H&P Connect';
+      } else {
+        txt = '📦 Nuevo contenedor reportado: ' + numero +
+          (puerta ? ' · Puerta ' + puerta : '') +
+          ' · Reportó: ' + quien + ' · H&P Connect';
+      }
+      enviarRespuesta(AVISO_DUENO, txt);
+    }
     /* 1) Mapa de teléfonos → nombre de lumper */
     fb('GET', '/vl/config/lumpers', null, function (errL, stL, lumpers) {
       var lumper = 'WhatsApp';
@@ -574,6 +596,7 @@ function procesarMensaje(form) {
               enviarRespuesta(from, '♻️ Esa(s) foto(s) ya estaba(n) en ' + (esCarga ? 'la carga ' : 'el contenedor ') + numero + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
             } else {
               enviarRespuesta(from, '✅ ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+              avisarNuevoRegistro(lumper);
             }
             return;
           }
@@ -596,6 +619,7 @@ function procesarMensaje(form) {
                 if (esCarga && opc && opc.destino) extra = ' Destino: ' + opc.destino + '.';
                 enviarRespuesta(from, (esCarga ? '🚛' : '✅') + ' ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + ': ' +
                   fotoIds2.length + ' foto(s). Total en el sistema: ' + total + '.' + extra);
+                avisarNuevoRegistro(lumper);
               }
             });
           });
@@ -629,6 +653,7 @@ function procesarMensaje(form) {
               return;
             }
             contenedores[respN.name] = nuevo;
+            esRegistroNuevo = true;
             seguirConRegistro(respN.name);
           });
         }
@@ -636,6 +661,43 @@ function procesarMensaje(form) {
     });
   }
 }
+
+
+/* ---------- Resumen nocturno por WhatsApp (H&P Connect) ----------
+   A las 9pm (hora de Los Ángeles) manda a Rodimiro el resumen del
+   día. Solo corre donde hay credenciales de Twilio (el servicio
+   del bot); la copia de sistema-hp no tiene y se queda callada. */
+function revisarResumenNocturno() {
+  if (!TWILIO_SID || !TWILIO_TOKEN) return;
+  try {
+    var ahoraLA = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+    if (ahoraLA.getHours() < 21) return;
+    var hoy = selloLA().slice(0, 10);
+    fb('GET', '/vl/resumenDiario/' + hoy, null, function (e, s, ya) {
+      if (e || ya) return;
+      fb('PATCH', '/vl/resumenDiario/' + hoy, { marcado: Date.now() }, function () {});
+      fb('GET', '/vl/contenedores', null, function (e2, s2, conts) {
+        if (e2 || !conts) return;
+        fb('GET', '/vl/config/tarifaDescarga', null, function (e3, s3, tarifaCfg) {
+          var tarifa = (typeof tarifaCfg === 'number' && tarifaCfg > 0) ? tarifaCfg : 200;
+          var nC = 0, nG = 0, est = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
+          for (var id in conts) {
+            var r = conts[id];
+            if (!r || r.fecha !== hoy) continue;
+            if (r.operacion === 'Carga') { nG++; if (r.tipoCarga && est.hasOwnProperty(r.tipoCarga)) est[r.tipoCarga]++; }
+            else nC++;
+          }
+          var txt = '🌙 Resumen del día — H&P Connect\n' +
+            '🚛 Contenedores: ' + nC + ' (por cobrar $' + (nC * tarifa).toLocaleString('en-US') + ')\n' +
+            '📦 Cargas: ' + nG + ' · Floor ' + est['Floor'] + ' · Pallet ' + est['Pallet'] + ' · Mixta ' + est['Mixta'] + '\n' +
+            'Detalle: https://sistema-hp.onrender.com/control';
+          enviarRespuesta(AVISO_DUENO, txt);
+        });
+      });
+    });
+  } catch (e) { /* el resumen nunca debe tumbar el bot */ }
+}
+setInterval(revisarResumenNocturno, 10 * 60 * 1000);
 
 /* ---------- Servidor ---------- */
 
