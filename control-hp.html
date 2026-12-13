@@ -749,6 +749,41 @@
       .modal-caja { animation: entraModal .22s ease both; }
       @keyframes apareceSuave { from { opacity: 0; } to { opacity: 1; } }
       #modalFondo { animation: apareceSuave .18s ease both; }
+
+      /* Mapa del muelle — oscuro profesional */
+      .muelleDash .muelle-grid2 {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px;
+      }
+      .muelleDash .muelle-card {
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+        border-radius: 12px; padding: 14px 15px;
+      }
+      .muelleDash .muelle-card.libre { border-style: dashed; background: rgba(255,255,255,.02); }
+      .muelleDash .mc-top { display: flex; justify-content: space-between; align-items: center; }
+      .muelleDash .mc-puerta {
+        font-size: .72rem; letter-spacing: 1.4px; text-transform: uppercase; color: #8fb0cc; font-weight: 700;
+      }
+      .muelleDash .mc-num { font-size: 1.32rem; font-weight: 800; color: #fff; margin-top: 9px; letter-spacing: .2px; }
+      .muelleDash .mc-libre { font-size: 1.05rem; color: #8fb0cc; margin-top: 12px; font-weight: 600; }
+      .muelleDash .mc-op { color: #a9c2d8; font-size: .9rem; margin-top: 3px; }
+      .muelleDash .mc-datos { margin-top: 10px; display: grid; gap: 4px; }
+      .muelleDash .mc-datos div { color: #e8f1f8; font-size: .9rem; }
+      .muelleDash .mc-datos i {
+        font-style: normal; color: #8fb0cc; font-size: .68rem; letter-spacing: 1px;
+        text-transform: uppercase; display: inline-block; min-width: 82px;
+      }
+      .muelleDash .mc-pie {
+        margin-top: 11px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.09);
+        color: #8fb0cc; font-size: .82rem;
+      }
+      .muelleDash .muelle-sin2 {
+        background: rgba(240,165,0,.1); border: 1px solid rgba(240,165,0,.4); color: #ffd97a;
+        border-radius: 10px; padding: 10px 13px; margin-bottom: 12px; font-size: .92rem;
+      }
+      .muelleDash .muelle-chip2 {
+        display: inline-block; background: rgba(0,0,0,.35); color: #fff; border-radius: 999px;
+        padding: 2px 10px; margin: 2px 3px; font-size: .85rem;
+      }
 </style>
   </head>
   <body>
@@ -3826,32 +3861,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         for (var p in porPuerta) if (puertas.indexOf(p) < 0) puertas.push(p);
         puertas.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
-        var h = '<div class="panel"><div class="fila entre"><h2 style="margin:0">Mapa del muelle — hoy</h2>' + btnRefrescarHTML() + '</div>' +
-          '<p class="ayuda">Cada tarjeta es una puerta con lo que tiene hoy según los registros del sistema.</p>';
+        var ocupadas = 0;
+        for (var q = 0; q < puertas.length; q++) if ((porPuerta[puertas[q]] || []).length) ocupadas++;
+        var h = '<div class="pdash muelleDash">' +
+          '<div class="pdash-cabeza"><div><h2>Mapa del muelle</h2>' +
+          '<div class="pdash-sub">Qué camión está en cada puerta hoy · ' + ocupadas + ' de ' + puertas.length + ' puertas ocupadas' + (sinPuerta.length ? ' · ' + sinPuerta.length + ' sin puerta asignada' : '') + '</div></div>' + btnRefrescarHTML() + '</div>';
         if (sinPuerta.length) {
-          h += '<div class="muelle-sin"><b>Sin puerta (' + sinPuerta.length + '):</b> ';
+          h += '<div class="muelle-sin2"><b>Sin puerta asignada (' + sinPuerta.length + '):</b> ';
           for (var s = 0; s < sinPuerta.length; s++) {
-            h += '<span class="muelle-chip">' + esc(sinPuerta[s].numero || '') + (sinPuerta[s].operacion === 'Carga' ? ' (carga)' : '') + '</span>';
+            h += '<span class="muelle-chip2">' + esc(sinPuerta[s].numero || '') + (sinPuerta[s].operacion === 'Carga' ? ' · carga' : '') + '</span>';
           }
           h += '</div>';
         }
         if (!puertas.length) {
           h += '<p class="vacio-msg">Todavía no hay puertas configuradas. Agrégalas en Configuración, sección Puertas del muelle.</p>';
         } else {
-          h += '<div class="muelle-grid">';
+          h += '<div class="muelle-grid2">';
           for (var i = 0; i < puertas.length; i++) {
             var num = puertas[i];
             var regs = (porPuerta[num] || []).slice().sort(function (a, b) { return String(b.creadoCuando || '') < String(a.creadoCuando || '') ? -1 : 1; });
             if (!regs.length) {
-              h += '<div class="puerta libre"><div class="puerta-num">Puerta ' + esc(num) + '</div><div class="puerta-estado">Libre</div></div>';
+              h += '<div class="muelle-card libre"><div class="mc-top"><span class="mc-puerta">Puerta ' + esc(num) + '</span><span class="etiqueta et-completado">Libre</span></div>' +
+                '<div class="mc-libre">Sin camión ahorita</div><div class="mc-pie">0 camiones hoy</div></div>';
             } else {
               var r0 = regs[0];
-              h += '<div class="puerta ocupada"><div class="puerta-num">Puerta ' + esc(num) + '</div>' +
-                '<div class="puerta-cont">' + esc(r0.numero || '') + '</div>' +
-                '<div class="puerta-det">' + (r0.operacion === 'Carga' ? 'Carga' + (r0.tipoCarga ? ' · ' + esc(r0.tipoCarga) : '') : 'Contenedor') + '</div>' +
-                '<span class="etiqueta et-fuera">' + esc(r0.estado || '') + '</span>' +
-                (regs.length > 1 ? '<div class="puerta-det">+' + (regs.length - 1) + ' registro(s) más hoy</div>' : '') +
-                '</div>';
+              var horaR = String(r0.creadoCuando || '');
+              horaR = horaR.indexOf('T') >= 0 ? horaR.split('T')[1].slice(0, 5) : '';
+              h += '<div class="muelle-card"><div class="mc-top"><span class="mc-puerta">Puerta ' + esc(num) + '</span><span class="etiqueta et-reportado">Ocupada</span></div>' +
+                '<div class="mc-num">' + esc(r0.numero || '') + '</div>' +
+                '<div class="mc-op">' + (r0.operacion === 'Carga' ? 'Carga' + (r0.tipoCarga ? ' · ' + esc(r0.tipoCarga) : '') : 'Descarga de contenedor') +
+                ' · <span class="etiqueta ' + (r0.estado === 'Completado' ? 'et-completado' : 'et-reportado') + '">' + esc(r0.estado || 'Reportado') + '</span></div>' +
+                '<div class="mc-datos">' +
+                (r0.lumper ? '<div><i>Lumper</i>' + esc(r0.lumper) + '</div>' : '') +
+                (r0.chofer ? '<div><i>Chofer #</i>' + esc(r0.chofer) + '</div>' : '') +
+                (r0.sello ? '<div><i>Sello</i>' + esc(r0.sello) + '</div>' : '') +
+                (horaR ? '<div><i>Registrado</i>' + horaR + '</div>' : '') +
+                '</div>' +
+                '<div class="mc-pie">' + regs.length + ' camión(es) hoy en esta puerta</div></div>';
             }
           }
           h += '</div>';
