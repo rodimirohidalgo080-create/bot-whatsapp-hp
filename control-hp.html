@@ -454,11 +454,11 @@
       /* ================= PRODUCCIÓN — TABLERO PROFESIONAL ================= */
       .pdash {
         background: linear-gradient(155deg, #081a2c 0%, #0d2a47 55%, #0a2138 100%);
-        border-radius: 18px; padding: 24px; color: #e8f1f8;
+        border-radius: 18px; padding: 18px; color: #e8f1f8;
         box-shadow: 0 14px 34px rgba(8, 26, 44, .28);
       }
       .pdash-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
-      .pdash-cabeza h2 { margin: 0; color: #fff; font-size: 1.45rem; letter-spacing: .2px; }
+      .pdash-cabeza h2 { margin: 0; color: #fff; font-size: 1.3rem; letter-spacing: .2px; }
       .pdash-sub { color: #9fb6c9; margin-top: 4px; font-size: .92rem; }
       .pdash-tabs { margin: 0; }
       .pdash-tabs .subpestana { background: rgba(255,255,255,.07); color: #cfe0ef; border: 1px solid rgba(255,255,255,.14); }
@@ -467,14 +467,16 @@
       .pdash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 16px; }
       .pdash-kpi {
         background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
-        border-radius: 14px; padding: 16px 18px;
+        border-radius: 14px; padding: 13px 15px;
       }
-      .pdash-kpi-num { font-size: 2.05rem; font-weight: 800; color: #f5b921; line-height: 1.05; letter-spacing: .3px; }
+      .pdash-kpi-num { font-size: 1.65rem; font-weight: 800; color: #f5b921; line-height: 1.05; letter-spacing: .3px; }
       .pdash-kpi-lab { margin-top: 6px; font-size: .74rem; letter-spacing: 1.6px; color: #9fb6c9; font-weight: 600; }
       .pdash-card {
         background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
-        border-radius: 14px; padding: 18px; margin-bottom: 16px;
+        border-radius: 14px; padding: 15px; margin-bottom: 14px;
       }
+      .pdash .graf-svg { max-width: 860px; margin: 0 auto; }
+      .pdash-dona-svg { width: 140px; height: 140px; flex: none; }
       .pdash-card-t { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: #f3d489; font-weight: 700; font-size: .98rem; margin-bottom: 10px; }
       .pdash-leyenda { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; color: #a9c2d8; font-weight: 500; }
       .pdash-leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 10px; }
@@ -523,7 +525,7 @@
       .modal-caja { max-width: 94vw; }
       @media (max-width: 640px) {
         .pdash { padding: 16px 14px; border-radius: 14px; }
-        .pdash-kpi-num { font-size: 1.7rem; }
+        .pdash-kpi-num { font-size: 1.45rem; }
         .pdash-cabeza h2 { font-size: 1.25rem; }
         .pdash-dona { justify-content: center; }
         input, select, textarea { font-size: 16px; }
