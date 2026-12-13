@@ -326,6 +326,55 @@
       .acceso .marca .t1 { color: #0d2438; }
       .acceso .marca .t1 span { color: #f0a500; }
       #modalFondo { background: rgba(10,25,40,.6); }
+
+      /* ================= INICIO (LOGIN) PROFESIONAL ================= */
+      .acceso2 {
+        min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        gap: 30px; padding: 34px 20px; flex-wrap: wrap;
+        background:
+          radial-gradient(900px 480px at 12% -10%, rgba(240,165,0,.16), rgba(240,165,0,0) 60%),
+          radial-gradient(1000px 620px at 105% 110%, rgba(23,61,92,.20), rgba(23,61,92,0) 55%),
+          linear-gradient(135deg, #eef3f8 0%, #dde7f0 48%, #f3ead2 100%);
+      }
+      .acceso-marca {
+        flex: 1 1 380px; max-width: 520px; color: #fff; border-radius: 20px;
+        padding: 40px 38px; position: relative; overflow: hidden;
+        background: linear-gradient(150deg, #0a1f30 0%, #12314b 55%, #1a4066 100%);
+        box-shadow: 0 18px 44px rgba(10,31,48,.30);
+      }
+      .acceso-marca::after {
+        content: ""; position: absolute; right: -70px; top: -70px; width: 230px; height: 230px;
+        border-radius: 50%; border: 34px solid rgba(240,165,0,.14);
+      }
+      .logo-marca {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 74px; height: 74px; border-radius: 18px; font-size: 1.5rem; font-weight: 800;
+        color: #0a1f30; background: linear-gradient(145deg, #ffc233, #f0a500);
+        box-shadow: 0 8px 20px rgba(240,165,0,.35); letter-spacing: .5px;
+      }
+      .marca-nombre { font-size: 1.9rem; font-weight: 800; margin-top: 20px; letter-spacing: .2px; position: relative; z-index: 1; }
+      .marca-nombre span { color: #f0a500; }
+      .marca-tag { color: #b9c9d4; margin-top: 6px; font-size: 1.02rem; position: relative; z-index: 1; }
+      .marca-lista { list-style: none; margin: 26px 0 0; padding: 0; position: relative; z-index: 1; }
+      .marca-lista li { margin: 11px 0; padding-left: 30px; position: relative; color: #e6eef4; }
+      .marca-lista li::before {
+        content: "\2713"; position: absolute; left: 0; top: 1px; width: 20px; height: 20px;
+        border-radius: 6px; background: rgba(240,165,0,.18); color: #f0a500;
+        font-size: .8rem; font-weight: 800; text-align: center; line-height: 20px;
+      }
+      .acceso-card {
+        flex: 0 1 420px; width: 420px; max-width: 100%; background: #fff; border-radius: 20px;
+        padding: 36px 32px 26px; box-shadow: 0 18px 44px rgba(10,31,48,.18);
+        border: 1px solid rgba(13,33,55,.06);
+      }
+      .acceso-card .t1 { font-size: 1.55rem; font-weight: 800; color: #0d2438; }
+      .acceso-card .t2 { color: #54687a; margin: 4px 0 10px; }
+      .acceso-pie { text-align: center; color: #8a97a1; font-size: .85rem; margin-top: 18px; }
+      @media (max-width: 860px) {
+        .acceso2 { padding: 20px 14px; gap: 18px; }
+        .acceso-marca { padding: 28px 24px; }
+        .marca-nombre { font-size: 1.55rem; }
+      }
 </style>
   </head>
   <body>
@@ -3512,15 +3561,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         for (var id in usuarios) {
           opciones += '<option value="' + esc(id) + '">' + esc(usuarios[id].nombre) + ' (' + esc(usuarios[id].rol) + ')</option>';
         }
-        return '<div class="acceso"><div class="tarjeta">' +
-          '<div class="marca"><div class="t1">Control <span>H&amp;P</span></div>' +
-          '<div class="t2">Sistema de contenedores y reloj del personal</div></div>' +
+        return '<div class="acceso2">' +
+          '<div class="acceso-marca">' +
+          '<div class="logo-marca">H&amp;P</div>' +
+          '<div class="marca-nombre">H&amp;P Logistics <span>Solutions</span></div>' +
+          '<div class="marca-tag">Sistema de gestión de contenedores, cargas y personal</div>' +
+          '<ul class="marca-lista">' +
+          '<li>Control de contenedores y cargas en tiempo real</li>' +
+          '<li>Reloj de personal con registro fotográfico</li>' +
+          '<li>Finanzas y reportes para administración</li>' +
+          '</ul></div>' +
+          '<div class="acceso-card">' +
+          '<div class="t1">Bienvenido</div>' +
+          '<div class="t2">Inicia sesión para continuar</div>' +
           '<div id="loginError"></div>' +
           '<label class="campo" for="loginUsuario">Usuario</label>' +
           '<select id="loginUsuario">' + opciones + '</select>' +
           '<label class="campo" for="loginPin">PIN de 4 dígitos</label>' +
           '<input type="password" id="loginPin" class="pin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.keyCode===13)entrar()">' +
-          '<div style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">Entrar</button></div>' +
+          '<div style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">Entrar al sistema</button></div>' +
+          '<div class="acceso-pie">H&amp;P Logistics Solutions · San Bernardino, CA</div>' +
           '</div></div>';
       }
       function entrar() {
