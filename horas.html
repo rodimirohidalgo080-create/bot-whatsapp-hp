@@ -457,6 +457,13 @@ function puestoCambio() {
   $("nuevo-tarifa").disabled = esLumper;
   if (esLumper) $("nuevo-tarifa").value = "";
 }
+function pinUnico(emps) {
+  var usados = {};
+  for (var k in (emps || {})) { var p = String((emps[k] || {}).pin || ""); if (p) usados[p] = true; }
+  var pin = "";
+  do { pin = String(1000 + Math.floor(Math.random() * 9000)); } while (usados[pin]);
+  return pin;
+}
 function agregarEmpleado() {
   var n = $("nuevo-nombre").value.trim();
   var puesto = $("nuevo-puesto").value;
@@ -471,10 +478,11 @@ function agregarEmpleado() {
     for (var k in (emps || {})) { var v = parseInt(k, 10); if (!isNaN(v) && v > max) max = v; }
     var s = String(max + 1);
     while (s.length < 4) s = "0" + s;
-    var datos = { nombre: n, pin: $("nuevo-pin").value.trim(), puesto: puesto, tarifa: puesto === "Lumper" ? "" : parseFloat(tarifaTxt) };
+    var pinFinal = $("nuevo-pin").value.trim() || pinUnico(emps);
+    var datos = { nombre: n, pin: pinFinal, puesto: puesto, tarifa: puesto === "Lumper" ? "" : parseFloat(tarifaTxt) };
     api("/horas/empleados/" + s, "PUT", datos, function (ok2) {
       if (ok2) {
-        $("nuevo-msg").textContent = "✔ " + n + " agregado — toca su nombre en la tablet y escribe su PIN.";
+        $("nuevo-msg").textContent = "✔ " + n + " agregado con PIN " + pinFinal + " — con ese PIN checa en la tablet.";
         $("nuevo-nombre").value = ""; $("nuevo-tarifa").value = ""; $("nuevo-pin").value = "";
         cargarTodoAdmin();
       } else alert("No se pudo guardar.");

@@ -4139,6 +4139,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         t.disabled = esLumper;
         if (esLumper) t.value = '';
       }
+      function pinUnico(emps) {
+        var usados = {};
+        for (var k in (emps || {})) { var p = String((emps[k] || {}).pin || ''); if (p) usados[p] = true; }
+        var pin = '';
+        do { pin = String(1000 + Math.floor(Math.random() * 9000)); } while (usados[pin]);
+        return pin;
+      }
       function heAgregar() {
         var nombre = document.getElementById('he_nombre').value.replace(/^\s+|\s+$/g, '');
         var puesto = document.getElementById('he_puesto').value;
@@ -4152,7 +4159,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           for (var k in (emps || {})) { var v = parseInt(k, 10); if (!isNaN(v) && v > max) max = v; }
           var s = String(max + 1);
           while (s.length < 4) s = '0' + s;
-          var pinNuevo = (document.getElementById('he_pin').value || '').replace(/\s+/g, '');
+          var pinNuevo = (document.getElementById('he_pin').value || '').replace(/\s+/g, '') || pinUnico(emps);
           var datos = { nombre: nombre, pin: pinNuevo, puesto: puesto, tarifa: puesto === 'Lumper' ? '' : parseFloat(tarifaTxt) };
           fbRaizWrite('PUT', '/horas/empleados/' + s, datos, function (st2) {
             if (st2 >= 200 && st2 < 300) {
@@ -4174,7 +4181,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           abrirModal('<h2>PIN de ' + esc(e.nombre || id) + '</h2><div id="modalError"></div>' +
             '<label class="campo" for="he_pin_nuevo">PIN (déjalo vacío para quitarlo)</label><input type="text" id="he_pin_nuevo" maxlength="8" inputmode="numeric" value="' + esc(e.pin || '') + '">' +
             '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
+            '<button class="btn btn-claro" onclick="heGenerarPin()">Generar automático</button>' +
             '<button class="btn btn-ambar" onclick="heGuardarPin()">Guardar PIN</button></div>');
+        });
+      }
+      function heGenerarPin() {
+        fbRaiz('/horas/empleados', function (st, emps) {
+          if (st !== 200) { toast('No se pudo conectar.'); return; }
+          var inp = document.getElementById('he_pin_nuevo');
+          if (inp) inp.value = pinUnico(emps || {});
         });
       }
       function heGuardarPin() {
