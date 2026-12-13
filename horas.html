@@ -221,10 +221,14 @@ function limpiarCodigo() { codigoTecleado = ""; pintarCodigo(); }
 function entrarConCodigo() {
   if (!codigoTecleado) { $("inicio-msg").textContent = "Escribe tu número de empleado."; return; }
   var codigo = codigoTecleado;
+  /* Acepta el número con o sin ceros: teclear 1, 01 o 0001 encuentra al 0001. */
+  var numCodigo = parseInt(codigo, 10);
+  if (!isNaN(numCodigo)) { codigo = String(numCodigo); while (codigo.length < 4) codigo = "0" + codigo; }
   /* Se busca en la lista fresca, por si Rodimiro acaba de dar de alta al empleado. */
   api("/horas/empleados", "GET", null, function (ok, emps) {
     if (ok && emps) cacheEmpleados = emps;
-    var emp = cacheEmpleados[codigo];
+    var emp = cacheEmpleados[codigo] || cacheEmpleados[codigoTecleado];
+    if (emp && !cacheEmpleados[codigo]) codigo = codigoTecleado;
     if (!emp) { $("inicio-msg").textContent = "N\u00famero no encontrado. Revisa tu n\u00famero o avisa a Rodimiro."; limpiarCodigo(); return; }
     sesion = { id: codigo, nombre: emp.nombre };
     limpiarCodigo();
