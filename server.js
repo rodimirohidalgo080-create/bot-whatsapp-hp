@@ -2,8 +2,8 @@
    Bot de WhatsApp — Contenedores H&P
    ------------------------------------------------------------
    Recibe los mensajes que los lumpers/choferes mandan por
-   WhatsApp (vía Twilio) con las fotos y el número de contenedor,
-   y actualiza solo el sistema «Control H&P» en Firebase:
+   WhatsApp (vía Twilio) y actualiza solo el sistema
+   «Control H&P» en Firebase:
 
    - Las fotos se guardan en /fotosVL/<NUMERO>/<pushId>
      (FUERA de /vl, para no hacer pesado el sondeo de la página).
@@ -12,22 +12,41 @@
        fotos:    { <photoId>: true, ... }   (ids de /fotosVL)
        numFotos: <número total de fotos>
 
-   Sin dependencias externas: solo módulos built-in de Node.
+   Flujo «estricto» (v3 — LEE LAS FOTOS):
+   - El bot lee el número de contenedor DESDE LA FOTO (OCR con
+     validación del dígito verificador ISO 6346; ver
+     ocr-numero.js). Si la foto de la puerta trae el número, se
+     registra solo.
+   - TODAS las fotos del mismo remitente se guardan JUNTAS en el
+     mismo contenedor: la foto del candado/sello no trae número,
+     así que queda PENDIENTE (/fotosPendientes/<remitente>) y se
+     junta sola cuando el número se conoce (por otra foto o por
+     un mensaje de texto), dentro de las siguientes 12 horas.
+   - Si ninguna foto trae número legible, el bot pide el número
+     UNA vez por tanda (sin el número, nada se registra).
+   - El webhook responde de inmediato y el procesamiento es
+     asíncrono; las respuestas se mandan por la API de Twilio.
+
    Variables de entorno:
      PORT                 puerto a escuchar (def. 3000)
-     TWILIO_ACCOUNT_SID   para descargar las fotos de Twilio
-     TWILIO_AUTH_TOKEN    para descargar las fotos de Twilio
+     TWILIO_ACCOUNT_SID   descargar fotos + mandar respuestas
+     TWILIO_AUTH_TOKEN    descargar fotos + mandar respuestas
+     TWILIO_WHATSAPP_FROM número del bot (def. whatsapp:+19093613495)
    ============================================================ */
 
 'use strict';
 
 var http = require('http');
 var https = require('https');
+var path = require('path');
+
+var extraerNumeroDeTextoOCR = require('./ocr-numero').extraerNumeroDeTextoOCR;
 
 var FIREBASE = 'https://articulosperdidos-66aa6-default-rtdb.firebaseio.com';
 var PUERTO = process.env.PORT || 3000;
 var TWILIO_SID = process.env.TWILIO_ACCOUNT_SID || '';
 var TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN || '';
+var TWILIO_FROM = process.env.TWILIO_WHATSAPP_FROM || 'whatsapp:+19093613495';
 
 /* ---------- Utilidades ---------- */
 
@@ -83,6 +102,11 @@ function extraerContenedor(texto) {
   return m ? m[0] : null;
 }
 
+/* Clave segura para rutas de Firebase a partir del remitente */
+function claveRemitente(from) {
+  return String(from || '').replace(/[^A-Za-z0-9]+/g, '_');
+}
+
 /* ---------- HTTP genérico (Firebase y descarga de fotos) ---------- */
 
 /* Petición que devuelve el cuerpo como texto. opts: {metodo, headers, cuerpo, timeout} */
@@ -105,7 +129,7 @@ function peticion(urlStr, opts, cb) {
     });
   });
   req.on('error', function (e) { cb(e); });
-  req.setTimeout(opts.timeout || 10000, function () {
+  req.setTimeout(opts.timeout || 15000, function () {
     req.destroy(new Error('Tiempo de espera agotado'));
   });
   if (opts.cuerpo) req.write(opts.cuerpo);
@@ -128,9 +152,8 @@ function fb(metodo, ruta, cuerpo, cb) {
   });
 }
 
-/* Descarga una foto de Twilio y la devuelve como data URL (base64).
-   Si no se puede descargar (sin credenciales, error, etc.), llama
-   con (null, null) y el llamador guarda la URL como respaldo. */
+/* Descarga una foto de Twilio: cb({buffer, tipo, dataUrl}) o cb(null)
+   si no se pudo (sin credenciales, error, etc.). */
 function descargarFoto(mediaUrl, contentType, cb) {
   var headers = {};
   if (TWILIO_SID && TWILIO_TOKEN) {
@@ -139,147 +162,303 @@ function descargarFoto(mediaUrl, contentType, cb) {
   var intentos = 0;
   function ir(u) {
     intentos++;
-    peticion(u, { metodo: 'GET', headers: headers, timeout: 8000 }, function (err, status, buf, respHeaders) {
-      if (err) { cb(null, null); return; }
+    peticion(u, { metodo: 'GET', headers: headers, timeout: 12000 }, function (err, status, buf, respHeaders) {
+      if (err) { cb(null); return; }
       /* Twilio redirige a donde guarda el archivo: seguir la redirección */
       if ((status === 301 || status === 302 || status === 303 || status === 307 || status === 308) && respHeaders.location && intentos <= 5) {
         ir(respHeaders.location);
         return;
       }
-      if (status < 200 || status >= 300 || !buf || !buf.length) { cb(null, null); return; }
+      if (status < 200 || status >= 300 || !buf || !buf.length) { cb(null); return; }
       var tipo = contentType || respHeaders['content-type'] || 'image/jpeg';
-      cb(null, 'data:' + tipo + ';base64,' + buf.toString('base64'));
+      cb({ buffer: buf, tipo: tipo, dataUrl: 'data:' + tipo + ';base64,' + buf.toString('base64') });
     });
   }
   ir(mediaUrl);
 }
 
-/* ---------- Lógica del webhook ---------- */
+/* ---------- Respuestas por la API de Twilio ---------- */
 
-function responderTwiml(res, mensaje) {
-  var xml = '<?xml version="1.0" encoding="UTF-8"?>' +
-    '<Response><Message>' + mensaje + '</Message></Response>';
-  res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8' });
-  res.end(xml);
+/* Manda un WhatsApp al remitente y deja copia en
+   /vl/ultimasRespuestas/<remitente> (para depurar). */
+function enviarRespuesta(from, mensaje) {
+  fb('PATCH', '/vl/ultimasRespuestas/' + claveRemitente(from),
+    { texto: mensaje, ts: Date.now(), from: from }, function () {});
+  if (!TWILIO_SID || !TWILIO_TOKEN) {
+    console.log('[sin credenciales Twilio] Respuesta para ' + from + ': ' + mensaje);
+    return;
+  }
+  var cuerpo = new URLSearchParams({ From: TWILIO_FROM, To: from, Body: mensaje }).toString();
+  peticion('https://api.twilio.com/2010-04-01/Accounts/' + TWILIO_SID + '/Messages.json', {
+    metodo: 'POST',
+    headers: {
+      'Authorization': 'Basic ' + Buffer.from(TWILIO_SID + ':' + TWILIO_TOKEN).toString('base64'),
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Content-Length': Buffer.byteLength(cuerpo)
+    },
+    cuerpo: cuerpo
+  }, function (err, status) {
+    if (err || status >= 300) console.log('Error mandando respuesta a ' + from + ': ' + (err ? err.message : 'HTTP ' + status));
+  });
 }
 
-function procesarMensaje(form, res) {
+/* ---------- OCR (lee el número desde la foto) ---------- */
+
+var ocrWorkerPromise = null;
+var ocrCola = Promise.resolve();
+
+function obtenerWorkerOCR() {
+  if (!ocrWorkerPromise) {
+    ocrWorkerPromise = (async function () {
+      var tesseract = require('tesseract.js');
+      return await tesseract.createWorker('eng', undefined, {
+        langPath: __dirname, cachePath: __dirname, gzip: true
+      });
+    })();
+    ocrWorkerPromise.catch(function () { /* se reintenta en la próxima foto */ ocrWorkerPromise = null; });
+  }
+  return ocrWorkerPromise;
+}
+
+/* Lee el número de contenedor de una foto; cb(numero o null).
+   Los trabajos de OCR se encolan (un solo worker). */
+function leerNumeroDeFoto(buffer, cb) {
+  ocrCola = ocrCola.then(function () {
+    return obtenerWorkerOCR().then(function (worker) {
+      return worker.recognize(buffer);
+    }).then(function (r) {
+      cb(extraerNumeroDeTextoOCR(r.data.text));
+    }).catch(function (e) {
+      console.log('OCR falló: ' + e.message);
+      cb(null);
+    });
+  });
+}
+
+/* ---------- Lógica principal ---------- */
+
+function procesarMensaje(form) {
   var from = form.From || '';
   var body = form.Body || '';
   var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
 
-  var numero = extraerContenedor(body);
-  if (!numero) {
-    responderTwiml(res, 'No encontré el número de contenedor. ' +
-      'Manda la foto junto con el número de contenedor (ejemplo: MSKU1234567).');
+  var urls = [];
+  for (var i = 0; i < numMedia; i++) {
+    if (form['MediaUrl' + i]) {
+      urls.push({ url: form['MediaUrl' + i], tipo: form['MediaContentType' + i] || '' });
+    }
+  }
+
+  var numeroTexto = extraerContenedor(body);
+  var fechaHoy = hoyLA();
+  var claveFrom = claveRemitente(from);
+  var RUTA_PEND_FOTOS = '/fotosPendientes/' + claveFrom;
+  var RUTA_PEND_META = '/vl/pendientes/' + claveFrom;
+
+  function guardarRegistroFoto(rutaBase, registro, cb) {
+    fb('POST', rutaBase, registro, function (errF, stF, respF) {
+      cb((errF || !respF || !respF.name) ? null : respF.name);
+    });
+  }
+
+  /* Aviso de «mándame el número», máximo 1 vez cada 3 minutos por remitente */
+  function avisarFaltaNumero(cuantas) {
+    fb('GET', RUTA_PEND_META, null, function (eM, sM, meta) {
+      meta = meta || {};
+      var ahora = Date.now();
+      if (ahora - (meta.ultimoAviso || 0) > 3 * 60 * 1000) {
+        fb('PATCH', RUTA_PEND_META, { ultimoAviso: ahora }, function () {});
+        enviarRespuesta(from, '📸 Recibí ' + cuantas + ' foto(s), pero no les pude leer el número de contenedor. Mándame el número en un mensaje de texto (ejemplo: ZCSU7448281) y junto tus fotos. Sin el número, NO se registran.');
+      } else {
+        enviarRespuesta(from, '📸 Foto guardada. Sigo esperando el número de contenedor.');
+      }
+    });
+  }
+
+  /* Guarda las fotos (ya descargadas) como pendientes del remitente */
+  function guardarPendientes(descargadas, cb) {
+    var validas = descargadas.filter(function (d) { return d; });
+    if (!validas.length) { cb(0); return; }
+    var quedan = validas.length, guardadas = 0;
+    validas.forEach(function (d) {
+      guardarRegistroFoto(RUTA_PEND_FOTOS, { ts: Date.now(), from: from, data: d.dataUrl }, function (id) {
+        if (id) guardadas++;
+        if (--quedan === 0) cb(guardadas);
+      });
+    });
+  }
+
+  /* --- Mensaje con fotos --- */
+  if (urls.length) {
+    /* Descargar todas las fotos del mensaje */
+    var descargadas = new Array(urls.length);
+    var qDesc = urls.length;
+    urls.forEach(function (f, idx) {
+      descargarFoto(f.url, f.tipo, function (d) {
+        descargadas[idx] = d;
+        if (--qDesc === 0) trasDescarga();
+      });
+    });
+
+    function trasDescarga() {
+      if (numeroTexto) {
+        registrarConNumero(numeroTexto, descargadas);
+        return;
+      }
+      /* Sin número en el texto: leerlo de las fotos, una por una */
+      var idx = 0;
+      function siguiente() {
+        if (idx >= descargadas.length) {
+          /* Ninguna foto trajo número: quedan pendientes */
+          guardarPendientes(descargadas, function (n) {
+            if (n > 0) avisarFaltaNumero(n);
+            else enviarRespuesta(from, 'No pude descargar tu(s) foto(s). Intenta de nuevo.');
+          });
+          return;
+        }
+        var d = descargadas[idx++];
+        if (!d) { siguiente(); return; }
+        leerNumeroDeFoto(d.buffer, function (numeroFoto) {
+          if (numeroFoto) registrarConNumero(numeroFoto, descargadas);
+          else siguiente();
+        });
+      }
+      siguiente();
+    }
     return;
   }
 
-  var fechaHoy = hoyLA();
+  /* --- Mensaje de solo texto --- */
+  if (!numeroTexto) {
+    enviarRespuesta(from, 'No encontré el número de contenedor. ' +
+      'Manda la foto junto con el número de contenedor (ejemplo: MSKU1234567).');
+    return;
+  }
+  registrarConNumero(numeroTexto, []);
 
-  /* 1) Mapa de teléfonos → nombre de lumper */
-  fb('GET', '/vl/config/lumpers', null, function (errL, stL, lumpers) {
-    var lumper = 'WhatsApp';
-    if (!errL && lumpers && from && lumpers[from]) lumper = String(lumpers[from]);
-
-    /* 2) Buscar si hoy ya existe un registro de este contenedor */
-    fb('GET', '/vl/contenedores', null, function (errC, stC, contenedores) {
-      if (errC || stC !== 200) {
-        responderTwiml(res, 'Hubo un problema guardando el contenedor ' + numero + '. Intenta de nuevo.');
-        return;
-      }
-      contenedores = contenedores || {};
-      var idExistente = null;
-      for (var id in contenedores) {
-        var c = contenedores[id];
-        if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numero) { idExistente = id; break; }
-      }
-
-      function seguirConRegistro(contId) {
-        /* 3) Guardar cada foto en /fotosVL/<numero>/<pushId> */
-        var urls = [];
-        for (var i = 0; i < numMedia; i++) {
-          if (form['MediaUrl' + i]) {
-            urls.push({ url: form['MediaUrl' + i], tipo: form['MediaContentType' + i] || '' });
-          }
+  /* Con el número conocido: rescata pendientes, guarda las fotos
+     del mensaje y crea/actualiza el registro del contenedor. */
+  function registrarConNumero(numero, descargadasMsg) {
+    fb('GET', RUTA_PEND_FOTOS, null, function (errPend, stPend, pendFotos) {
+      var entradas = [];
+      if (!errPend && pendFotos) {
+        for (var pid in pendFotos) {
+          var pf = pendFotos[pid];
+          if (pf && pf.data && (Date.now() - (pf.ts || 0)) < 12 * 60 * 60 * 1000) entradas.push(pf);
         }
-        if (!urls.length) {
-          /* Mensaje sin fotos: solo se registró/confirmó el contenedor */
-          var actual0 = contenedores[contId] || {};
-          var total0 = actual0.numFotos || 0;
-          responderTwiml(res, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + total0 + ' foto(s).');
+      }
+      var rescatadas = [];
+      function trasRescate() {
+        if (entradas.length) fb('DELETE', RUTA_PEND_FOTOS, null, function () {});
+        guardarFotosDelMensaje(numero, descargadasMsg, function (idsMsg, fallo) {
+          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo);
+        });
+      }
+      if (!entradas.length) { trasRescate(); return; }
+      var q = entradas.length;
+      entradas.forEach(function (pf) {
+        guardarRegistroFoto('/fotosVL/' + numero, { ts: pf.ts || Date.now(), from: pf.from || from, data: pf.data }, function (idR) {
+          if (idR) rescatadas.push(idR);
+          if (--q === 0) trasRescate();
+        });
+      });
+    });
+  }
+
+  function guardarFotosDelMensaje(numero, descargadasMsg, cb) {
+    var ids = [], fallo = false;
+    var validas = descargadasMsg.filter(function (d) { return d; });
+    if (descargadasMsg.length && !validas.length) { cb([], true); return; }
+    if (!validas.length) { cb([], false); return; }
+    var quedan = validas.length;
+    validas.forEach(function (d) {
+      guardarRegistroFoto('/fotosVL/' + numero, { ts: Date.now(), from: from, data: d.dataUrl }, function (id) {
+        if (id) ids.push(id); else fallo = true;
+        if (--quedan === 0) cb(ids, fallo);
+      });
+    });
+  }
+
+  function flujoPrincipal(numero, fotoIds, falloFoto) {
+    /* 1) Mapa de teléfonos → nombre de lumper */
+    fb('GET', '/vl/config/lumpers', null, function (errL, stL, lumpers) {
+      var lumper = 'WhatsApp';
+      if (!errL && lumpers && from && lumpers[from]) lumper = String(lumpers[from]);
+
+      /* 2) Buscar si hoy ya existe un registro de este contenedor */
+      fb('GET', '/vl/contenedores', null, function (errC, stC, contenedores) {
+        if (errC || stC !== 200) {
+          enviarRespuesta(from, 'Hubo un problema guardando el contenedor ' + numero + '. Intenta de nuevo.');
           return;
         }
-        var fotoIds = [];
-        var pendientes = urls.length;
-        var falloFoto = false;
-        urls.forEach(function (f) {
-          descargarFoto(f.url, f.tipo, function (errD, dataUrl) {
-            var registroFoto = { ts: Date.now(), from: from };
-            if (dataUrl) { registroFoto.data = dataUrl; }
-            else { registroFoto.data = f.url; } /* respaldo: la URL tal cual */
-            fb('POST', '/fotosVL/' + numero, registroFoto, function (errF, stF, respF) {
-              if (errF || !respF || !respF.name) { falloFoto = true; }
-              else { fotoIds.push(respF.name); }
-              pendientes--;
-              if (pendientes === 0) terminar(fotoIds, contId, falloFoto);
-            });
-          });
-        });
-      }
+        contenedores = contenedores || {};
+        var idExistente = null;
+        for (var id in contenedores) {
+          var c = contenedores[id];
+          if (c && c.fecha === fechaHoy && normalizarNumero(c.numero) === numero) { idExistente = id; break; }
+        }
 
-      function terminar(fotoIds, contId, falloFoto) {
-        /* 4) Sumar las fotos nuevas al registro del contenedor */
-        fb('GET', '/vl/contenedores/' + contId, null, function (errG, stG, actual) {
-          actual = actual || {};
-          var fotos = actual.fotos || {};
-          for (var i = 0; i < fotoIds.length; i++) fotos[fotoIds[i]] = true;
-          var total = 0;
-          for (var k in fotos) total++;
-          var parche = { fotos: fotos, numFotos: total };
-          fb('PATCH', '/vl/contenedores/' + contId, parche, function (errP) {
-            if (errP || falloFoto) {
-              responderTwiml(res, 'Contenedor ' + numero + ': se guardó el registro, pero alguna foto falló. Total en el sistema: ' + total + '.');
-            } else {
-              responderTwiml(res, '✅ Contenedor ' + numero + ' registrado: ' +
-                fotoIds.length + ' foto(s). Total en el sistema: ' + total + '.');
-            }
-          });
-        });
-      }
-
-      if (idExistente) {
-        seguirConRegistro(idExistente);
-      } else {
-        /* Crear el registro con los mismos campos que usa control-hp.html */
-        var nuevo = {
-          numero: numero,
-          carga: '',
-          fecha: fechaHoy,
-          puerta: '',
-          operacion: 'Descarga',
-          lumper: lumper,
-          chofer: '',
-          destino: '',
-          sello: '',
-          notas: 'Reportado por WhatsApp',
-          estado: 'Reportado',
-          creadoPor: 'WhatsApp',
-          creadoCuando: selloLA(),
-          fotos: {},
-          numFotos: 0
-        };
-        fb('POST', '/vl/contenedores', nuevo, function (errN, stN, respN) {
-          if (errN || !respN || !respN.name) {
-            responderTwiml(res, 'Hubo un problema guardando el contenedor ' + numero + '. Intenta de nuevo.');
+        function seguirConRegistro(contId) {
+          if (!fotoIds.length) {
+            var actual0 = contenedores[contId] || {};
+            enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
             return;
           }
-          contenedores[respN.name] = nuevo;
-          seguirConRegistro(respN.name);
-        });
-      }
+          terminar(fotoIds, contId, falloFoto);
+        }
+
+        function terminar(fotoIds2, contId, fallo) {
+          /* Sumar las fotos nuevas al registro del contenedor */
+          fb('GET', '/vl/contenedores/' + contId, null, function (errG, stG, actual) {
+            actual = actual || {};
+            var fotos = actual.fotos || {};
+            for (var i2 = 0; i2 < fotoIds2.length; i2++) fotos[fotoIds2[i2]] = true;
+            var total = 0;
+            for (var k in fotos) total++;
+            fb('PATCH', '/vl/contenedores/' + contId, { fotos: fotos, numFotos: total }, function (errP) {
+              if (errP || fallo) {
+                enviarRespuesta(from, 'Contenedor ' + numero + ': se guardó el registro, pero alguna foto falló. Total en el sistema: ' + total + '.');
+              } else {
+                enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado: ' +
+                  fotoIds2.length + ' foto(s). Total en el sistema: ' + total + '.');
+              }
+            });
+          });
+        }
+
+        if (idExistente) {
+          seguirConRegistro(idExistente);
+        } else {
+          /* Crear el registro con los mismos campos que usa control-hp.html */
+          var nuevo = {
+            numero: numero,
+            carga: '',
+            fecha: fechaHoy,
+            puerta: '',
+            operacion: 'Descarga',
+            lumper: lumper,
+            chofer: '',
+            destino: '',
+            sello: '',
+            notas: 'Reportado por WhatsApp',
+            estado: 'Reportado',
+            creadoPor: 'WhatsApp',
+            creadoCuando: selloLA(),
+            fotos: {},
+            numFotos: 0
+          };
+          fb('POST', '/vl/contenedores', nuevo, function (errN, stN, respN) {
+            if (errN || !respN || !respN.name) {
+              enviarRespuesta(from, 'Hubo un problema guardando el contenedor ' + numero + '. Intenta de nuevo.');
+              return;
+            }
+            contenedores[respN.name] = nuevo;
+            seguirConRegistro(respN.name);
+          });
+        }
+      });
     });
-  });
+  }
 }
 
 /* ---------- Servidor ---------- */
@@ -306,11 +485,14 @@ var servidor = http.createServer(function (req, res) {
       var params = new URLSearchParams(texto);
       var form = {};
       params.forEach(function (v, k) { form[k] = v; });
-      try {
-        procesarMensaje(form, res);
-      } catch (e) {
-        responderTwiml(res, 'Hubo un problema con tu mensaje. Intenta de nuevo.');
-      }
+      /* Responder de inmediato; el trabajo (OCR, Firebase) es asíncrono
+         y la confirmación llega por la API de Twilio. */
+      res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8' });
+      res.end('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
+      setImmediate(function () {
+        try { procesarMensaje(form); }
+        catch (e) { console.log('Error procesando mensaje: ' + e.message); }
+      });
     });
     return;
   }
