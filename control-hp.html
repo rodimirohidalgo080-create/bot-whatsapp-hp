@@ -400,6 +400,18 @@
       .kpi-sub { color: #68798a; font-size: .88rem; }
       .hoy-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
       @media (max-width: 760px) { .hoy-cols { grid-template-columns: 1fr; } }
+
+      /* ================= MAPA DEL MUELLE ================= */
+      .muelle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+      .puerta { border-radius: 14px; padding: 16px; border: 1px solid #dde4ea; background: #fff; }
+      .puerta.libre { border-style: dashed; color: #8a97a1; background: #f6f8fa; }
+      .puerta.ocupada { border-top: 4px solid #f0a500; box-shadow: 0 4px 12px rgba(13,33,55,.07); }
+      .puerta-num { font-weight: 800; color: #0d2438; font-size: .92rem; text-transform: uppercase; letter-spacing: .4px; }
+      .puerta-cont { font-size: 1.25rem; font-weight: 800; color: #0d2438; margin: 6px 0 2px; word-break: break-all; }
+      .puerta-estado { margin-top: 6px; }
+      .puerta-det { color: #68798a; font-size: .9rem; }
+      .muelle-sin { background: #fdf3e0; border: 1px solid #f0d9a8; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+      .muelle-chip { display: inline-block; background: #fff; border: 1px solid #e3c98a; border-radius: 999px; padding: 2px 10px; margin: 3px 4px 0 0; font-weight: 600; }
 </style>
   </head>
   <body>
@@ -3180,6 +3192,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var HERRAMIENTAS = [
         { k: 'hoy', n: 'Hoy' },
         { k: 'contenedores', n: 'Contenedores' },
+        { k: 'muelle', n: 'Mapa del muelle' },
         { k: 'reloj', n: 'Reloj' },
         { k: 'etiquetas', n: 'Imprimir etiquetas' },
         { k: 'horas', n: 'Horas empleados' },
@@ -3196,7 +3209,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (copia.indexOf('hoy') < 0) copia.unshift('hoy');
           return copia;
         }
-        return ['hoy', 'contenedores', 'reloj', 'etiquetas'];
+        return ['hoy', 'contenedores', 'muelle', 'reloj', 'etiquetas'];
       }
       function puede(v) {
         if (!sesion) return false;
@@ -3374,6 +3387,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = encabezadoHTML();
         if (vista === 'hoy') h += hoyHTML();
         else if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
+        else if (vista === 'muelle') h += muelleHTML();
         else if (vista === 'reloj') h += relojHTML();
         else if (vista === 'etiquetas') h += etiquetasHTML();
         else if (vista === 'horas') h += horasAppHTML();
@@ -3404,6 +3418,55 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
 
 
+
+      /* =========================================================
+         MAPA DEL MUELLE — puertas de hoy en tarjetas
+         ========================================================= */
+      function muelleHTML() {
+        var hoyS = fFecha(new Date());
+        var puertas = (((datos.config || {}).puertas) || []).slice();
+        var porPuerta = {}, sinPuerta = [];
+        var todos = datos.contenedores || {};
+        for (var id in todos) {
+          var r = todos[id];
+          if (r.fecha !== hoyS) continue;
+          if (r.puerta) (porPuerta[r.puerta] || (porPuerta[r.puerta] = [])).push(r);
+          else sinPuerta.push(r);
+        }
+        for (var p in porPuerta) if (puertas.indexOf(p) < 0) puertas.push(p);
+        puertas.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
+        var h = '<div class="panel"><h2>Mapa del muelle — hoy</h2>' +
+          '<p class="ayuda">Cada tarjeta es una puerta con lo que tiene hoy según los registros del sistema.</p>';
+        if (sinPuerta.length) {
+          h += '<div class="muelle-sin"><b>Sin puerta (' + sinPuerta.length + '):</b> ';
+          for (var s = 0; s < sinPuerta.length; s++) {
+            h += '<span class="muelle-chip">' + esc(sinPuerta[s].numero || '') + (sinPuerta[s].operacion === 'Carga' ? ' (carga)' : '') + '</span>';
+          }
+          h += '</div>';
+        }
+        if (!puertas.length) {
+          h += '<p class="vacio-msg">Todavía no hay puertas configuradas. Agrégalas en Configuración, sección Puertas del muelle.</p>';
+        } else {
+          h += '<div class="muelle-grid">';
+          for (var i = 0; i < puertas.length; i++) {
+            var num = puertas[i];
+            var regs = (porPuerta[num] || []).slice().sort(function (a, b) { return String(b.creadoCuando || '') < String(a.creadoCuando || '') ? -1 : 1; });
+            if (!regs.length) {
+              h += '<div class="puerta libre"><div class="puerta-num">Puerta ' + esc(num) + '</div><div class="puerta-estado">Libre</div></div>';
+            } else {
+              var r0 = regs[0];
+              h += '<div class="puerta ocupada"><div class="puerta-num">Puerta ' + esc(num) + '</div>' +
+                '<div class="puerta-cont">' + esc(r0.numero || '') + '</div>' +
+                '<div class="puerta-det">' + (r0.operacion === 'Carga' ? 'Carga' + (r0.tipoCarga ? ' · ' + esc(r0.tipoCarga) : '') : 'Contenedor') + '</div>' +
+                '<span class="etiqueta et-fuera">' + esc(r0.estado || '') + '</span>' +
+                (regs.length > 1 ? '<div class="puerta-det">+' + (regs.length - 1) + ' registro(s) más hoy</div>' : '') +
+                '</div>';
+            }
+          }
+          h += '</div>';
+        }
+        return h + '</div>';
+      }
       /* =========================================================
          HOY EN H&P — tablero de arranque propio del sistema
          ========================================================= */
