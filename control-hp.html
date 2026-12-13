@@ -706,6 +706,28 @@
       .contDash .tabla-dia .td-sub { color: #8fb0cc; font-size: .8rem; margin-top: 2px; }
 
       .tabla-scroll { overflow-x: auto; }
+
+      /* Hoy — bloques extra: semana, puertas y en turno */
+      .hoyDash .hoy-semana {
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+        border-radius: 12px; padding: 15px 16px; margin-top: 14px;
+      }
+      .hoyDash .hoy-semana h3 { margin: 0 0 10px; color: #fff; font-size: 1rem; }
+      .hoyDash .sem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+      @media (max-width: 760px) { .hoyDash .sem-grid { grid-template-columns: repeat(2, 1fr); } }
+      .hoyDash .sem-num { font-size: 1.55rem; font-weight: 800; color: #fff; line-height: 1.1; }
+      .hoyDash .sem-num.sem-net { color: #ffc94d; }
+      .hoyDash .sem-lab { font-size: .66rem; letter-spacing: 1.1px; color: #8fb0cc; text-transform: uppercase; margin-top: 2px; }
+      .hoyDash .dato-fila {
+        display: flex; align-items: center; gap: 9px; padding: 8px 0;
+        border-top: 1px solid rgba(255,255,255,.08);
+      }
+      .hoyDash .dato-fila:first-of-type { border-top: none; }
+      .hoyDash .df-nom { color: #fff; font-weight: 700; }
+      .hoyDash .df-det { color: #a9c2d8; font-size: .9rem; flex: 1; }
+      .hoyDash .df-mut { color: #8fb0cc; font-size: .9rem; }
+      .hoyDash .hoy-cols { margin-top: 14px; }
+      .hoyDash .hoy-cols:first-of-type { margin-top: 0; }
 </style>
   </head>
   <body>
@@ -3980,6 +4002,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         function porCreacion(a, b) { return (b.creadoCuando || 0) - (a.creadoCuando || 0); }
         conts.sort(porCreacion); cargas.sort(porCreacion);
+        /* --- Extra: semana, puertas de hoy y personal en turno --- */
+        var lunesD = new Date(); var baja = (lunesD.getDay() + 6) % 7; lunesD.setDate(lunesD.getDate() - baja);
+        var lunesS = fFecha(lunesD);
+        var semConts = 0, semCargas = 0, semIng = 0, semLump = 0;
+        for (var idS in todos) {
+          var rs = todos[idS];
+          if (rs.fecha < lunesS || rs.fecha > hoyS) continue;
+          if (rs.operacion === 'Carga') { semCargas++; semIng += precioCarga(rs.tipoCarga); semLump += pagoLumper(rs.tipoCarga); }
+          else { semConts++; semIng += tarifa; semLump += pagoLumper('Descarga'); }
+        }
+        var puertasCfg = (((datos.config || {}).puertas) || []).slice();
+        var porPuertaH = {};
+        for (var idP in todos) {
+          var rp = todos[idP];
+          if (rp.fecha !== hoyS || !rp.puerta) continue;
+          (porPuertaH[rp.puerta] || (porPuertaH[rp.puerta] = [])).push(rp);
+        }
+        for (var pH in porPuertaH) if (puertasCfg.indexOf(pH) < 0) puertasCfg.push(pH);
+        puertasCfg.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
+        var puertasFilas = '';
+        for (var iP = 0; iP < puertasCfg.length; iP++) {
+          var regsP = (porPuertaH[puertasCfg[iP]] || []).slice().sort(function (a, b) { return String(b.creadoCuando || '') < String(a.creadoCuando || '') ? -1 : 1; });
+          if (!regsP.length) {
+            puertasFilas += '<div class="dato-fila"><span class="df-nom">Puerta ' + esc(puertasCfg[iP]) + '</span><span class="df-mut">Libre</span></div>';
+          } else {
+            var r0 = regsP[0];
+            puertasFilas += '<div class="dato-fila"><span class="df-nom">Puerta ' + esc(puertasCfg[iP]) + '</span><span class="df-det">' + esc(r0.numero || '') + ' · ' + esc(r0.operacion || 'Descarga') + (r0.operacion === 'Carga' && r0.tipoCarga ? ' ' + esc(r0.tipoCarga) : '') + '</span><span class="etiqueta ' + (r0.estado === 'Completado' ? 'et-completado' : 'et-reportado') + '">' + esc(r0.estado || 'Reportado') + '</span></div>';
+          }
+        }
+        if (!puertasFilas) puertasFilas = '<p class="vacio-msg">Sin puertas configuradas todavía.</p>';
+        var turnoFilas = '';
+        for (var iT = 0; iT < gente.length; iT++) {
+          var eaT = estadoAhora(gente[iT]._id, hoyS);
+          if (eaT.estado === 'Fuera') continue;
+          turnoFilas += '<div class="dato-fila"><span class="df-nom">' + esc(gente[iT].nombre) + '</span><span class="df-det">' + (Math.round(eaT.horas * 10) / 10) + ' h hoy</span><span class="etiqueta ' + (eaT.estado === 'En turno' ? 'et-completado' : 'et-reportado') + '">' + eaT.estado + '</span></div>';
+        }
+        if (!turnoFilas) turnoFilas = '<p class="vacio-msg">Nadie en turno ahorita.</p>';
+        var extraHoy =
+          '<div class="hoy-semana"><h3>' + L('Semana hasta hoy', 'Week to date', '本周至今') + '</h3><div class="sem-grid">' +
+          '<div><div class="sem-num">' + semConts + '</div><div class="sem-lab">' + L('CONTENEDORES', 'CONTAINERS', '集装箱') + '</div></div>' +
+          '<div><div class="sem-num">' + semCargas + '</div><div class="sem-lab">' + L('CARGAS', 'LOADS', '装车') + '</div></div>' +
+          '<div><div class="sem-num">' + fmtDinero(semIng) + '</div><div class="sem-lab">' + L('INGRESOS', 'REVENUE', '收入') + '</div></div>' +
+          '<div><div class="sem-num sem-net">' + fmtDinero(semIng - semLump) + '</div><div class="sem-lab">' + L('MARGEN TRAS LUMPERS', 'MARGIN AFTER LUMPERS', '扣搬运工后利润') + '</div></div>' +
+          '</div></div>' +
+          '<div class="hoy-cols">' +
+          '<div class="hoy-col"><h3>' + L('Puertas hoy', "Today's doors", '今日码头门') + '</h3>' + puertasFilas + '</div>' +
+          '<div class="hoy-col"><h3>' + L('En turno ahora', 'On shift now', '当前在岗') + '</h3>' + turnoFilas + '</div>' +
+          '</div>';
         return '<div class="pdash hoyDash">' +
           '<div class="hoy-marca-agua"></div>' +
           '<div class="hoy-contenido">' +
@@ -3997,6 +4067,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="hoy-col"><h3>' + L('Contenedores de hoy', "Today's containers", '今日集装箱') + '</h3>' + listaHoyHTML(conts, false) + '</div>' +
           '<div class="hoy-col"><h3>' + L('Cargas de hoy', "Today's loads", '今日装车') + '</h3>' + listaHoyHTML(cargas, true) + '</div>' +
           '</div>' +
+          extraHoy +
           '</div></div>';
       }
       function kpiHTML(icono, num, titulo, sub) {
