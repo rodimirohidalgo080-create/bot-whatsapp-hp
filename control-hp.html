@@ -3624,11 +3624,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var hoyS = fFecha(new Date());
         var desde = prodPeriodo === 'hoy' ? hoyS : (prodPeriodo === 'semana' ? addDias(hoyS, -6) : addDias(hoyS, -29));
         var porPuerta = {}, sinPuerta = 0, totC = 0, totG = 0;
+        var trendDias = prodPeriodo === 'mes' ? 30 : 7;
+        var trendDesde = addDias(hoyS, -(trendDias - 1));
+        var porDia = {};
         var todos = datos.contenedores || {};
         for (var id in todos) {
           var r = todos[id];
-          if (r.fecha < desde || r.fecha > hoyS) continue;
           var esCarga = r.operacion === 'Carga';
+          if (r.fecha >= trendDesde && r.fecha <= hoyS) {
+            var dT0 = porDia[r.fecha] || (porDia[r.fecha] = { cont: 0, cargas: 0 });
+            if (esCarga) dT0.cargas++; else dT0.cont++;
+          }
+          if (r.fecha < desde || r.fecha > hoyS) continue;
           if (esCarga) totG++; else totC++;
           if (!r.puerta) { sinPuerta++; continue; }
           var d = porPuerta[r.puerta] || (porPuerta[r.puerta] = { total: 0, cont: 0, cargas: 0 });
@@ -3660,30 +3667,59 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           kpi(totG, L('CARGAS', 'LOADS', '装车')) +
           kpi(L('Puerta ', 'Door ', '门 ') + esc(lista[0].puerta), L('PUERTA LÍDER', 'TOP DOOR', '领先码头门') + ' · ' + lista[0].total) +
           '</div>';
-        /* Gráfica principal: barras por puerta con línea del total */
-        var W = 720, H = 300, base = 242, plotH = 182, n = lista.length;
-        var grupoW = W / n, barraW = Math.max(4, Math.min(30, grupoW / 2 - 6));
+        /* Tendencia por día: líneas suaves estilo WeCharmer */
+        var serieDias = [], maxT = 0;
+        for (var td = 0; td < trendDias; td++) {
+          var fT = addDias(trendDesde, td);
+          var dia = porDia[fT] || { cont: 0, cargas: 0 };
+          serieDias.push({ fecha: fT, cont: dia.cont, cargas: dia.cargas });
+          if (dia.cont > maxT) maxT = dia.cont;
+          if (dia.cargas > maxT) maxT = dia.cargas;
+        }
+        var W = 720, H = 252, base = 208, plotH = 156, nT = serieDias.length;
+        var x0 = 36, x1 = W - 14;
+        function pxT(i) { return nT > 1 ? Math.round(x0 + (x1 - x0) * i / (nT - 1)) : Math.round((x0 + x1) / 2); }
+        function pyT(v) { return maxT > 0 ? Math.round(base - v / maxT * plotH) : base; }
+        function caminoSuave(pts) {
+          if (!pts.length) return '';
+          var dd = 'M' + pts[0].x + ',' + pts[0].y;
+          for (var i2 = 0; i2 < pts.length - 1; i2++) {
+            var p0 = pts[Math.max(0, i2 - 1)], p1 = pts[i2], p2 = pts[i2 + 1], p3 = pts[Math.min(pts.length - 1, i2 + 2)];
+            var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+            var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+            dd += 'C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) + ' ' + p2.x + ',' + p2.y;
+          }
+          return dd;
+        }
         var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="graf-svg" role="img">';
-        svg += '<defs>' +
-          '<linearGradient id="pdAzul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#2f6fb2"/></linearGradient>' +
-          '<linearGradient id="pdOro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc94d"/><stop offset="1" stop-color="#f08c00"/></linearGradient></defs>';
         for (var g = 0; g <= 4; g++) {
           var gy = base - Math.round(plotH * g / 4);
-          var gv = Math.round(max * g / 4);
-          svg += '<line x1="34" y1="' + gy + '" x2="' + (W - 6) + '" y2="' + gy + '" stroke="rgba(255,255,255,.09)" stroke-width="1"/>';
-          svg += '<text x="28" y="' + (gy + 3) + '" font-size="9.5" text-anchor="end" fill="#7d93a8">' + gv + '</text>';
+          var gv = Math.round(maxT * g / 4);
+          svg += '<line x1="' + x0 + '" y1="' + gy + '" x2="' + x1 + '" y2="' + gy + '" stroke="rgba(255,255,255,.09)" stroke-width="1"/>';
+          svg += '<text x="' + (x0 - 6) + '" y="' + (gy + 3) + '" font-size="9.5" text-anchor="end" fill="#7d93a8">' + gv + '</text>';
         }
-        for (var b = 0; b < n; b++) {
-          var bk = lista[b], cx = 34 + (b + 0.5) * (W - 40) / n;
-          var hc = Math.round(bk.cont / max * plotH), hg = Math.round(bk.cargas / max * plotH);
-          svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="url(#pdAzul)"/>';
-          svg += '<rect x="' + (cx + 2) + '" y="' + (base - hg) + '" width="' + barraW + '" height="' + hg + '" rx="3" fill="url(#pdOro)"/>';
-          if (bk.cont > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hc - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#7db8f7">' + bk.cont + '</text>';
-          if (bk.cargas > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hg - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffb84d">' + bk.cargas + '</text>';
-          svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#a9c2d8">' + L('Puerta ', 'Door ', '') + esc(bk.puerta) + '</text>';
+        var ptsC = [], ptsG = [], pasoT = nT > 14 ? 3 : 1;
+        for (var b = 0; b < nT; b++) {
+          ptsC.push({ x: pxT(b), y: pyT(serieDias[b].cont) });
+          ptsG.push({ x: pxT(b), y: pyT(serieDias[b].cargas) });
+          if (b % pasoT === 0 || b === nT - 1) {
+            svg += '<text x="' + pxT(b) + '" y="' + (base + 17) + '" font-size="9.5" text-anchor="middle" fill="#7d93a8">' + serieDias[b].fecha.slice(5) + '</text>';
+          }
         }
+        function dibujaSerie(pts, clave, color) {
+          var s = '<path d="' + caminoSuave(pts) + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round"/>';
+          for (var i3 = 0; i3 < pts.length; i3++) {
+            s += '<circle cx="' + pts[i3].x + '" cy="' + pts[i3].y + '" r="2.6" fill="' + color + '"/>';
+          }
+          var ult = pts[pts.length - 1];
+          s += '<text x="' + ult.x + '" y="' + (ult.y - 9) + '" font-size="10.5" font-weight="bold" text-anchor="end" fill="' + color + '">' + serieDias[serieDias.length - 1][clave] + '</text>';
+          return s;
+        }
+        svg += dibujaSerie(ptsC, 'cont', '#4da3ff');
+        svg += dibujaSerie(ptsG, 'cargas', '#ffc94d');
         svg += '</svg>';
-        h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Movimientos por puerta', 'Movements by door', '各码头门业务量') + '</span>' +
+        var tituloTrend = L('Tendencia por día', 'Daily trend', '每日趋势') + (prodPeriodo === 'hoy' ? ' · ' + L('últimos 7 días', 'last 7 days', '最近7天') : '');
+        h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + tituloTrend + '</span>' +
           '<span class="pdash-leyenda"><i style="background:#4da3ff"></i>' + L('Contenedores', 'Containers', '集装箱') + '<i style="background:#ffc94d"></i>' + L('Cargas', 'Loads', '装车') + '</span></div>' + svg + '</div>';
         /* Dona de reparto + tabla de detalle */
         var COLORES = ['#f5b921', '#2fbf9b', '#4da3ff', '#f0764d', '#b197fc', '#63c7e6', '#e6c964', '#8ce99a', '#ffa8a8', '#a9c2d8'];
