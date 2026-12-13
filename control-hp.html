@@ -4019,8 +4019,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<label>Nombre <input type="text" id="he_nombre" style="width:220px"></label>' +
           '<label>Puesto <select id="he_puesto" onchange="hePuestoCambio()"><option value="Forklift Driver">Forklift Driver</option><option value="Lumper">Lumper</option></select></label>' +
           '<label>Tarifa por hora ($) <input type="number" id="he_tarifa" min="0" step="0.5" style="width:110px"></label>' +
+          '<label>PIN para la tablet <input type="text" id="he_pin" maxlength="8" inputmode="numeric" placeholder="4 dígitos" style="width:100px"></label>' +
           '<button class="btn" onclick="heAgregar()">Agregar empleado</button></div>' +
-          '<p class="ayuda">El número de empleado se genera solo, en orden: 0001, 0002, 0003… El lumper no lleva tarifa: se paga por contenedor. Lo que agregues aquí aparece solo en la tablet.</p>' +
+          '<p class="ayuda">El número de empleado se genera solo, en orden: 0001, 0002, 0003… El lumper no lleva tarifa: se paga por contenedor. En la tablet el empleado toca su nombre y escribe su PIN; si lo dejas sin PIN, entra solo con tocar su nombre.</p>' +
           '<p class="ayuda" id="he_msg"></p>' +
           '<div id="horasAppContenido"><p class="vacio-msg">Cargando registros…</p></div></div>';
       }
@@ -4034,12 +4035,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           for (var id in (emps || {})) ids.push(id);
           ids.sort();
           if (!ids.length) { el.innerHTML = '<p class="vacio-msg">Todavía no hay empleados dados de alta.</p>'; return; }
-          var h = '<table class="tabla"><tr><th>Núm.</th><th>Nombre</th><th>Puesto</th><th>Tarifa</th><th></th></tr>';
+          var h = '<table class="tabla"><tr><th>Núm.</th><th>Nombre</th><th>PIN</th><th>Puesto</th><th>Tarifa</th><th></th></tr>';
           for (var i = 0; i < ids.length; i++) {
             var e = emps[ids[i]];
             var tar = e.puesto === 'Lumper' ? 'por contenedor' : (e.tarifa ? fmtDinero(parseFloat(e.tarifa)) + '/h' : '—');
-            h += '<tr><td><b>' + esc(ids[i]) + '</b></td><td>' + esc(e.nombre || '') + '</td><td>' + esc(e.puesto || '—') + '</td><td>' + tar + '</td>' +
-              '<td><button class="btn btn-claro btn-chico" onclick="heBorrar(\'' + esc(ids[i]) + '\')">Borrar</button></td></tr>';
+            h += '<tr><td><b>' + esc(ids[i]) + '</b></td><td>' + esc(e.nombre || '') + '</td><td>' + (e.pin ? esc(e.pin) : 'sin PIN') + '</td><td>' + esc(e.puesto || '—') + '</td><td>' + tar + '</td>' +
+              '<td><button class="btn btn-claro btn-chico" onclick="heEditarPin(\'' + esc(ids[i]) + '\')">PIN</button> <button class="btn btn-claro btn-chico" onclick="heBorrar(\'' + esc(ids[i]) + '\')">Borrar</button></td></tr>';
           }
           el.innerHTML = h + '</table>';
         });
@@ -4064,15 +4065,39 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           for (var k in (emps || {})) { var v = parseInt(k, 10); if (!isNaN(v) && v > max) max = v; }
           var s = String(max + 1);
           while (s.length < 4) s = '0' + s;
-          var datos = { nombre: nombre, pin: '', puesto: puesto, tarifa: puesto === 'Lumper' ? '' : parseFloat(tarifaTxt) };
+          var pinNuevo = (document.getElementById('he_pin').value || '').replace(/\s+/g, '');
+          var datos = { nombre: nombre, pin: pinNuevo, puesto: puesto, tarifa: puesto === 'Lumper' ? '' : parseFloat(tarifaTxt) };
           fbRaizWrite('PUT', '/horas/empleados/' + s, datos, function (st2) {
             if (st2 >= 200 && st2 < 300) {
-              msg.textContent = '✔ ' + nombre + ' agregado con el número ' + s + ' — ese número teclea en la tablet.';
+              msg.textContent = '✔ ' + nombre + ' agregado (número ' + s + ')' + (pinNuevo ? ' con PIN ' + pinNuevo : ' sin PIN') + ' — en la tablet toca su nombre y escribe su PIN.';
               document.getElementById('he_nombre').value = '';
               document.getElementById('he_tarifa').value = '';
+              document.getElementById('he_pin').value = '';
               cargarHorasEmpleados();
             } else { msg.textContent = 'No se pudo guardar.'; }
           });
+        });
+      }
+      var hePinEditId = null;
+      function heEditarPin(id) {
+        hePinEditId = id;
+        var e = {};
+        fbRaiz('/horas/empleados/' + id, function (st, r) {
+          e = r || {};
+          abrirModal('<h2>PIN de ' + esc(e.nombre || id) + '</h2><div id="modalError"></div>' +
+            '<label class="campo" for="he_pin_nuevo">PIN (déjalo vacío para quitarlo)</label><input type="text" id="he_pin_nuevo" maxlength="8" inputmode="numeric" value="' + esc(e.pin || '') + '">' +
+            '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
+            '<button class="btn btn-ambar" onclick="heGuardarPin()">Guardar PIN</button></div>');
+        });
+      }
+      function heGuardarPin() {
+        var nuevo = (val('he_pin_nuevo') || '').replace(/\s+/g, '');
+        var id = hePinEditId;
+        modalAbierto = false;
+        document.getElementById('modalFondo').className = '';
+        fbRaizWrite('PATCH', '/horas/empleados/' + id, { pin: nuevo }, function (st) {
+          if (st >= 200 && st < 300) { toast(nuevo ? 'PIN actualizado.' : 'PIN quitado.'); cargarHorasEmpleados(); }
+          else toast('No se pudo guardar el PIN.');
         });
       }
       function heBorrar(id) {
