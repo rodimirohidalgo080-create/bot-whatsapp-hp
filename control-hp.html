@@ -567,6 +567,47 @@
       .relojDash .tachado { color: #8aa3ba; }
       .relojDash .nota-anulado { color: #ff9d97; }
       .relojDash .error { background: rgba(161,38,34,.28); color: #ffb3ae; border: 1px solid rgba(255,135,135,.35); }
+
+      /* ================= CONTENEDORES — TABLERO OSCURO ================= */
+      .contDash h1.pag { color: #fff; }
+      .contDash h2.sec { color: #f3d489; }
+      .contDash .tarjeta {
+        background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+        border-radius: 14px; box-shadow: none; color: #e8f1f8;
+      }
+      .contDash .cal-cab div { color: #8fb0cc; }
+      .contDash .cal .dia {
+        background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.12);
+        border-radius: 10px; color: #e8f1f8;
+      }
+      .contDash .cal .dia:hover { border-color: #f0a500; box-shadow: 0 0 0 2px rgba(240,165,0,.35); }
+      .contDash .cal .dia .n { color: #fff; }
+      .contDash .cal .dia.hoy { border: 2px solid #f0a500; background: rgba(240,165,0,.13); }
+      .contDash .cal .dia .cuenta.cd { color: #57cc6e; }
+      .contDash .cal .dia .cuenta.cc { color: #ffb84d; }
+      .contDash table { width: 100%; border-collapse: collapse; }
+      .contDash th {
+        background: transparent; color: #8fb0cc; font-size: .74rem; letter-spacing: 1.2px;
+        text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,.14); padding: 8px 10px;
+      }
+      .contDash td { color: #e8f1f8; border-bottom: 1px solid rgba(255,255,255,.07); padding: 9px 10px; background: transparent; }
+      .contDash tr:nth-child(even) td { background: rgba(255,255,255,.035); }
+      .contDash tr:hover td { background: rgba(255,255,255,.06); }
+      .contDash .btn { background: #173d5c; border-color: #2a5a85; color: #fff; box-shadow: none; }
+      .contDash .btn:hover { background: #1f4c73; }
+      .contDash .btn-claro { background: #fff; color: #0d2438; border-color: #c7d0d9; }
+      .contDash .btn-peligro { background: transparent; color: #ff9d97; border-color: rgba(255,135,135,.5); }
+      .contDash .vacio-msg, .contDash .ayuda { color: #8aa3ba; }
+      .contDash label.campo { color: #a9c2d8; }
+      .contDash input, .contDash select, .contDash textarea {
+        background: rgba(255,255,255,.08); color: #e8f1f8; border: 1px solid rgba(255,255,255,.18);
+        border-radius: 9px; color-scheme: dark;
+      }
+      @media (max-width: 640px) {
+        .contDash .cal .dia { min-height: 62px; padding: 6px; }
+        .contDash .cal .dia .n { font-size: 1rem; }
+        .contDash .cal .dia .cuenta { font-size: .76rem; }
+      }
 </style>
   </head>
   <body>
@@ -3296,6 +3337,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var sesion = null;              /* {id, nombre, rol} */
       var vista = 'hoy';     /* hoy | contenedores | reloj | finanzas | admin */
       var prodPeriodo = 'hoy';
+      var filtroContTxt = '';
       var finBase = null;
       var subReloj = 'ahora';         /* ahora | personal | registros | semana */
       var hoyDate = new Date();
@@ -4094,15 +4136,51 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         return mapa;
       }
+      function normBusq(s) { return String(s || '').replace(/[^a-z0-9]/gi, '').toLowerCase(); }
+      function alEscribirFiltro(v) {
+        filtroContTxt = v;
+        var el = document.getElementById('filtroResultados');
+        if (el) el.innerHTML = resultadosFiltroHTML();
+      }
+      function resultadosFiltroHTML() {
+        var q = normBusq(filtroContTxt);
+        if (!q) return '';
+        if (q.length < 3) return '<p class="ayuda" style="margin-top:10px">Escribe al menos 3 caracteres del número.</p>';
+        var todos = datos.contenedores || {}, hallados = [];
+        for (var id in todos) {
+          var r = todos[id];
+          var bolsa = normBusq(r.numero) + '|' + normBusq(r.sello) + '|' + normBusq(r.chofer) + '|' + normBusq(r.destino);
+          if (bolsa.indexOf(q) >= 0) hallados.push(r);
+        }
+        hallados.sort(function (a, b) { return a.fecha < b.fecha ? 1 : (a.fecha > b.fecha ? -1 : 0); });
+        if (!hallados.length) return '<p class="vacio-msg" style="margin-top:10px">Sin resultados para «' + esc(filtroContTxt) + '».</p>';
+        var h = '<p class="ayuda" style="margin:12px 0 8px"><b>' + hallados.length + '</b> resultado(s) — toca uno para ir a su día:</p>';
+        h += '<table><tr><th>Fecha</th><th>Número</th><th>Puerta</th><th>Operación</th><th>Estado</th></tr>';
+        var tope = Math.min(hallados.length, 50);
+        for (var i = 0; i < tope; i++) {
+          var r2 = hallados[i];
+          h += '<tr style="cursor:pointer" onclick="abrirDia(\'' + r2.fecha + '\')"><td>' + esc(r2.fecha) + '</td>' +
+            '<td><b>' + esc(r2.numero || '—') + '</b></td><td>' + esc(r2.puerta || '—') + '</td>' +
+            '<td>' + (r2.operacion === 'Carga' ? 'Carga' + (r2.tipoCarga ? ' · ' + esc(r2.tipoCarga) : '') : 'Contenedor') + '</td>' +
+            '<td>' + esc(r2.estado || '') + '</td></tr>';
+        }
+        h += '</table>';
+        if (hallados.length > tope) h += '<p class="ayuda">Mostrando los primeros ' + tope + '; escribe más caracteres para afinar.</p>';
+        return h;
+      }
       function calendarioHTML() {
         var mapa = conteosPorDia();
         var primero = new Date(calAnio, calMes, 1);
         var huecos = (primero.getDay() + 6) % 7; /* semana empieza en lunes */
         var diasMes = new Date(calAnio, calMes + 1, 0).getDate();
         var hoyS = fFecha(new Date());
-        var h = '<div class="contenido">' +
+        var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
           '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          '<div class="tarjeta" style="margin-bottom:16px">' +
+          '<label class="campo" for="filtroCont">🔎 Buscar contenedor o carga</label>' +
+          '<input type="text" id="filtroCont" placeholder="Escribe el número… ej. MSMU6993610 o 20801" autocomplete="off" value="' + esc(filtroContTxt) + '" oninput="alEscribirFiltro(this.value)">' +
+          '<div id="filtroResultados">' + resultadosFiltroHTML() + '</div></div>' +
           '<div class="tarjeta">' +
           '<div class="fila entre" style="margin-bottom:14px">' +
           '<button class="btn btn-claro" onclick="moverMes(-1)">‹ Mes anterior</button>' +
@@ -4150,7 +4228,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function diaHTML() {
         var lista = contenedoresDelDia(diaSel);
-        var h = '<div class="contenido">' +
+        var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag" style="text-transform:capitalize">' + fechaLarga(diaSel) + '</h1></div>' +
           '<div class="fila" style="margin-bottom:16px">' +
           '<button class="btn btn-claro" onclick="volverCalendario()">‹ Volver al calendario</button>' +
