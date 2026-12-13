@@ -3966,11 +3966,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
          1. ACCESO
          ========================================================= */
       function loginHTML() {
-        var usuarios = (datos.config && datos.config.usuarios) || {};
-        var opciones = '';
-        for (var id in usuarios) {
-          opciones += '<option value="' + esc(id) + '">' + esc(usuarios[id].nombre) + ' (' + esc(usuarios[id].rol) + ')</option>';
-        }
         return '<div class="acceso2">' +
           '<div class="acceso-marca">' +
           '<div class="logo-marca">H&amp;P</div>' +
@@ -3990,7 +3985,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="t2">' + L('Inicia sesión para continuar', 'Sign in to continue', '请登录以继续') + '</div>' +
           '<div id="loginError"></div>' +
           '<label class="campo" for="loginUsuario">' + L('Usuario', 'User', '用户') + '</label>' +
-          '<select id="loginUsuario">' + opciones + '</select>' +
+          '<input type="text" id="loginUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + L('Escribe tu usuario', 'Type your username', '输入用户名') + '" onkeydown="if(event.keyCode===13)entrar()">' +
           '<label class="campo" for="loginPin">' + L('PIN de 4 dígitos', '4-digit PIN', '4位PIN码') + '</label>' +
           '<input type="password" id="loginPin" class="pin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.keyCode===13)entrar()">' +
           '<div style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">' + L('Entrar al sistema', 'Sign in', '登录系统') + '</button></div>' +
@@ -3998,10 +3993,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '</div></div>';
       }
       function entrar() {
-        var uid = val('loginUsuario');
+        var escrito = (val('loginUsuario') || '').trim().toLowerCase();
         var pin = val('loginPin');
         var usuarios = (datos.config && datos.config.usuarios) || {};
-        var u = usuarios[uid];
+        var uid = null, u = null;
+        for (var k in usuarios) {
+          if (k.toLowerCase() === escrito || String(usuarios[k].nombre || '').trim().toLowerCase() === escrito) { uid = k; u = usuarios[k]; break; }
+        }
         if (u && String(u.pin) === String(pin)) {
           sesion = { id: uid, nombre: u.nombre, rol: u.rol };
           IDIOMA = u.idioma || 'es';
@@ -4009,7 +4007,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           vista = 'contenedores'; diaSel = null;
           render();
         } else {
-          document.getElementById('loginError').innerHTML = '<div class="error">' + L('PIN incorrecto. Inténtalo de nuevo.', 'Incorrect PIN. Please try again.', 'PIN码错误，请重试。') + '</div>';
+          document.getElementById('loginError').innerHTML = '<div class="error">' + L('Usuario o PIN incorrecto. Inténtalo de nuevo.', 'Incorrect username or PIN. Please try again.', '用户名或PIN码错误，请重试。') + '</div>';
           document.getElementById('loginPin').value = '';
         }
       }
