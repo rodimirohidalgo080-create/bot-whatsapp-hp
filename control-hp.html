@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>Control H&amp;P</title>
+    <title>H&amp;P Connect</title>
     <style>
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -375,10 +375,18 @@
         .acceso-marca { padding: 28px 24px; }
         .marca-nombre { font-size: 1.55rem; }
       }
+
+      /* ================= IDENTIDAD H&P CONNECT ================= */
+      .logo-chip {
+        display: inline-flex; align-items: center; justify-content: center;
+        height: 38px; padding: 0 12px; border-radius: 10px; font-weight: 800; font-size: .95rem;
+        color: #0a1f30; background: linear-gradient(145deg, #ffc233, #f0a500);
+        box-shadow: 0 4px 10px rgba(240,165,0,.35); letter-spacing: .4px; flex: none;
+      }
 </style>
   </head>
   <body>
-    <div id="app"><div class="cargando">Cargando Control H&amp;P…</div></div>
+    <div id="app"><div class="cargando">Cargando H&amp;P Connect…</div></div>
 
     <div id="modalFondo"><div id="modalCaja"></div></div>
     <div id="toast"></div>
@@ -3327,12 +3335,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!cargado) {
           if (errorConexion) {
             app.innerHTML = '<div class="acceso"><div class="tarjeta">' +
-              '<div class="marca"><div class="t1">Control <span>H&amp;P</span></div></div>' +
+              '<div class="marca"><div class="t1">H&amp;P <span>Connect</span></div></div>' +
               '<div class="error">No se pudo conectar con la base de datos. Revisa el internet de la computadora.</div>' +
               '<button class="btn btn-ambar" style="width:100%" onclick="reintentar()">Reintentar</button>' +
               '</div></div>';
           } else {
-            app.innerHTML = '<div class="cargando">Cargando Control H&amp;P…</div>';
+            app.innerHTML = '<div class="cargando">Cargando H&amp;P Connect…</div>';
           }
           return;
         }
@@ -3355,7 +3363,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       function encabezadoHTML() {
         var h = '<div class="barra">' +
-          '<div class="titulo">Control <span>H&amp;P</span></div>' +
+          '<div class="logo-chip">H&amp;P</div>' +
+          '<div class="titulo">H&amp;P <span>Connect</span></div>' +
           '<div class="usuario"><div class="nombre">' + esc(sesion.nombre) + '</div>' +
           '<div class="rol">' + esc(sesion.rol) + '</div></div>' +
           '<button class="btn btn-claro btn-chico" onclick="salir()">Salir</button>' +
@@ -3564,8 +3573,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return '<div class="acceso2">' +
           '<div class="acceso-marca">' +
           '<div class="logo-marca">H&amp;P</div>' +
-          '<div class="marca-nombre">H&amp;P Logistics <span>Solutions</span></div>' +
-          '<div class="marca-tag">Sistema de gestión de contenedores, cargas y personal</div>' +
+          '<div class="marca-nombre">H&amp;P <span>Connect</span></div>' +
+          '<div class="marca-tag">H&amp;P Logistics Solutions · Gestión de contenedores, cargas y personal</div>' +
           '<ul class="marca-lista">' +
           '<li>Control de contenedores y cargas en tiempo real</li>' +
           '<li>Reloj de personal con registro fotográfico</li>' +
