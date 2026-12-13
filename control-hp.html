@@ -437,6 +437,10 @@
 
       /* ================= FINANZAS: 4 CIFRAS ================= */
       .cuatro { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
+
+      /* ================= PRODUCCIÓN: LEYENDA ================= */
+      .prod-leyenda { display: flex; gap: 18px; margin: 2px 0 6px; font-size: .86rem; color: var(--hatch-widget-muted, #5a6a7a); }
+      .prod-leyenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 </style>
   </head>
   <body>
@@ -3543,13 +3547,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           h += '<p class="vacio-msg">Sin movimientos con puerta en este periodo.</p>';
         } else {
           h += '<div class="prod-lider">🏆 La puerta que más lleva: <b>Puerta ' + esc(lista[0].puerta) + '</b> con ' + lista[0].total + ' movimientos</div>';
-          for (var i = 0; i < lista.length; i++) {
-            var d2 = lista[i];
-            var w = Math.max(2, Math.round(d2.total / max * 100));
-            h += '<div class="graf-fila"><div class="graf-nom">Puerta ' + esc(d2.puerta) + '</div>' +
-              '<div class="graf-track"><div class="graf-fill" style="width:' + w + '%"></div></div>' +
-              '<div class="graf-val" style="flex-basis:180px;flex-grow:0">' + d2.total + ' (' + d2.cont + ' cont · ' + d2.cargas + ' cargas)</div></div>';
+          /* Gráfica estilo WeCharmer: barras azul (contenedores) y naranja (cargas) por puerta, con la línea roja del total */
+          var W = 720, H = 280, base = 228, plotH = 178;
+          var n = lista.length, grupoW = W / n, barraW = Math.max(4, Math.min(30, grupoW / 2 - 6));
+          var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="graf-svg" role="img">';
+          svg += '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#c7d0d9" stroke-width="1"/>';
+          var pts = [];
+          for (var b = 0; b < n; b++) {
+            var bk = lista[b], cx = b * grupoW + grupoW / 2;
+            var hc = Math.round(bk.cont / max * plotH), hg = Math.round(bk.cargas / max * plotH), ht = Math.round(bk.total / max * plotH);
+            svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="#2f6fb2"/>';
+            svg += '<rect x="' + (cx + 2) + '" y="' + (base - hg) + '" width="' + barraW + '" height="' + hg + '" rx="3" fill="#f08c00"/>';
+            if (bk.cont > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hc - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#2f6fb2">' + bk.cont + '</text>';
+            if (bk.cargas > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hg - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#c77400">' + bk.cargas + '</text>';
+            svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#44536a">Puerta ' + esc(bk.puerta) + '</text>';
+            pts.push(cx + ',' + (base - ht));
           }
+          svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#d43d2a" stroke-width="2"/>';
+          for (var p2 = 0; p2 < n; p2++) {
+            var pp = pts[p2].split(',');
+            svg += '<circle cx="' + pp[0] + '" cy="' + pp[1] + '" r="3" fill="#d43d2a"/>';
+            svg += '<text x="' + pp[0] + '" y="' + (pp[1] - 8) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#d43d2a">' + lista[p2].total + '</text>';
+          }
+          svg += '</svg>';
+          h += '<div class="prod-leyenda"><span><i style="background:#2f6fb2"></i>Contenedores</span><span><i style="background:#f08c00"></i>Cargas</span><span><i style="background:#d43d2a;border-radius:50%"></i>Total</span></div>' + svg;
+          h += '<table style="margin-top:10px"><tr><th>Puerta</th><th class="num">Contenedores</th><th class="num">Cargas</th><th class="num">Total</th></tr>';
+          for (var t = 0; t < lista.length; t++) {
+            var d3 = lista[t];
+            h += '<tr><td><b>Puerta ' + esc(d3.puerta) + '</b></td><td class="num">' + d3.cont + '</td><td class="num">' + d3.cargas + '</td><td class="num"><b>' + d3.total + '</b></td></tr>';
+          }
+          h += '</table>';
         }
         return h + '</div>';
       }
