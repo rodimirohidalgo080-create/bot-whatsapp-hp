@@ -441,6 +441,14 @@
       /* ================= PRODUCCIÓN: LEYENDA ================= */
       .prod-leyenda { display: flex; gap: 18px; margin: 2px 0 6px; font-size: .86rem; color: var(--hatch-widget-muted, #5a6a7a); }
       .prod-leyenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+      /* ================= SELECTOR DE IDIOMA EN LOGIN ================= */
+      .idioma-login { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 10px; }
+      .idioma-login button {
+        border: 1px solid #d5dde5; background: #f2f5f8; color: #44536a; border-radius: 999px;
+        padding: 5px 12px; font-size: .82rem; cursor: pointer; font-family: inherit;
+      }
+      .idioma-login button.on { background: #0d2438; color: #fff; border-color: #0d2438; font-weight: 700; }
 </style>
   </head>
   <body>
@@ -3221,16 +3229,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function esAdmin() { return sesion && sesion.rol === 'Admin'; }
       var HERRAMIENTAS = [
-        { k: 'hoy', n: 'Hoy' },
-        { k: 'contenedores', n: 'Contenedores' },
-        { k: 'muelle', n: 'Mapa del muelle' },
-        { k: 'produccion', n: 'Producción' },
-        { k: 'reloj', n: 'Reloj' },
-        { k: 'etiquetas', n: 'Imprimir etiquetas' },
-        { k: 'horas', n: 'Horas empleados' },
-        { k: 'finanzas', n: 'Finanzas' },
-        { k: 'admin', n: 'Configuración' }
+        { k: 'hoy', n: 'Hoy', en: 'Today', zh: '今天' },
+        { k: 'contenedores', n: 'Contenedores', en: 'Containers', zh: '集装箱' },
+        { k: 'muelle', n: 'Mapa del muelle', en: 'Dock map', zh: '码头地图' },
+        { k: 'produccion', n: 'Producción', en: 'Production', zh: '生产' },
+        { k: 'reloj', n: 'Reloj', en: 'Time clock', zh: '考勤钟' },
+        { k: 'etiquetas', n: 'Imprimir etiquetas', en: 'Print labels', zh: '打印标签' },
+        { k: 'horas', n: 'Horas empleados', en: 'Employee hours', zh: '员工工时' },
+        { k: 'finanzas', n: 'Finanzas', en: 'Finances', zh: '财务' },
+        { k: 'admin', n: 'Configuración', en: 'Settings', zh: '设置' }
       ];
+      var IDIOMA = 'es';
+      function L(es, en, zh) { return IDIOMA === 'en' ? en : (IDIOMA === 'zh' ? zh : es); }
+      function nombreHerr(h) { return IDIOMA === 'en' ? (h.en || h.n) : (IDIOMA === 'zh' ? (h.zh || h.n) : h.n); }
+      function fijarIdioma() {
+        if (!sesion) return;
+        var u = ((datos.config || {}).usuarios || {})[sesion.id] || {};
+        IDIOMA = u.idioma || 'es';
+      }
+      function idiomaLogin(c) { IDIOMA = c; render(); }
       function permisosDe(u) {
         var todas = [];
         for (var i = 0; i < HERRAMIENTAS.length; i++) todas.push(HERRAMIENTAS[i].k);
@@ -3450,13 +3467,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="titulo">H&amp;P <span>Connect</span></div>' +
           '<div class="usuario"><div class="nombre">' + esc(sesion.nombre) + '</div>' +
           '<div class="rol">' + esc(sesion.rol) + '</div></div>' +
-          '<button class="btn btn-claro btn-chico" onclick="salir()">Salir</button>' +
+          '<button class="btn btn-claro btn-chico" onclick="salir()">' + L('Salir', 'Log out', '退出') + '</button>' +
           '<div class="sync" id="syncTxt"></div></div>';
         h += '<div class="pestanas">';
         for (var ti = 0; ti < HERRAMIENTAS.length; ti++) {
           var ht = HERRAMIENTAS[ti];
           if (!puede(ht.k)) continue;
-          h += '<button class="pestana' + (vista === ht.k ? ' activa' : '') + '" onclick="irA(\'' + ht.k + '\')">' + esc(ht.n) + '</button>';
+          h += '<button class="pestana' + (vista === ht.k ? ' activa' : '') + '" onclick="irA(\'' + ht.k + '\')">' + esc(nombreHerr(ht)) + '</button>';
         }
         h += '</div>';
         setTimeout(pintarSync, 0);
@@ -3536,17 +3553,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         for (var p in porPuerta) lista.push({ puerta: p, total: porPuerta[p].total, cont: porPuerta[p].cont, cargas: porPuerta[p].cargas });
         lista.sort(function (a, b) { return b.total - a.total; });
         var max = lista.length ? lista[0].total : 0;
-        var nombres = { hoy: 'Hoy', semana: 'Últimos 7 días', mes: 'Últimos 30 días' };
-        var h = '<div class="panel"><h2>Producción por puerta</h2>' +
+        var nombres = { hoy: L('Hoy', 'Today', '今天'), semana: L('Últimos 7 días', 'Last 7 days', '最近7天'), mes: L('Últimos 30 días', 'Last 30 days', '最近30天') };
+        var h = '<div class="panel"><h2>' + L('Producción por puerta', 'Production by door', '按码头门生产') + '</h2>' +
           '<div class="subpestanas">' +
-          '<button class="subpestana' + (prodPeriodo === 'hoy' ? ' activa' : '') + '" onclick="prodIr(\'hoy\')">Hoy</button>' +
-          '<button class="subpestana' + (prodPeriodo === 'semana' ? ' activa' : '') + '" onclick="prodIr(\'semana\')">Semana</button>' +
-          '<button class="subpestana' + (prodPeriodo === 'mes' ? ' activa' : '') + '" onclick="prodIr(\'mes\')">Mes</button></div>' +
-          '<p class="ayuda">' + nombres[prodPeriodo] + ': ' + (totC + totG) + ' movimientos · ' + totC + ' contenedores · ' + totG + ' cargas' + (sinPuerta ? ' · ' + sinPuerta + ' sin puerta' : '') + '.</p>';
+          '<button class="subpestana' + (prodPeriodo === 'hoy' ? ' activa' : '') + '" onclick="prodIr(\'hoy\')">' + L('Hoy', 'Today', '今天') + '</button>' +
+          '<button class="subpestana' + (prodPeriodo === 'semana' ? ' activa' : '') + '" onclick="prodIr(\'semana\')">' + L('Semana', 'Week', '本周') + '</button>' +
+          '<button class="subpestana' + (prodPeriodo === 'mes' ? ' activa' : '') + '" onclick="prodIr(\'mes\')">' + L('Mes', 'Month', '本月') + '</button></div>' +
+          '<p class="ayuda">' + nombres[prodPeriodo] + ': ' + (totC + totG) + L(' movimientos · ', ' movements · ', ' 条 · ') + totC + L(' contenedores · ', ' containers · ', ' 集装箱 · ') + totG + L(' cargas', ' loads', ' 装车') + (sinPuerta ? ' · ' + sinPuerta + L(' sin puerta', ' without door', ' 未分配门') : '') + '.</p>';
         if (!lista.length) {
-          h += '<p class="vacio-msg">Sin movimientos con puerta en este periodo.</p>';
+          h += '<p class="vacio-msg">' + L('Sin movimientos con puerta en este periodo.', 'No movements with a door in this period.', '该时段暂无记录。') + '</p>';
         } else {
-          h += '<div class="prod-lider">🏆 La puerta que más lleva: <b>Puerta ' + esc(lista[0].puerta) + '</b> con ' + lista[0].total + ' movimientos</div>';
+          h += '<div class="prod-lider">🏆 ' + L('La puerta que más lleva: ', 'Top door: ', '业务量最大的门：') + '<b>' + L('Puerta ', 'Door ', '门 ') + esc(lista[0].puerta) + '</b>' + L(' con ', ' with ', ' 共 ') + lista[0].total + L(' movimientos', ' movements', ' 条') + '</div>';
           /* Gráfica estilo WeCharmer: barras azul (contenedores) y naranja (cargas) por puerta, con la línea roja del total */
           var W = 720, H = 280, base = 228, plotH = 178;
           var n = lista.length, grupoW = W / n, barraW = Math.max(4, Math.min(30, grupoW / 2 - 6));
@@ -3560,7 +3577,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             svg += '<rect x="' + (cx + 2) + '" y="' + (base - hg) + '" width="' + barraW + '" height="' + hg + '" rx="3" fill="#f08c00"/>';
             if (bk.cont > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hc - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#2f6fb2">' + bk.cont + '</text>';
             if (bk.cargas > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hg - 5) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#c77400">' + bk.cargas + '</text>';
-            svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#44536a">Puerta ' + esc(bk.puerta) + '</text>';
+            svg += '<text x="' + cx + '" y="' + (base + 18) + '" font-size="10.5" text-anchor="middle" fill="#44536a">' + L('Puerta ', 'Door ', '') + esc(bk.puerta) + '</text>';
             pts.push(cx + ',' + (base - ht));
           }
           svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#d43d2a" stroke-width="2"/>';
@@ -3570,11 +3587,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             svg += '<text x="' + pp[0] + '" y="' + (pp[1] - 8) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#d43d2a">' + lista[p2].total + '</text>';
           }
           svg += '</svg>';
-          h += '<div class="prod-leyenda"><span><i style="background:#2f6fb2"></i>Contenedores</span><span><i style="background:#f08c00"></i>Cargas</span><span><i style="background:#d43d2a;border-radius:50%"></i>Total</span></div>' + svg;
-          h += '<table style="margin-top:10px"><tr><th>Puerta</th><th class="num">Contenedores</th><th class="num">Cargas</th><th class="num">Total</th></tr>';
+          h += '<div class="prod-leyenda"><span><i style="background:#2f6fb2"></i>' + L('Contenedores', 'Containers', '集装箱') + '</span><span><i style="background:#f08c00"></i>' + L('Cargas', 'Loads', '装车') + '</span><span><i style="background:#d43d2a;border-radius:50%"></i>' + L('Total', 'Total', '总计') + '</span></div>' + svg;
+          h += '<table style="margin-top:10px"><tr><th>' + L('Puerta', 'Door', '码头门') + '</th><th class="num">' + L('Contenedores', 'Containers', '集装箱') + '</th><th class="num">' + L('Cargas', 'Loads', '装车') + '</th><th class="num">' + L('Total', 'Total', '总计') + '</th></tr>';
           for (var t = 0; t < lista.length; t++) {
             var d3 = lista[t];
-            h += '<tr><td><b>Puerta ' + esc(d3.puerta) + '</b></td><td class="num">' + d3.cont + '</td><td class="num">' + d3.cargas + '</td><td class="num"><b>' + d3.total + '</b></td></tr>';
+            h += '<tr><td><b>' + L('Puerta ', 'Door ', '门 ') + esc(d3.puerta) + '</b></td><td class="num">' + d3.cont + '</td><td class="num">' + d3.cargas + '</td><td class="num"><b>' + d3.total + '</b></td></tr>';
           }
           h += '</table>';
         }
@@ -3587,7 +3604,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function hoyHTML() {
         var hoyS = fFecha(new Date());
         var hora = new Date().getHours();
-        var saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+        var saludo = hora < 12 ? L('Buenos días', 'Good morning', '早上好') : (hora < 19 ? L('Buenas tardes', 'Good afternoon', '下午好') : L('Buenas noches', 'Good evening', '晚上好'));
         var tarifa = (datos.config && datos.config.tarifaDescarga) || 200;
         var conts = [], cargas = [], sinPuerta = 0, ingresos = 0, lumpersHoy = 0;
         var estilos = { 'Floor': 0, 'Pallet': 0, 'Mixta': 0 };
@@ -3612,19 +3629,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         function porCreacion(a, b) { return (b.creadoCuando || 0) - (a.creadoCuando || 0); }
         conts.sort(porCreacion); cargas.sort(porCreacion);
         return '<div class="panel">' +
-          '<div class="hoy-cabeza"><div><h2 style="margin:0">Hoy en H&amp;P</h2>' +
+          '<div class="hoy-cabeza"><div><h2 style="margin:0">' + L('Hoy en H&amp;P', 'Today at H&amp;P', 'H&amp;P 今日') + '</h2>' +
           '<div class="hoy-fecha">' + esc(fechaLarga(hoyS)) + '</div></div>' +
           '<div class="hoy-saludo">' + saludo + ', <b>' + esc(sesion.nombre) + '</b></div></div>' +
           '<div class="kpis">' +
-          kpiHTML('🚛', conts.length, 'Contenedores hoy', 'Por cobrar: ' + fmtDinero(conts.length * tarifa)) +
-          kpiHTML('💰', fmtDinero(ingresos - lumpersHoy), 'Margen de hoy (tras lumpers)', 'Bruto ' + fmtDinero(ingresos) + ' − lumpers ' + fmtDinero(lumpersHoy) + ' · falta restar forklift') +
-          kpiHTML('📦', cargas.length, 'Cargas hoy', 'Floor ' + estilos['Floor'] + ' · Pallet ' + estilos['Pallet'] + ' · Mixta ' + estilos['Mixta'] + (dineroCargas(cargas) > 0 ? ' · ' + fmtDinero(dineroCargas(cargas)) : '')) +
-          kpiHTML('🟢', enTurno, 'En turno ahora', enComida + ' en comida') +
-          kpiHTML('🚪', sinPuerta, 'Sin puerta asignada', sinPuerta ? 'Hay registros de hoy sin puerta' : 'Todo tiene puerta') +
+          kpiHTML('🚛', conts.length, L('Contenedores hoy', 'Containers today', '今日集装箱'), L('Por cobrar: ', 'To collect: ', '应收：') + fmtDinero(conts.length * tarifa)) +
+          kpiHTML('💰', fmtDinero(ingresos - lumpersHoy), L('Margen de hoy (tras lumpers)', "Today's margin (after lumpers)", '今日利润（扣搬运工后）'), L('Bruto ', 'Gross ', '总收入 ') + fmtDinero(ingresos) + ' − lumpers ' + fmtDinero(lumpersHoy) + L(' · falta restar forklift', ' · forklift not yet deducted', ' · 未扣叉车司机')) +
+          kpiHTML('📦', cargas.length, L('Cargas hoy', 'Loads today', '今日装车'), 'Floor ' + estilos['Floor'] + ' · Pallet ' + estilos['Pallet'] + ' · Mixta ' + estilos['Mixta'] + (dineroCargas(cargas) > 0 ? ' · ' + fmtDinero(dineroCargas(cargas)) : '')) +
+          kpiHTML('🟢', enTurno, L('En turno ahora', 'On shift now', '当前在岗'), enComida + L(' en comida', ' on lunch', ' 用餐中')) +
+          kpiHTML('🚪', sinPuerta, L('Sin puerta asignada', 'No door assigned', '未分配码头门'), sinPuerta ? L('Hay registros de hoy sin puerta', "Some of today's records have no door", '今日有记录未分配码头门') : L('Todo tiene puerta', 'All records have a door', '全部已分配')) +
           '</div>' +
           '<div class="hoy-cols">' +
-          '<div class="hoy-col"><h3>Contenedores de hoy</h3>' + listaHoyHTML(conts, false) + '</div>' +
-          '<div class="hoy-col"><h3>Cargas de hoy</h3>' + listaHoyHTML(cargas, true) + '</div>' +
+          '<div class="hoy-col"><h3>' + L('Contenedores de hoy', "Today's containers", '今日集装箱') + '</h3>' + listaHoyHTML(conts, false) + '</div>' +
+          '<div class="hoy-col"><h3>' + L('Cargas de hoy', "Today's loads", '今日装车') + '</h3>' + listaHoyHTML(cargas, true) + '</div>' +
           '</div></div>';
       }
       function kpiHTML(icono, num, titulo, sub) {
@@ -3842,21 +3859,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="acceso-marca">' +
           '<div class="logo-marca">H&amp;P</div>' +
           '<div class="marca-nombre">H&amp;P <span>Connect</span></div>' +
-          '<div class="marca-tag">H&amp;P Logistics Solutions · Gestión de contenedores, cargas y personal</div>' +
+          '<div class="marca-tag">H&amp;P Logistics Solutions · ' + L('Gestión de contenedores, cargas y personal', 'Container, load and staff management', '集装箱、装车与人员管理') + '</div>' +
           '<ul class="marca-lista">' +
-          '<li>Control de contenedores y cargas en tiempo real</li>' +
-          '<li>Reloj de personal con registro fotográfico</li>' +
-          '<li>Finanzas y reportes para administración</li>' +
+          '<li>' + L('Control de contenedores y cargas en tiempo real', 'Real-time container and load control', '集装箱与装车实时管理') + '</li>' +
+          '<li>' + L('Reloj de personal con registro fotográfico', 'Staff time clock with photo records', '带照片记录的员工考勤') + '</li>' +
+          '<li>' + L('Finanzas y reportes para administración', 'Finances and reports for management', '财务与管理报表') + '</li>' +
           '</ul></div>' +
           '<div class="acceso-card">' +
-          '<div class="t1">Bienvenido</div>' +
-          '<div class="t2">Inicia sesión para continuar</div>' +
+          '<div class="idioma-login">' +
+          '<button class="' + (IDIOMA === 'es' ? 'on' : '') + '" onclick="idiomaLogin(\'es\')">Español</button>' +
+          '<button class="' + (IDIOMA === 'en' ? 'on' : '') + '" onclick="idiomaLogin(\'en\')">English</button>' +
+          '<button class="' + (IDIOMA === 'zh' ? 'on' : '') + '" onclick="idiomaLogin(\'zh\')">中文</button></div>' +
+          '<div class="t1">' + L('Bienvenido', 'Welcome', '欢迎') + '</div>' +
+          '<div class="t2">' + L('Inicia sesión para continuar', 'Sign in to continue', '请登录以继续') + '</div>' +
           '<div id="loginError"></div>' +
-          '<label class="campo" for="loginUsuario">Usuario</label>' +
+          '<label class="campo" for="loginUsuario">' + L('Usuario', 'User', '用户') + '</label>' +
           '<select id="loginUsuario">' + opciones + '</select>' +
-          '<label class="campo" for="loginPin">PIN de 4 dígitos</label>' +
+          '<label class="campo" for="loginPin">' + L('PIN de 4 dígitos', '4-digit PIN', '4位PIN码') + '</label>' +
           '<input type="password" id="loginPin" class="pin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.keyCode===13)entrar()">' +
-          '<div style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">Entrar al sistema</button></div>' +
+          '<div style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">' + L('Entrar al sistema', 'Sign in', '登录系统') + '</button></div>' +
           '<div class="acceso-pie">H&amp;P Logistics Solutions · San Bernardino, CA</div>' +
           '</div></div>';
       }
@@ -3867,15 +3888,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var u = usuarios[uid];
         if (u && String(u.pin) === String(pin)) {
           sesion = { id: uid, nombre: u.nombre, rol: u.rol };
+          IDIOMA = u.idioma || 'es';
           try { localStorage.setItem('hp_sesion', JSON.stringify(sesion)); } catch (e) {}
           vista = 'contenedores'; diaSel = null;
           render();
         } else {
-          document.getElementById('loginError').innerHTML = '<div class="error">PIN incorrecto. Inténtalo de nuevo.</div>';
+          document.getElementById('loginError').innerHTML = '<div class="error">' + L('PIN incorrecto. Inténtalo de nuevo.', 'Incorrect PIN. Please try again.', 'PIN码错误，请重试。') + '</div>';
           document.getElementById('loginPin').value = '';
         }
       }
-      function salir() { sesion = null; diaSel = null; try { localStorage.removeItem('hp_sesion'); } catch (e) {} render(); }
+      function salir() { sesion = null; diaSel = null; IDIOMA = 'es'; try { localStorage.removeItem('hp_sesion'); } catch (e) {} render(); }
 
       /* =========================================================
          2. CONTENEDORES — calendario y vista del día
@@ -4762,34 +4784,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var ganancia = ingresos - lumpersTotal - costoTotal;
         finBase = { ingresos: ingresos, lumpers: lumpersTotal, costoReloj: costoTotal };
 
-        var h = '<div class="contenido"><h1 class="pag">Finanzas</h1>' +
+        var h = '<div class="contenido"><h1 class="pag">' + L('Finanzas', 'Finances', '财务') + '</h1>' +
           '<div class="tarjeta"><div class="fila">' +
-          '<label for="finDesde" style="font-weight:600">Desde:</label>' +
+          '<label for="finDesde" style="font-weight:600">' + L('Desde:', 'From:', '从：') + '</label>' +
           '<input type="date" id="finDesde" style="width:auto" value="' + esc(finDesde) + '" onchange="cambiarFin(\'desde\', this.value)">' +
-          '<label for="finHasta" style="font-weight:600">Hasta:</label>' +
+          '<label for="finHasta" style="font-weight:600">' + L('Hasta:', 'To:', '到：') + '</label>' +
           '<input type="date" id="finHasta" style="width:auto" value="' + esc(finHasta) + '" onchange="cambiarFin(\'hasta\', this.value)">' +
           '</div></div>' +
           '<div class="cuatro">' +
-          '<div class="cifra"><div class="rotulo">INGRESOS</div><div class="numero">' + fmtDinero(ingresos) + '</div>' +
-          '<div class="detalle">' + descargas + ' descargas × ' + fmtDinero(tarifa) + ' · Cargas: ' + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
-          '<div class="cifra"><div class="rotulo">PAGO A LUMPERS</div><div class="numero">' + fmtDinero(lumpersTotal) + '</div>' +
-          '<div class="detalle">' + descargas + ' descargas × ' + fmtDinero(pagoLumper('Descarga')) + ' · Cargas ' + fmtDinero(lumpersCargas) + ' — por contenedor/carga, no por persona</div></div>' +
-          '<div class="cifra"><div class="rotulo">COSTO DE PERSONAL</div><div class="numero">' + fmtDinero(costoTotal) + '</div>' +
-          '<div class="detalle">Forklift drivers: horas del Reloj + app de la tablet</div></div>' +
-          '<div class="cifra ganancia"><div class="rotulo">LO QUE TE QUEDA</div><div class="numero" id="finGanancia" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
-          '<div class="detalle" id="finGananciaDet">Ingresos − lumpers − personal…</div></div></div>' +
-          '<div class="tarjeta"><h2 class="sec">Gráficas</h2>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal + lumpersTotal) + '</div>' +
-          '<div class="tarjeta"><h2 class="sec">Detalle por trabajador</h2>';
-        h += '<table><tr><th>Trabajador</th><th class="num">Horas</th><th class="num">Pago por hora</th><th class="num">Costo</th></tr>';
+          '<div class="cifra"><div class="rotulo">' + L('INGRESOS', 'INCOME', '收入') + '</div><div class="numero">' + fmtDinero(ingresos) + '</div>' +
+          '<div class="detalle">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(tarifa) + L(' · Cargas: ', ' · Loads: ', ' · 装车：') + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
+          '<div class="cifra"><div class="rotulo">' + L('PAGO A LUMPERS', 'LUMPER PAYMENTS', '搬运工费用') + '</div><div class="numero">' + fmtDinero(lumpersTotal) + '</div>' +
+          '<div class="detalle">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(pagoLumper('Descarga')) + L(' · Cargas ', ' · Loads ', ' · 装车 ') + fmtDinero(lumpersCargas) + L(' — por contenedor/carga, no por persona', ' — per container/load, not per person', ' — 按柜/车计算，非按人') + '</div></div>' +
+          '<div class="cifra"><div class="rotulo">' + L('COSTO DE PERSONAL', 'STAFF COST', '人工成本') + '</div><div class="numero">' + fmtDinero(costoTotal) + '</div>' +
+          '<div class="detalle">' + L('Forklift drivers: horas del Reloj + app de la tablet', 'Forklift drivers: time clock + tablet app hours', '叉车司机：考勤钟 + 平板应用工时') + '</div></div>' +
+          '<div class="cifra ganancia"><div class="rotulo">' + L('LO QUE TE QUEDA', 'YOUR NET', '您的净收入') + '</div><div class="numero" id="finGanancia" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
+          '<div class="detalle" id="finGananciaDet">' + L('Ingresos − lumpers − personal…', 'Income − lumpers − staff…', '收入 − 搬运工 − 人工…') + '</div></div></div>' +
+          '<div class="tarjeta"><h2 class="sec">' + L('Gráficas', 'Charts', '图表') + '</h2>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal + lumpersTotal) + '</div>' +
+          '<div class="tarjeta"><h2 class="sec">' + L('Detalle por trabajador', 'Detail by worker', '按员工明细') + '</h2>';
+        h += '<table><tr><th>' + L('Trabajador', 'Worker', '员工') + '</th><th class="num">' + L('Horas', 'Hours', '工时') + '</th><th class="num">' + L('Pago por hora', 'Hourly rate', '时薪') + '</th><th class="num">' + L('Costo', 'Cost', '成本') + '</th></tr>';
         for (var j = 0; j < detalle.length; j++) {
           var d = detalle[j];
           h += '<tr><td><b>' + esc(d.p.nombre) + '</b></td><td class="num">' + fmtHoras(d.horas) + '</td>' +
             '<td class="num">' + fmtDinero(parseFloat(d.p.pagoHora) || 0) + '</td><td class="num">' + fmtDinero(d.costo) + '</td></tr>';
         }
-        h += '<tr><td><b>Total</b></td><td class="num"></td><td class="num"></td><td class="num"><b>' + fmtDinero(costoTotal) + '</b></td></tr></table></div>';
-        h += '<div class="tarjeta"><h2 class="sec">Forklift drivers — app de la tablet</h2>' +
-          '<div id="finAppContenido"><p class="vacio-msg">Cargando horas de la app…</p></div>' +
-          '<p class="ayuda" style="margin:12px 0 0">Horas de la app «Registro de Horas» en el rango elegido, todas a tarifa regular (sin overtime ni doble). Los lumpers no van aquí: se pagan por contenedor.</p></div></div>';
+        h += '<tr><td><b>' + L('Total', 'Total', '总计') + '</b></td><td class="num"></td><td class="num"></td><td class="num"><b>' + fmtDinero(costoTotal) + '</b></td></tr></table></div>';
+        h += '<div class="tarjeta"><h2 class="sec">' + L('Forklift drivers — app de la tablet', 'Forklift drivers — tablet app', '叉车司机 — 平板应用') + '</h2>' +
+          '<div id="finAppContenido"><p class="vacio-msg">' + L('Cargando horas de la app…', 'Loading app hours…', '正在加载应用工时…') + '</p></div>' +
+          '<p class="ayuda" style="margin:12px 0 0">' + L('Horas de la app «Registro de Horas» en el rango elegido, todas a tarifa regular (sin overtime ni doble). Los lumpers no van aquí: se pagan por contenedor.', 'Hours from the "Registro de Horas" app in the selected range, all at regular rate (no overtime or double time). Lumpers are not here: they are paid per container.', '所选范围内的«Registro de Horas»应用工时，全部按正常时薪计算（无加班费）。搬运工不在此处：按柜支付。') + '</p></div></div>';
         setTimeout(cargarFinanzasApp, 0);
         return h;
       }
@@ -4800,7 +4822,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '';
         var pct = ingresos > 0 ? Math.round(costoTotal / ingresos * 100) : 0;
         h += '<div class="graf-proporcion"><div class="graf-prop-bar"><div class="graf-prop-fill" style="width:' + Math.min(pct, 100) + '%"></div></div>' +
-          '<div class="graf-prop-txt">Lumpers y personal se llevan el <b>' + pct + '%</b> de los ingresos en este rango.</div></div>';
+          '<div class="graf-prop-txt">' + L('Lumpers y personal se llevan el <b>', 'Lumpers and staff take <b>', '搬运工与人工占收入的 <b>') + pct + L('%</b> de los ingresos en este rango.', '%</b> of the income in this range.', '%</b>。') + '</div></div>';
         var buckets = serie, porSemana = false;
         if (serie.length > 31) {
           porSemana = true; buckets = [];
@@ -4812,9 +4834,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         var max = 0;
         for (var m = 0; m < buckets.length; m++) max = Math.max(max, buckets[m].ingreso, buckets[m].costo);
-        h += '<h3 class="graf-tit">Ingresos vs costo por ' + (porSemana ? 'semana' : 'día') + '</h3>';
+        h += '<h3 class="graf-tit">' + L('Ingresos vs costo por ', 'Income vs cost per ', '收入与成本（按') + (porSemana ? L('semana', 'week', '周') : L('día', 'day', '天')) + (IDIOMA === 'zh' ? '）' : '') + '</h3>';
         if (!buckets.length || max <= 0) {
-          h += '<p class="vacio-msg">Sin movimientos en el rango elegido.</p>';
+          h += '<p class="vacio-msg">' + L('Sin movimientos en el rango elegido.', 'No movements in the selected range.', '所选范围暂无数据。') + '</p>';
         } else {
           var W = 720, H = 240, base = 200, plotH = 165, n = buckets.length;
           var grupoW = W / n, barraW = Math.max(3, Math.min(26, grupoW / 2 - 4));
@@ -4858,7 +4880,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         g.textContent = fmtDinero(neta);
         g.style.color = neta < 0 ? '#a12622' : '#14532a';
         var gd = document.getElementById('finGananciaDet');
-        if (gd) gd.textContent = 'Ingresos − lumpers − personal (Reloj + app de la tablet)';
+        if (gd) gd.textContent = L('Ingresos − lumpers − personal (Reloj + app de la tablet)', 'Income − lumpers − staff (time clock + tablet app)', '收入 − 搬运工 − 人工（考勤钟 + 平板应用）');
       }
       function cargarFinanzasApp() {
         fbRaiz('/horas/empleados', function (st1, emps) {
@@ -4897,14 +4919,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               filas.push({ nombre: e.nombre || id, horas: horas, tarifa: tarifa, costo: costo });
             }
             filas.sort(function (a, b) { return b.costo - a.costo; });
-            if (!filas.length) { el.innerHTML = '<p class="vacio-msg">Todavía no hay forklift drivers dados de alta en la app.</p>'; finAjustarApp(0); return; }
-            var h = '<table><tr><th>Trabajador</th><th class="num">Horas</th><th class="num">Tarifa</th><th class="num">Costo</th></tr>';
+            if (!filas.length) { el.innerHTML = '<p class="vacio-msg">' + L('Todavía no hay forklift drivers dados de alta en la app.', 'No forklift drivers have been added in the app yet.', '应用中尚未添加叉车司机。') + '</p>'; finAjustarApp(0); return; }
+            var h = '<table><tr><th>' + L('Trabajador', 'Worker', '员工') + '</th><th class="num">' + L('Horas', 'Hours', '工时') + '</th><th class="num">' + L('Tarifa', 'Rate', '时薪') + '</th><th class="num">' + L('Costo', 'Cost', '成本') + '</th></tr>';
             for (var q = 0; q < filas.length; q++) {
               var d = filas[q];
               h += '<tr><td><b>' + esc(d.nombre) + '</b></td><td class="num">' + fmtHoras(d.horas) + '</td>' +
                 '<td class="num">' + fmtDinero(d.tarifa) + '</td><td class="num">' + fmtDinero(d.costo) + '</td></tr>';
             }
-            h += '<tr><td><b>Total</b></td><td class="num"></td><td class="num"></td><td class="num"><b>' + fmtDinero(totalCosto) + '</b></td></tr></table>';
+            h += '<tr><td><b>' + L('Total', 'Total', '总计') + '</b></td><td class="num"></td><td class="num"></td><td class="num"><b>' + fmtDinero(totalCosto) + '</b></td></tr></table>';
             el.innerHTML = h;
             finAjustarApp(totalCosto);
           });
@@ -4925,10 +4947,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '<div class="contenido"><h1 class="pag">Configuración</h1>' +
           '<div class="tarjeta"><div class="fila entre"><h2 class="sec" style="margin:0">Usuarios del sistema</h2>' +
           '<button class="btn btn-ambar" onclick="abrirFormUsuario()">+ Crear usuario</button></div>' +
-          '<table><tr><th>Nombre</th><th>Rol</th><th>Herramientas</th><th>Acciones</th></tr>';
+          '<table><tr><th>Nombre</th><th>Rol</th><th>Idioma</th><th>Herramientas</th><th>Acciones</th></tr>';
         for (var id in usuarios) {
           var u = usuarios[id];
-          h += '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.rol) + '</td><td>' + esc(herramientasTexto(u)) + '</td>' +
+          h += '<tr><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.rol) + '</td>' +
+            '<td><select onchange="guardarIdiomaUsuario(\'' + esc(id) + '\', this.value)" style="width:auto;padding:5px 8px">' +
+            '<option value="es"' + ((u.idioma || 'es') === 'es' ? ' selected' : '') + '>Español</option>' +
+            '<option value="en"' + (u.idioma === 'en' ? ' selected' : '') + '>English</option>' +
+            '<option value="zh"' + (u.idioma === 'zh' ? ' selected' : '') + '>中文</option></select></td>' +
+            '<td>' + esc(herramientasTexto(u)) + '</td>' +
             '<td><button class="btn btn-claro btn-chico" onclick="abrirHerramientas(\'' + esc(id) + '\')">Herramientas</button> ' +
             '<button class="btn btn-claro btn-chico" onclick="abrirCambiarPin(\'' + esc(id) + '\')">Cambiar PIN</button></td></tr>';
         }
@@ -4987,6 +5014,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         };
         guardar('PATCH', '/config', { preciosCargas: pc, pagosLumpers: pl }, 'Precios y pagos a lumpers guardados.');
       }
+      function guardarIdiomaUsuario(id, v) {
+        if (sesion && sesion.id === id) IDIOMA = v;
+        guardar('PATCH', '/config/usuarios/' + id, { idioma: v }, 'Idioma guardado.');
+      }
       function guardarTarifaDescarga() {
         var t = parseFloat(val('cfg_tarifa'));
         if (isNaN(t) || t < 0) { toast('Escribe una tarifa válida.'); return; }
@@ -5000,6 +5031,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<input type="password" id="fu_pin" maxlength="4" inputmode="numeric" autocomplete="off">' +
           '<label class="campo" for="fu_rol">Rol</label>' +
           '<select id="fu_rol"><option>Admin</option><option>Gerente</option><option>Líder</option><option>Muelle</option></select>' +
+          '<label class="campo" for="fu_idioma">Idioma preferido</label>' +
+          '<select id="fu_idioma"><option value="es">Español</option><option value="en">English</option><option value="zh">中文 (chino)</option></select>' +
           '<label class="campo">Herramientas que puede usar</label>' +
           checksHerramientas('fu_h', ['contenedores', 'reloj', 'etiquetas']) +
           '<p class="ayuda">Marca solo las que necesita. El rol Admin ve todas siempre.</p>' +
@@ -5012,7 +5045,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!nombre) { errorEnModal('Falta el nombre.'); return; }
         if (!/^\d{4}$/.test(pin)) { errorEnModal('El PIN debe ser de 4 dígitos.'); return; }
         cerrarModalSinRender();
-        guardar('POST', '/config/usuarios', { nombre: nombre, pin: pin, rol: val('fu_rol'), permisos: leerChecksHerramientas('fu_h') }, 'Usuario creado.');
+        guardar('POST', '/config/usuarios', { nombre: nombre, pin: pin, rol: val('fu_rol'), idioma: val('fu_idioma'), permisos: leerChecksHerramientas('fu_h') }, 'Usuario creado.');
       }
       function abrirCambiarPin(id) {
         var u = ((datos.config || {}).usuarios || {})[id] || {};
@@ -5060,6 +5093,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var usuariosBoot = (datos.config && datos.config.usuarios) || {};
           if (guardada && usuariosBoot[guardada.id]) {
             sesion = { id: guardada.id, nombre: usuariosBoot[guardada.id].nombre, rol: usuariosBoot[guardada.id].rol };
+            IDIOMA = usuariosBoot[guardada.id].idioma || 'es';
           }
         } catch (e) {}
         render();
