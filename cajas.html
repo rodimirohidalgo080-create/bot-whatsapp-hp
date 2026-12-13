@@ -46,6 +46,19 @@
   .vacio { color: #9db8cc; text-align: center; padding: 18px 6px; font-size: 15px; }
   .grupo { display: flex; justify-content: space-between; background: rgba(255,255,255,.05); border: 1px solid #274a66; border-radius: 9px; padding: 10px 12px; margin-bottom: 7px; font-size: 16px; }
   .grupo b { color: #ffc94d; }
+  #area-print { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    #area-print, #area-print * { visibility: visible; }
+    #area-print { display: block; position: absolute; left: 0; top: 0; }
+    @page { size: 4in 6in; margin: 0; }
+  }
+  .etiqueta { width: 4in; height: 6in; page-break-after: always; background: #fff; color: #000; padding: 0.28in 0.24in; text-align: center; font-family: Arial, sans-serif; }
+  .etiqueta .marca { font-size: 11pt; font-weight: 700; letter-spacing: 1.5px; color: #0d2438; border-bottom: 2.5pt solid #f0a500; padding-bottom: 6pt; }
+  .etiqueta canvas { margin-top: 14pt; }
+  .etiqueta .folio { font-size: 15.5pt; font-weight: 800; margin-top: 10pt; word-break: break-all; }
+  .etiqueta .dato { font-size: 12.5pt; margin-top: 5pt; color: #222; }
+  .etiqueta .conteo { font-size: 11pt; margin-top: 8pt; color: #555; }
 </style>
 </head>
 <body>
@@ -64,6 +77,7 @@
   <button class="tab on" id="tab-reg" onclick="ver('reg')">📥 Registrar</button>
   <button class="tab" id="tab-bus" onclick="ver('bus')">🔎 Buscar</button>
   <button class="tab" id="tab-hoy" onclick="ver('hoy')">📋 Hoy</button>
+  <button class="tab" id="tab-fol" onclick="ver('fol')">🏷️ Folios</button>
 </div>
 
 <div class="vista" id="vista-reg">
@@ -101,6 +115,22 @@
   <div class="lista" id="hoy-lista"></div>
 </div>
 
+<div class="vista" id="vista-fol" style="display:none">
+  <p style="margin:0 0 6px;color:#cfe0ee;font-size:15px">Al imprimir los RV: escribe el RV, el SKU y cuántas cajas trae. Se genera <b>un folio único por caja</b>, listo para imprimir en etiquetas 4×6 y pegarle una a cada caja. Los folios quedan <b>pre-registrados</b> a ese RV; al guardar la caja, su folio se amarra a la locación en la pestaña Registrar.</p>
+  <label for="fol-rv">RV (base del recibo)</label>
+  <input id="fol-rv" type="text" placeholder="Ej. RV-A002-26082700046" autocomplete="off" style="text-transform:uppercase">
+  <label for="fol-sku">SKU de la caja</label>
+  <input id="fol-sku" type="text" placeholder="Ej. A031-057-001-043" autocomplete="off" style="text-transform:uppercase">
+  <label for="fol-n">¿Cuántas cajas trae?</label>
+  <input id="fol-n" type="number" min="1" max="500" placeholder="Ej. 40">
+  <button class="btn" onclick="generarFolios()">Generar folios e imprimir etiquetas</button>
+  <div class="aviso" id="aviso-fol"></div>
+  <div class="lista" id="fol-lista"></div>
+</div>
+
+<div id="area-print"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 var DB = 'https://articulosperdidos-66aa6-default-rtdb.firebaseio.com';
 var locActual = '', conteoSesion = 0, ultimosSesion = [];
@@ -134,7 +164,7 @@ function skuDe(folio) {
   return 'A002-' + base;
 }
 function ver(cual) {
-  ['reg', 'bus', 'hoy'].forEach(function (t) {
+  ['reg', 'bus', 'hoy', 'fol'].forEach(function (t) {
     document.getElementById('vista-' + t).style.display = (t === cual) ? 'block' : 'none';
     document.getElementById('tab-' + t).className = 'tab' + (t === cual ? ' on' : '');
   });
@@ -199,8 +229,8 @@ function registrarFolio(folio, forzarMover) {
     }
     var ahora = Date.now();
     var movs = (reg && reg.movimientos) || [];
-    movs.push({ de: reg ? reg.locacion : '', a: locActual, ts: ahora, operador: operador(), tipo: reg ? 'movimiento' : 'alta' });
-    var nuevo = { folio: folio, sku: skuDe(folio), locacion: locActual, operador: operador(), ts: ahora, movimientos: movs };
+    movs.push({ de: reg ? reg.locacion : '', a: locActual, ts: ahora, operador: operador(), tipo: (reg && reg.locacion) ? 'movimiento' : 'alta' });
+    var nuevo = { folio: folio, sku: skuDe(folio), rv: (reg && reg.rv) || '', locacion: locActual, estado: 'guardada', operador: operador(), ts: ahora, movimientos: movs };
     return api('PUT', '/cajas/' + k, nuevo).then(function () {
       return api('PUT', '/cajasHoy/' + hoyKey() + '/' + k, { folio: folio, locacion: locActual, operador: operador(), ts: ahora });
     }).then(function () {
@@ -249,6 +279,10 @@ function buscar() {
       aviso('aviso-bus', 'error', '❌ Este folio no está dado de alta. Todavía no se registra en ninguna locación.');
       return;
     }
+    if (!reg.locacion) {
+      aviso('aviso-bus', 'conflicto', '🏷️ Este folio ya se imprimió' + (reg.rv ? ' para el <b>' + reg.rv + '</b>' : '') + ', pero la caja <b>aún no se guarda</b> en ninguna locación.');
+      return;
+    }
     var h = '<div class="tarjeta-res"><div class="chico" style="color:#9db8cc;font-size:13px">Pertenece a la locación</div>' +
       '<div class="loc">' + reg.locacion + '</div>' +
       '<div class="fila-d"><span>Folio</span><span>' + reg.folio + '</span></div>' +
@@ -295,6 +329,78 @@ function cargarHoy() {
     document.getElementById('hoy-lista').innerHTML = h;
   });
 }
+function generarFolios() {
+  if (!operador()) { alert('Primero escribe tu nombre arriba (operador).'); operadorEl.focus(); return; }
+  var rv = document.getElementById('fol-rv').value.trim().toUpperCase().replace(/\s+/g, '');
+  var sku = document.getElementById('fol-sku').value.trim().toUpperCase().replace(/\s+/g, '');
+  var n = parseInt(document.getElementById('fol-n').value, 10);
+  limpiarAviso('aviso-fol');
+  document.getElementById('fol-lista').innerHTML = '';
+  if (!rv || !sku || !n || n < 1 || n > 500) { aviso('aviso-fol', 'error', '❌ Revisa: RV, SKU y cantidad de cajas (1 a 500).'); return; }
+  if (sku.indexOf('A002-') === 0) sku = sku.slice(5);
+  var rvBase = rv.replace(/^RV-/, '').replace(/^A002-/, '');
+  var folios = [];
+  for (var i = 1; i <= n; i++) {
+    var num = ('00' + i).slice(-3);
+    folios.push(sku + '_' + rvBase + '-' + num);
+  }
+  aviso('aviso-fol', 'ok', '⏳ Revisando que los folios no existan…');
+  api('GET', '/cajas/' + clave(folios[0])).then(function (existe) {
+    if (existe) {
+      aviso('aviso-fol', 'error', '❌ Estos folios ya se habían generado (empiezan en ' + folios[0] + '). Si fue un error, avisa a Rodimiro.');
+      return;
+    }
+    var ahora = Date.now();
+    var lote = {};
+    folios.forEach(function (f) {
+      lote[clave(f)] = { folio: f, sku: 'A002-' + sku, rv: rv, locacion: '', estado: 'impreso', operador: operador(), ts: ahora, movimientos: [] };
+    });
+    return api('PATCH', '/cajas', lote).then(function () {
+      aviso('aviso-fol', 'ok', '✅ ' + n + ' folios generados y pre-registrados al ' + rv + '. Abriendo la impresión…');
+      var h = '';
+      folios.forEach(function (f, idx) {
+        h += '<div class="item"><div class="f">' + f + '</div><div class="d">' + (idx + 1) + ' de ' + n + '</div></div>';
+      });
+      document.getElementById('fol-lista').innerHTML = h;
+      imprimirEtiquetas(folios, sku, rv, n);
+    });
+  }).catch(function () {
+    aviso('aviso-fol', 'error', '❌ No se pudieron generar. Revisa el internet e intenta de nuevo.');
+  });
+}
+function imprimirEtiquetas(folios, sku, rv, n) {
+  var area = document.getElementById('area-print');
+  var h = '';
+  folios.forEach(function (f, idx) {
+    h += '<div class="etiqueta"><div class="marca">H&P LOGISTICS SOLUTIONS</div>' +
+      '<canvas id="qr-' + idx + '" width="300" height="300"></canvas>' +
+      '<div class="folio">' + f + '</div>' +
+      '<div class="dato">SKU: A002-' + sku + '</div>' +
+      '<div class="dato">' + rv + '</div>' +
+      '<div class="conteo">Caja ' + (idx + 1) + ' de ' + n + '</div></div>';
+  });
+  area.innerHTML = h;
+  folios.forEach(function (f, idx) {
+    var cv = document.getElementById('qr-' + idx);
+    if (!cv || typeof qrcode === 'undefined') return;
+    try {
+      var qr = qrcode(0, 'M');
+      qr.addData(f);
+      qr.make();
+      var ctx = cv.getContext('2d');
+      var mod = qr.getModuleCount();
+      var celda = Math.floor(300 / mod);
+      var lado = celda * mod;
+      cv.width = lado; cv.height = lado;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lado, lado);
+      ctx.fillStyle = '#000';
+      for (var r = 0; r < mod; r++) for (var c = 0; c < mod; c++)
+        if (qr.isDark(r, c)) ctx.fillRect(c * celda, r * celda, celda, celda);
+    } catch (e) { /* si el QR falla, el folio impreso en texto sigue sirviendo */ }
+  });
+  setTimeout(function () { window.print(); }, 350);
+}
+
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
 </script>
