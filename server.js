@@ -767,6 +767,18 @@ try {
   console.log('No se pudo leer empleos.html: ' + e.message);
 }
 
+/* La app «Registro de Cajas» se sirve en /cajas (pedida por Rodimiro
+   el 2026-12-13): dar de alta el folio único de cada caja amarrado a
+   su locación, para saber a dónde pertenece si se mueve o se extravía.
+   El archivo cajas.html vive en este mismo repo y habla directo con
+   Firebase (nodo /cajas), igual que la tablet de horas. */
+var PAGINA_CAJAS = null;
+try {
+  PAGINA_CAJAS = fs.readFileSync(path.join(__dirname, 'cajas.html'));
+} catch (e) {
+  console.log('No se pudo leer cajas.html: ' + e.message);
+}
+
 var servidor = http.createServer(function (req, res) {
   var ruta = new URL(req.url, 'http://localhost').pathname;
 
@@ -805,6 +817,17 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de empleos no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/cajas' || ruta === '/cajas.html')) {
+    if (PAGINA_CAJAS) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(PAGINA_CAJAS);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de registro de cajas no disponible');
     }
     return;
   }
