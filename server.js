@@ -40,7 +40,8 @@ var http = require('http');
 var https = require('https');
 var path = require('path');
 
-var extraerNumeroDeTextoOCR = require('./ocr-numero').extraerNumeroDeTextoOCR;
+/* La extracción del número desde el texto OCR vive en
+   ocr-numero.js; la lectura de la foto, en ocr-foto.js. */
 
 var FIREBASE = 'https://articulosperdidos-66aa6-default-rtdb.firebaseio.com';
 var PUERTO = process.env.PORT || 3000;
@@ -105,6 +106,12 @@ function extraerContenedor(texto) {
 /* Clave segura para rutas de Firebase a partir del remitente */
 function claveRemitente(from) {
   return String(from || '').replace(/[^A-Za-z0-9]+/g, '_');
+}
+
+/* Puerta del muelle si viene en el texto (ej. caption «Puerta 11») */
+function extraerPuerta(texto) {
+  var m = String(texto || '').match(/puerta\s*#?\s*(\d{1,3})/i);
+  return m ? m[1] : '';
 }
 
 /* ---------- HTTP genérico (Firebase y descarga de fotos) ---------- */
@@ -204,36 +211,7 @@ function enviarRespuesta(from, mensaje) {
 
 /* ---------- OCR (lee el número desde la foto) ---------- */
 
-var ocrWorkerPromise = null;
-var ocrCola = Promise.resolve();
-
-function obtenerWorkerOCR() {
-  if (!ocrWorkerPromise) {
-    ocrWorkerPromise = (async function () {
-      var tesseract = require('tesseract.js');
-      return await tesseract.createWorker('eng', undefined, {
-        langPath: __dirname, cachePath: __dirname, gzip: true
-      });
-    })();
-    ocrWorkerPromise.catch(function () { /* se reintenta en la próxima foto */ ocrWorkerPromise = null; });
-  }
-  return ocrWorkerPromise;
-}
-
-/* Lee el número de contenedor de una foto; cb(numero o null).
-   Los trabajos de OCR se encolan (un solo worker). */
-function leerNumeroDeFoto(buffer, cb) {
-  ocrCola = ocrCola.then(function () {
-    return obtenerWorkerOCR().then(function (worker) {
-      return worker.recognize(buffer);
-    }).then(function (r) {
-      cb(extraerNumeroDeTextoOCR(r.data.text));
-    }).catch(function (e) {
-      console.log('OCR falló: ' + e.message);
-      cb(null);
-    });
-  });
-}
+var leerNumeroDeFoto = require('./ocr-foto').leerNumeroDeFoto;
 
 /* ---------- Lógica principal ---------- */
 
@@ -250,6 +228,7 @@ function procesarMensaje(form) {
   }
 
   var numeroTexto = extraerContenedor(body);
+  var puertaTexto = extraerPuerta(body);
   var fechaHoy = hoyLA();
   var claveFrom = claveRemitente(from);
   var RUTA_PEND_FOTOS = '/fotosPendientes/' + claveFrom;
@@ -358,7 +337,7 @@ function procesarMensaje(form) {
       function trasRescate() {
         if (entradas.length) fb('DELETE', RUTA_PEND_FOTOS, null, function () {});
         guardarFotosDelMensaje(numero, descargadasMsg, function (idsMsg, fallo) {
-          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo);
+          flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo, puertaTexto);
         });
       }
       if (!entradas.length) { trasRescate(); return; }
@@ -417,7 +396,7 @@ function procesarMensaje(form) {
     });
   }
 
-  function flujoPrincipal(numero, fotoIds, falloFoto) {
+  function flujoPrincipal(numero, fotoIds, falloFoto, puerta) {
     /* 1) Mapa de teléfonos → nombre de lumper */
     fb('GET', '/vl/config/lumpers', null, function (errL, stL, lumpers) {
       var lumper = 'WhatsApp';
@@ -440,6 +419,11 @@ function procesarMensaje(form) {
           /* Recordar el último contenedor de este remitente (para
              juntarle después las fotos sin número, ej. el candado) */
           fb('PATCH', '/vl/ultimoContenedor/' + claveFrom, { numero: numero, ts: Date.now(), contId: contId }, function () {});
+          /* Si el mensaje traía la puerta (caption) y el registro
+             no la tiene, se la ponemos */
+          if (puerta && !(contenedores[contId] || {}).puerta) {
+            fb('PATCH', '/vl/contenedores/' + contId, { puerta: puerta }, function () {});
+          }
           if (!fotoIds.length) {
             var actual0 = contenedores[contId] || {};
             enviarRespuesta(from, '✅ Contenedor ' + numero + ' registrado. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
@@ -475,7 +459,7 @@ function procesarMensaje(form) {
             numero: numero,
             carga: '',
             fecha: fechaHoy,
-            puerta: '',
+            puerta: puerta || '',
             operacion: 'Descarga',
             lumper: lumper,
             chofer: '',

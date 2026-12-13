@@ -10,6 +10,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "jimp": "^2.3.0",
     "tesseract.js": "^5.1.1"
   }
 }

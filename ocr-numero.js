@@ -1,18 +1,21 @@
 /* ============================================================
    Lectura del número de contenedor desde el texto del OCR.
    ------------------------------------------------------------
-   Estrategia (estricta, sin inventar números):
-   1. Por TOKENS: código de 4 letras + serie de 6 dígitos +
-      dígito verificador suelto (así viene pintado en la puerta).
-   2. Token completo de 11 caracteres (4 letras + 7 dígitos).
-   3. Token de 10 (4 letras + 6 dígitos): se calcula el dígito
-      verificador (solo si las letras se leyeron limpias).
-   4. Barrido tolerante sobre todo el texto.
-   En 1, 2 y 4 el candidato SOLO se acepta si el dígito
-   verificador ISO 6346 cuadra; si las letras salieron con
-   errores típicos de OCR (Z↔I, C↔S, O↔0…), se prueban las
-   sustituciones y se acepta únicamente si UNA combinación
-   valida. Si nada valida → null (el bot pide el número).
+   El inicio de 4 letras es el código de la NAVIERA dueña
+   (código BIC): ZCSU = ZIM, MSKU = Maersk, JXLU = Jindo, etc.
+   Ese dato se usa como ancla de validación.
+
+   Niveles de aceptación (del más confiable al último recurso):
+   A  Prefijo CONOCIDO + dígito verificador ISO 6346 que cuadra
+      (leído en la foto, o recalculado si el dígito no se leyó
+      pero el prefijo es conocido y la serie de 6 dígitos sí).
+   B  Prefijo desconocido, pero el dígito verificador impreso
+      cuadra y la corrección de letras es única y de bajo costo.
+   C  Letras limpias desconocidas, sin dígito impreso legible:
+      se calcula el dígito (último recurso).
+
+   Si el dígito SÍ se leyó y no cuadra con ninguna corrección
+   razonable → se rechaza (nada de inventar números).
    ============================================================ */
 
 'use strict';
@@ -35,6 +38,19 @@ function digitoOK(num) {
   return /^[A-Z]{4}[0-9]{7}$/.test(num) && digitoEsperado(num.substr(0, 10)) === parseInt(num[10], 10);
 }
 
+/* Códigos de naviera/arrendador conocidos (BIC) + los vistos en el almacén.
+   SOLO códigos reales: un código inventado puede quedar a una
+   letra de una lectura y robarle el lugar al verdadero. */
+var PREFIJOS = {};
+[
+  'MSKU', 'MAEU', 'MSCU', 'MEDU', 'ZCSU', 'JXLU', 'MATU', 'CAAU', 'MIEU', 'MRSU',
+  'MSNU', 'TGBU', 'UETU', 'CMAU', 'CSNU', 'COSU', 'EGLV', 'EGHU', 'EMCU', 'HLCU',
+  'ONEY', 'OOLU', 'YMLU', 'HDMU', 'HMMU', 'WHLU', 'SUDU', 'TCLU', 'TEXU', 'TRHU',
+  'FCIU', 'BEAU', 'GESU', 'SEGU', 'TCNU', 'CRXU', 'CAIU'
+].forEach(function (p) { PREFIJOS[p] = true; });
+
+function esConocido(p) { return !!PREFIJOS[p]; }
+
 /* Alternativas por confusiones típicas del OCR en la zona de
    letras, con COSTO según qué tan común es la confusión
    (Z leída como I es muy común; C leída como G, menos). */
@@ -47,23 +63,52 @@ var COSTO = {
   'Q': { 'Q': 0, 'O': 1, 'C': 2 }, 'D': { 'D': 0, 'O': 2, 'Q': 2 },
   'V': { 'V': 0, 'U': 1 }, 'L': { 'L': 0, 'I': 1 }, 'T': { 'T': 0, 'I': 2, 'Z': 3 },
   'J': { 'J': 0, 'I': 2 }, '1': { 'I': 1, 'L': 2, 'Z': 2 },
-  '6': { 'G': 1 }, '4': { 'A': 2 }, 'R': { 'R': 0, 'B': 2 }
+  '6': { 'G': 1 }, '4': { 'A': 2 }, 'R': { 'R': 0, 'B': 2 },
+  'Y': { 'Y': 0, 'X': 2 }, 'X': { 'X': 0, 'Y': 2 }
 };
 
-/* Dada la lectura de las 4 letras y los 7 dígitos, busca la
-   combinación de letras cuyo dígito verificador cuadre y que
-   MENOR costo de confusión tenga. Empate → null (estricto). */
+/* El prefijo conocido más parecido a lo leído, medido por COSTO
+   de confusión (no por distancia simple): ej. JYLU → JXLU
+   (la Y es una X mal leída, costo 2). Devuelve el prefijo si es
+   el único con el costo mínimo y ese costo es ≤ 3; si no, null. */
+function prefijoCercanoPorCosto(letras) {
+  if (!/^[A-Z]{4}$/.test(letras)) return null;
+  var mejor = null, mejorCosto = 1e9, empate = false;
+  for (var p in PREFIJOS) {
+    var costo = 0, posible = true;
+    for (var i = 0; i < 4; i++) {
+      if (letras[i] === p[i]) continue;
+      var mapa = COSTO[letras[i]] || {};
+      if (mapa[p[i]] === undefined) { posible = false; break; }
+      costo += mapa[p[i]];
+    }
+    if (!posible || costo > 3) continue;
+    if (costo < mejorCosto) { mejor = p; mejorCosto = costo; empate = false; }
+    else if (costo === mejorCosto && p !== mejor) { empate = true; }
+  }
+  return (mejor && !empate) ? mejor : null;
+}
+
+/* Dada la lectura de las 4 letras y los 7 dígitos (con el
+   verificador impreso), busca la combinación de letras cuyo
+   dígito cuadre y que MENOR costo de confusión tenga.
+   Devuelve {numero, costo, conocido} o null si hay empate. */
 function resolverLetras(letrasLeidas, digitos7) {
   var listas = [], costos = [];
   for (var i = 0; i < 4; i++) {
-    var mapa = COSTO[letrasLeidas[i]] || {};
+    var mapa = {};
+    var base = COSTO[letrasLeidas[i]] || {};
+    for (var k in base) mapa[k] = base[k];
     if (!(letrasLeidas[i] in mapa)) mapa[letrasLeidas[i]] = 0;
     listas.push(Object.keys(mapa));
     costos.push(mapa);
   }
   var combos = listas[0].length * listas[1].length * listas[2].length * listas[3].length;
   if (combos > 4096) return null;
-  var mejor = null, mejorCosto = 1e9, empate = false;
+  /* Se elige por separado el mejor candidato de prefijo CONOCIDO
+     y el mejor de prefijo desconocido; el conocido manda. */
+  var mejorCon = null, costoCon = 1e9, empateCon = false;
+  var mejorDes = null, costoDes = 1e9, empateDes = false;
   for (var a = 0; a < listas[0].length; a++)
     for (var b = 0; b < listas[1].length; b++)
       for (var c = 0; c < listas[2].length; c++)
@@ -72,59 +117,99 @@ function resolverLetras(letrasLeidas, digitos7) {
           var cand = letras + digitos7;
           if (!digitoOK(cand)) continue;
           var costo = costos[0][listas[0][a]] + costos[1][listas[1][b]] + costos[2][listas[2][c]] + costos[3][listas[3][d]];
-          if (costo < mejorCosto) { mejor = cand; mejorCosto = costo; empate = false; }
-          else if (costo === mejorCosto && cand !== mejor) { empate = true; }
+          if (esConocido(letras)) {
+            if (costo < costoCon) { mejorCon = cand; costoCon = costo; empateCon = false; }
+            else if (costo === costoCon && cand !== mejorCon) { empateCon = true; }
+          } else {
+            if (costo < costoDes) { mejorDes = cand; costoDes = costo; empateDes = false; }
+            else if (costo === costoDes && cand !== mejorDes) { empateDes = true; }
+          }
         }
-  return (mejor && !empate) ? mejor : null;
+  if (mejorCon && !empateCon) return { numero: mejorCon, costo: costoCon, conocido: true };
+  if (mejorDes && !empateDes) return { numero: mejorDes, costo: costoDes, conocido: false };
+  return null;
 }
 
 function extraerNumeroDeTextoOCR(texto) {
+  var r = extraerConNivel(texto);
+  return r ? r.numero : null;
+}
+
+function extraerConNivel(texto) {
   var tokens = String(texto || '').toUpperCase().split(/[^A-Z0-9]+/).filter(function (t) { return t.length > 0; });
   var i, t;
+  var hallazgos = []; /* {letras, serie6, suelto|null} */
 
-  /* 1) Tokens: LLLL + DDDDDD + D (dígito verificador suelto)
-        o LLLL + DDDDDDD (serie y verificador en un solo token) */
   for (i = 0; i < tokens.length; i++) {
     t = tokens[i];
-    if (!/^[A-Z0-9]{4}$/.test(t) || i + 1 >= tokens.length) continue;
-    if (/^[0-9]{7}$/.test(tokens[i + 1])) {
-      var r1b = resolverLetras(t, tokens[i + 1]);
-      if (r1b) return r1b;
+    /* LLLL + DDDDDDD (serie+verificador en un token) */
+    if (/^[A-Z0-9]{4}$/.test(t) && i + 1 < tokens.length && /^[0-9]{7}$/.test(tokens[i + 1])) {
+      hallazgos.push({ letras: t, serie6: tokens[i + 1].substr(0, 6), suelto: tokens[i + 1][6] });
     }
-    if (/^[0-9]{6}$/.test(tokens[i + 1])) {
-      var digitos = tokens[i + 1];
-      var haySuelto = i + 2 < tokens.length && /^[0-9]$/.test(tokens[i + 2]);
-      if (haySuelto) {
-        var r1 = resolverLetras(t, digitos + tokens[i + 2]);
-        if (r1) return r1;
-        /* El dígito SÍ se leyó pero las letras quedaron ambiguas:
-           NO inventar otro dígito; seguir buscando (o pedirlo). */
-      } else if (/^[A-Z]{4}$/.test(t)) {
-        /* Sin dígito suelto: solo si las letras son limpias se calcula */
-        var diez = t + digitos;
-        var dv = digitoEsperado(diez);
-        if (dv >= 0) return diez + String(dv);
+    /* LLLL + DDDDDD (+ D suelto) */
+    if (/^[A-Z0-9]{4}$/.test(t) && i + 1 < tokens.length && /^[0-9]{6}$/.test(tokens[i + 1])) {
+      var suelto = (i + 2 < tokens.length && /^[0-9]$/.test(tokens[i + 2])) ? tokens[i + 2] : null;
+      hallazgos.push({ letras: t, serie6: tokens[i + 1], suelto: suelto });
+    }
+    /* Token de 11+ que empieza con el número */
+    if (t.length >= 11 && /^[0-9]{7}$/.test(t.substr(4, 7))) {
+      hallazgos.push({ letras: t.substr(0, 4), serie6: t.substr(4, 6), suelto: t[10] });
+    }
+    /* Token de 10 (sin verificador) */
+    if (/^[A-Z0-9]{4}[0-9]{6}$/.test(t)) {
+      hallazgos.push({ letras: t.substr(0, 4), serie6: t.substr(4), suelto: null });
+    }
+  }
+
+  var nivelA = null, nivelB = null, nivelC = null;
+
+  hallazgos.forEach(function (h) {
+    if (h.suelto !== null) {
+      var r = resolverLetras(h.letras, h.serie6 + h.suelto);
+      if (r && r.conocido) { if (!nivelA) nivelA = r.numero; return; }
+      /* El dígito suelto a veces se lee mal (el 0 en su cajita se
+         ve como 1): si las letras leídas son EXACTAS de una
+         naviera conocida y la serie está completa, manda el
+         prefijo + la serie y el dígito se recalcula. */
+      if (/^[A-Z]{4}$/.test(h.letras) && esConocido(h.letras)) {
+        var dvx = digitoEsperado(h.letras + h.serie6);
+        if (dvx >= 0) { if (!nivelA) nivelA = h.letras + h.serie6 + String(dvx); return; }
+      }
+      if (r && !nivelB) nivelB = r.numero;
+      return;
+    }
+    /* Sin dígito impreso legible */
+    if (/^[A-Z]{4}$/.test(h.letras)) {
+      if (esConocido(h.letras)) {
+        var dv = digitoEsperado(h.letras + h.serie6);
+        if (dv >= 0 && !nivelA) nivelA = h.letras + h.serie6 + String(dv);
+        return;
+      }
+      var cercano = prefijoCercanoPorCosto(h.letras);
+      if (cercano) {
+        var dv2 = digitoEsperado(cercano + h.serie6);
+        if (dv2 >= 0 && !nivelA) nivelA = cercano + h.serie6 + String(dv2);
+        return;
+      }
+      var dv3 = digitoEsperado(h.letras + h.serie6);
+      if (dv3 >= 0 && !nivelC) nivelC = h.letras + h.serie6 + String(dv3);
+    } else {
+      /* Letras con dígitos mezclados: intentar el prefijo
+         conocido más cercano usando solo las letras leídas */
+      var soloLetras = h.letras.replace(/[^A-Z]/g, '');
+      var cercano2 = soloLetras.length === 4 ? prefijoCercanoPorCosto(soloLetras) : null;
+      if (cercano2) {
+        var dv4 = digitoEsperado(cercano2 + h.serie6);
+        if (dv4 >= 0 && !nivelA) nivelA = cercano2 + h.serie6 + String(dv4);
       }
     }
-  }
+  });
 
-  /* 2) Token de 11 o más que EMPIEZA con el número
-        (4 alfanuméricos + 7 dígitos al inicio del token) */
-  for (i = 0; i < tokens.length; i++) {
-    t = tokens[i];
-    if (t.length >= 11 && /^[0-9]{7}$/.test(t.substr(4, 7))) {
-      var r2 = resolverLetras(t.substr(0, 4), t.substr(4, 7));
-      if (r2) return r2;
-    }
-    /* 3) Token de 10 con letras limpias: se completa el dígito */
-    if (/^[A-Z]{4}[0-9]{6}$/.test(t)) {
-      var dv3 = digitoEsperado(t);
-      if (dv3 >= 0) return t + String(dv3);
-    }
-  }
+  if (nivelA) return { numero: nivelA, nivel: 'A' };
+  if (nivelB) return { numero: nivelB, nivel: 'B' };
 
-  /* 4) Barrido tolerante, SOLO desde inicios de token
-        (evita falsos positivos con los números vecinos) */
+  /* Barrido tolerante (último recurso con dígito impreso válido),
+     solo desde inicios de token */
   var limpio = '', inicios = [];
   for (i = 0; i < tokens.length; i++) { inicios.push(limpio.length); limpio += tokens[i]; }
   var LMAP = { '0': 'O', '1': 'I', '5': 'S', '8': 'B', '2': 'Z' };
@@ -143,9 +228,10 @@ function extraerNumeroDeTextoOCR(texto) {
         else cand += ch;
       }
     }
-    if (bien && digitoOK(cand)) return cand;
+    if (bien && digitoOK(cand)) return { numero: cand, nivel: esConocido(cand.substr(0, 4)) ? 'A' : 'B' };
   }
+  if (nivelC) return { numero: nivelC, nivel: 'C' };
   return null;
 }
 
-module.exports = { extraerNumeroDeTextoOCR: extraerNumeroDeTextoOCR, digitoOK: digitoOK };
+module.exports = { extraerNumeroDeTextoOCR: extraerNumeroDeTextoOCR, extraerConNivel: extraerConNivel, digitoOK: digitoOK };
