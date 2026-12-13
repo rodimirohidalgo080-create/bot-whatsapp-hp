@@ -608,6 +608,29 @@
         .contDash .cal .dia .n { font-size: 1rem; }
         .contDash .cal .dia .cuenta { font-size: .76rem; }
       }
+
+      /* Calendario con resumen y día en tarjetas (tipo WeCharmer) */
+      .contDash .cal .dia .dia-top { display: flex; justify-content: space-between; align-items: center; }
+      .contDash .dia-total {
+        font-size: .78rem; font-weight: 700; color: #f5b921;
+        background: rgba(240,165,0,.16); padding: 2px 8px; border-radius: 999px;
+      }
+      .contDash .reg-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+      .contDash .reg-card {
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+        border-radius: 12px; padding: 14px;
+      }
+      .contDash .reg-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+      .contDash .reg-num { font-size: 1.12rem; font-weight: 800; color: #fff; letter-spacing: .3px; word-break: break-all; }
+      .contDash .reg-sub { color: #a9c2d8; font-size: .88rem; margin-bottom: 8px; }
+      .contDash .reg-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 14px; }
+      .contDash .reg-datos span { color: #e8f1f8; font-size: .92rem; }
+      .contDash .reg-datos i {
+        display: block; font-style: normal; font-size: .66rem; letter-spacing: 1.1px;
+        text-transform: uppercase; color: #8fb0cc; margin-bottom: 1px;
+      }
+      .contDash .reg-notas { margin-top: 9px; color: #a9c2d8; font-size: .88rem; }
+      @media (max-width: 640px) { .contDash .reg-lista { grid-template-columns: 1fr; } }
 </style>
   </head>
   <body>
@@ -4194,7 +4217,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var fs = calAnio + '-' + pad2(calMes + 1) + '-' + pad2(d);
           var ct = mapa[fs];
           h += '<button class="dia' + (fs === hoyS ? ' hoy' : '') + '" onclick="abrirDia(\'' + fs + '\')">' +
-            '<span class="n">' + d + '</span>';
+            '<span class="dia-top"><span class="n">' + d + '</span>' + (ct ? '<span class="dia-total">Total: ' + (ct.d + ct.c) + '</span>' : '') + '</span>';
           if (ct) {
             if (ct.d) h += '<span class="cuenta cd">Descargas: ' + ct.d + '</span>';
             if (ct.c) h += '<span class="cuenta cc">Cargas: ' + ct.c + '</span>';
@@ -4239,30 +4262,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!lista.length) {
           h += '<p class="vacio-msg">No hay contenedores registrados este día.</p>';
         } else {
-          h += '<table><tr><th>Contenedor</th><th>Puerta</th><th>Operación</th><th>Lumper</th>' +
-            '<th>Chofer #</th><th class="ocultar-movil">Destino</th><th class="ocultar-movil">Sello</th>' +
-            '<th>Estado</th><th class="ocultar-movil">Notas</th><th>Acciones</th></tr>';
+          h += '<div class="reg-lista">';
           for (var i = 0; i < lista.length; i++) {
             var c = lista[i];
             var comp = c.estado === 'Completado';
-            h += '<tr><td><b>' + esc(c.numero) + '</b>' + (c.carga ? '<br><span style="color:#54687a">Carga #: ' + esc(c.carga) + '</span>' : '') + (c.numFotos ? '<br><span style="color:#54687a">📷 ' + c.numFotos + ' foto(s)</span>' : '') + '</td>' +
-              '<td>' + esc(c.puerta) + '</td>' +
-              '<td>' + esc(c.operacion || 'Descarga') + (c.operacion === 'Carga' && c.tipoCarga ? '<br><span style="color:#54687a">Estilo: <b>' + esc(c.tipoCarga) + '</b></span>' : '') + '</td>' +
-              '<td>' + esc(c.lumper) + '</td>' +
-              '<td>' + esc(c.chofer) + '</td>' +
-              '<td class="ocultar-movil">' + esc(c.destino) + '</td>' +
-              '<td class="ocultar-movil">' + esc(c.sello) + '</td>' +
-              '<td><span class="etiqueta ' + (comp ? 'et-completado' : 'et-reportado') + '">' + esc(c.estado || 'Reportado') + '</span></td>' +
-              '<td class="ocultar-movil">' + esc(c.notas) + '</td>' +
-              '<td><div class="fila" style="gap:6px">' +
+            h += '<div class="reg-card">' +
+              '<div class="reg-cabeza"><span class="reg-num">' + esc(c.numero) + '</span>' +
+              '<span class="etiqueta ' + (comp ? 'et-completado' : 'et-reportado') + '">' + esc(c.estado || 'Reportado') + '</span></div>' +
+              (c.carga ? '<div class="reg-sub">Carga #: ' + esc(c.carga) + '</div>' : '') +
+              '<div class="reg-datos">' +
+              '<span><i>Puerta</i>' + (esc(c.puerta) || '—') + '</span>' +
+              '<span><i>Operación</i>' + esc(c.operacion || 'Descarga') + (c.operacion === 'Carga' && c.tipoCarga ? ' · ' + esc(c.tipoCarga) : '') + '</span>' +
+              '<span><i>Lumper</i>' + (esc(c.lumper) || '—') + '</span>' +
+              '<span><i>Chofer #</i>' + (esc(c.chofer) || '—') + '</span>' +
+              '<span><i>Destino</i>' + (esc(c.destino) || '—') + '</span>' +
+              '<span><i>Sello</i>' + (esc(c.sello) || '—') + '</span>' +
+              (c.numFotos ? '<span><i>Fotos</i>📷 ' + c.numFotos + ' foto(s)</span>' : '') +
+              '</div>' +
+              (c.notas ? '<div class="reg-notas">' + esc(c.notas) + '</div>' : '') +
+              '<div class="fila" style="gap:6px;margin-top:11px">' +
               (c.numFotos ? '<button class="btn btn-claro btn-chico" onclick="verFotos(\'' + c._id + '\')">Ver fotos</button>' : '') +
               '<button class="btn btn-claro btn-chico" onclick="abrirFormContenedor(\'' + c._id + '\', null)">Editar</button>' +
               (comp
                 ? '<button class="btn btn-claro btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Reportado\')">Reabrir</button>'
                 : '<button class="btn btn-chico" onclick="cambiarEstadoCont(\'' + c._id + '\', \'Completado\')">Marcar completado</button>') +
-              '</div></td></tr>';
+              '</div></div>';
           }
-          h += '</table>';
+          h += '</div>';
         }
         h += '</div></div>';
         return h;
