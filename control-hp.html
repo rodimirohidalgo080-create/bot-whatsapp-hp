@@ -412,6 +412,22 @@
       .puerta-det { color: #68798a; font-size: .9rem; }
       .muelle-sin { background: #fdf3e0; border: 1px solid #f0d9a8; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
       .muelle-chip { display: inline-block; background: #fff; border: 1px solid #e3c98a; border-radius: 999px; padding: 2px 10px; margin: 3px 4px 0 0; font-weight: 600; }
+
+      /* ================= GRÁFICAS DE FINANZAS ================= */
+      .graf-tit { margin: 18px 0 8px; color: #0d2438; }
+      .graf-svg { width: 100%; height: auto; display: block; }
+      .graf-leyenda { display: flex; gap: 18px; color: #54687a; font-size: .9rem; margin-top: 4px; }
+      .graf-leyenda .gl { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+      .gl-verde { background: #2f9e44; }
+      .gl-naranja { background: #e8590c; }
+      .graf-prop-bar { background: #e8edf1; border-radius: 999px; height: 14px; overflow: hidden; }
+      .graf-prop-fill { background: linear-gradient(90deg, #f0a500, #e8590c); height: 100%; border-radius: 999px; }
+      .graf-prop-txt { color: #54687a; margin-top: 6px; }
+      .graf-fila { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
+      .graf-nom { flex: 0 0 150px; font-weight: 600; color: #0d2438; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .graf-track { flex: 1; background: #eef2f5; border-radius: 999px; height: 16px; overflow: hidden; }
+      .graf-fill { background: linear-gradient(90deg, #173d5c, #0d2438); height: 100%; border-radius: 999px; }
+      .graf-val { flex: 0 0 86px; text-align: right; font-weight: 700; color: #0d2438; }
 </style>
   </head>
   <body>
@@ -4593,9 +4609,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var gente = personalOrdenado(false);
         var porTrab = {};
         for (var g = 0; g < gente.length; g++) porTrab[gente[g]._id] = 0;
+        var pagoPorId = {};
+        for (var g2 = 0; g2 < gente.length; g2++) pagoPorId[gente[g2]._id] = parseFloat(gente[g2].pagoHora) || 0;
+        var ingresoPorFecha = {};
+        for (var idf in datos.contenedores) {
+          var cf = datos.contenedores[idf];
+          if (cf.operacion !== 'Carga' && cf.estado === 'Completado') ingresoPorFecha[cf.fecha] = (ingresoPorFecha[cf.fecha] || 0) + tarifa;
+        }
+        var serie = [];
         var fs = finDesde, guardia = 0;
         while (fs <= finHasta && guardia < 400) {
-          for (var k in porTrab) porTrab[k] += horasDia(k, fs).trabajoMin / 60;
+          var costoDiaFs = 0;
+          for (var k in porTrab) {
+            var hd = horasDia(k, fs).trabajoMin / 60;
+            porTrab[k] += hd;
+            costoDiaFs += hd * (pagoPorId[k] || 0);
+          }
+          serie.push({ fecha: fs, ingreso: ingresoPorFecha[fs] || 0, costo: costoDiaFs });
           fs = addDias(fs, 1); guardia++;
         }
         for (var i = 0; i < gente.length; i++) {
@@ -4622,6 +4652,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="detalle">Horas del Reloj en el rango elegido</div></div>' +
           '<div class="cifra ganancia"><div class="rotulo">GANANCIA</div><div class="numero" style="color:' + (ganancia < 0 ? '#a12622' : '#14532a') + '">' + fmtDinero(ganancia) + '</div>' +
           '<div class="detalle">Ingresos − costo de personal</div></div></div>' +
+          '<div class="tarjeta"><h2 class="sec">Gráficas</h2>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal) + '</div>' +
           '<div class="tarjeta"><h2 class="sec">Detalle por trabajador</h2>';
         h += '<table><tr><th>Trabajador</th><th class="num">Horas</th><th class="num">Pago por hora</th><th class="num">Costo</th></tr>';
         for (var j = 0; j < detalle.length; j++) {
@@ -4634,6 +4665,61 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div id="finAppContenido"><p class="vacio-msg">Cargando horas de la app…</p></div>' +
           '<p class="ayuda" style="margin:12px 0 0">Horas de la app «Registro de Horas» en el rango elegido, todas a tarifa regular (sin overtime ni doble). Los lumpers no van aquí: se pagan por contenedor.</p></div></div>';
         setTimeout(cargarFinanzasApp, 0);
+        return h;
+      }
+
+      /* Gráficas de Finanzas: proporción, ingresos vs costo
+         por día (o semana) y costo por trabajador. */
+      function graficaFinanzasHTML(serie, detalle, ingresos, costoTotal) {
+        var h = '';
+        var pct = ingresos > 0 ? Math.round(costoTotal / ingresos * 100) : 0;
+        h += '<div class="graf-proporcion"><div class="graf-prop-bar"><div class="graf-prop-fill" style="width:' + Math.min(pct, 100) + '%"></div></div>' +
+          '<div class="graf-prop-txt">El personal se lleva el <b>' + pct + '%</b> de los ingresos en este rango.</div></div>';
+        var buckets = serie, porSemana = false;
+        if (serie.length > 31) {
+          porSemana = true; buckets = [];
+          for (var i = 0; i < serie.length; i += 7) {
+            var b = { fecha: serie[i].fecha, ingreso: 0, costo: 0 };
+            for (var j = i; j < Math.min(i + 7, serie.length); j++) { b.ingreso += serie[j].ingreso; b.costo += serie[j].costo; }
+            buckets.push(b);
+          }
+        }
+        var max = 0;
+        for (var m = 0; m < buckets.length; m++) max = Math.max(max, buckets[m].ingreso, buckets[m].costo);
+        h += '<h3 class="graf-tit">Ingresos vs costo por ' + (porSemana ? 'semana' : 'día') + '</h3>';
+        if (!buckets.length || max <= 0) {
+          h += '<p class="vacio-msg">Sin movimientos en el rango elegido.</p>';
+        } else {
+          var W = 720, H = 240, base = 200, plotH = 165, n = buckets.length;
+          var grupoW = W / n, barraW = Math.max(3, Math.min(26, grupoW / 2 - 4));
+          var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="graf-svg" role="img">';
+          svg += '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#c7d0d9" stroke-width="1"/>';
+          for (var b2 = 0; b2 < n; b2++) {
+            var bk = buckets[b2];
+            var cx = b2 * grupoW + grupoW / 2;
+            var hi = Math.round(bk.ingreso / max * plotH), hc = Math.round(bk.costo / max * plotH);
+            svg += '<rect x="' + (cx - barraW - 2) + '" y="' + (base - hi) + '" width="' + barraW + '" height="' + hi + '" rx="3" fill="#2f9e44"/>';
+            svg += '<rect x="' + (cx + 2) + '" y="' + (base - hc) + '" width="' + barraW + '" height="' + hc + '" rx="3" fill="#e8590c"/>';
+            if (n <= 20) {
+              if (bk.ingreso > 0) svg += '<text x="' + (cx - barraW / 2 - 2) + '" y="' + (base - hi - 5) + '" font-size="9.5" text-anchor="middle" fill="#2b6b34">' + Math.round(bk.ingreso) + '</text>';
+              if (bk.costo > 0) svg += '<text x="' + (cx + barraW / 2 + 2) + '" y="' + (base - hc - 5) + '" font-size="9.5" text-anchor="middle" fill="#a33d05">' + Math.round(bk.costo) + '</text>';
+            }
+            svg += '<text x="' + cx + '" y="' + (base + 16) + '" font-size="9.5" text-anchor="middle" fill="#68798a">' + bk.fecha.slice(5) + '</text>';
+          }
+          svg += '</svg>';
+          h += svg + '<div class="graf-leyenda"><span><i class="gl gl-verde"></i>Ingresos</span><span><i class="gl gl-naranja"></i>Costo de personal</span></div>';
+        }
+        h += '<h3 class="graf-tit">Costo por trabajador</h3>';
+        var top = detalle.slice(0, 8);
+        var maxC = top.length ? top[0].costo : 0;
+        if (!top.length || maxC <= 0) h += '<p class="vacio-msg">Sin costo de personal en el rango.</p>';
+        for (var t = 0; t < top.length; t++) {
+          var d = top[t];
+          var w = Math.max(2, Math.round(d.costo / maxC * 100));
+          h += '<div class="graf-fila"><div class="graf-nom">' + esc(d.p.nombre) + '</div>' +
+            '<div class="graf-track"><div class="graf-fill" style="width:' + w + '%"></div></div>' +
+            '<div class="graf-val">' + fmtDinero(d.costo) + '</div></div>';
+        }
         return h;
       }
       /* Costo de los forklift drivers según la app de la tablet
