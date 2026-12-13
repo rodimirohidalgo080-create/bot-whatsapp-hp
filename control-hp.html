@@ -3881,7 +3881,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         '<path d="M60 22 l2.2 4.4 4.9 .7 -3.5 3.4 .8 4.8 -4.4 -2.3 -4.4 2.3 .8 -4.8 -3.5 -3.4 4.9 -.7 z" fill="#fff"/>' +
         '<circle cx="60" cy="88" r="6.5" fill="#f0a500"/><path d="M60 84 l1.3 2.6 2.9 .4 -2.1 2 .5 2.9 -2.6 -1.4 -2.6 1.4 .5 -2.9 -2.1 -2 2.9 -.4 z" fill="#0d2438"/>' +
         '</svg>';
-      function botNombre() { return String((sesion && sesion.nombre) || '').split(' ')[0] || 'Rody'; }
+      function nombreBonito(txt) {
+        return String(txt || '').replace(/\s+/g, ' ').replace(/^ | $/g, '').split(' ').map(function (w) {
+          return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w;
+        }).join(' ');
+      }
+      function botNombre() {
+        var n = nombreBonito(sesion && sesion.nombre).split(' ')[0];
+        if (n) return n;
+        var id = String((sesion && sesion.id) || '');
+        return id ? id.charAt(0).toUpperCase() + id.slice(1) : '';
+      }
       function botSaludoTxt() {
         var hr = new Date().getHours();
         var s = hr < 12 ? L('Buenos días', 'Good morning', '早上好') : (hr < 19 ? L('Buenas tardes', 'Good afternoon', '下午好') : L('Buenas noches', 'Good evening', '晚上好'));
@@ -3898,8 +3908,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var d = botDatosHoy();
         return botSaludoTxt() + ' 👋<br>' + L('Hoy van ', 'So far today: ', '今天已有 ') + d.desc + ' ' + L('contenedores', 'containers', '个集装箱') + ' · ' + d.carg + ' ' + L('cargas', 'loads', '车货') + '.<br>' + L('Tócame si necesitas algo.', 'Tap me if you need anything.', '需要帮忙点我。');
       }
+      var botPara = null;
       function botHTML() {
         if (!sesion) return '';
+        if (botPara !== sesion.id) { botPara = sesion.id; botChat = []; botAbierto = false; botBurbuja = true; }
         var h = '<div class="bot-flot">';
         if (botBurbuja && !botAbierto) h += '<div class="bot-burbuja" onclick="botAbrir()">' + botBurbujaTxt() + '</div>';
         if (botAbierto) {
@@ -4437,7 +4449,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="hoy-contenido">' +
           '<div class="pdash-cabeza"><div><h2>' + L('Hoy en H&P', 'Today at H&P', 'H&P 今日') + '</h2>' +
           '<div class="pdash-sub" style="text-transform:capitalize">' + esc(fechaLarga(hoyS)) + '</div></div>' +
-          '<div class="fila"><span class="hoy-saludo-d">' + saludo + ', <b>' + esc(sesion.nombre) + '</b></span>' + btnRefrescarHTML() + '</div></div>' +
+          '<div class="fila"><span class="hoy-saludo-d">' + saludo + ', <b>' + esc(nombreBonito(sesion.nombre)) + '</b></span>' + btnRefrescarHTML() + '</div></div>' +
           '<div class="pdash-kpis">' +
           '<div class="pdash-kpi"><div class="pdash-kpi-num">' + conts.length + '</div><div class="pdash-kpi-lab">' + L('CONTENEDORES HOY', 'CONTAINERS TODAY', '今日集装箱') + '</div><div class="pdash-kpi-sub">' + L('Por cobrar: ', 'To collect: ', '应收：') + fmtDinero(conts.length * tarifa) + '</div></div>' +
           '<div class="pdash-kpi pdash-kpi-net"><div class="pdash-kpi-num">' + fmtDinero(ingresos - lumpersHoy) + '</div><div class="pdash-kpi-lab">' + L('MARGEN DE HOY (TRAS LUMPERS)', "TODAY'S MARGIN (AFTER LUMPERS)", '今日利润（扣搬运工后）') + '</div><div class="pdash-kpi-sub">' + L('Bruto ', 'Gross ', '总收入 ') + fmtDinero(ingresos) + ' − lumpers ' + fmtDinero(lumpersHoy) + L(' · falta restar forklift', ' · forklift not yet deducted', ' · 未扣叉车司机') + '</div></div>' +
