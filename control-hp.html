@@ -638,6 +638,8 @@
         border-radius: 999px; padding: 8px 16px; font-size: .95rem; cursor: pointer; font-family: inherit;
       }
       .contDash .chip.on { background: #f0a500; border-color: #f0a500; color: #0d2438; font-weight: 700; }
+
+      .contDash .etiqueta.et-duplicada { background: rgba(255,135,135,.18); color: #ff9c9c; }
 </style>
   </head>
   <body>
@@ -3548,7 +3550,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         };
       }
       function cargarTodo(cb) {
-        var quedan = 4, fallo = false;
+        var quedan = 5, fallo = false;
         function fin() {
           quedan--;
           if (quedan === 0) {
@@ -3569,6 +3571,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         fb('GET', '/contenedores', null, function (st, r) { if (st === 200) { datos.contenedores = r || {}; } else { fallo = true; } fin(); });
         fb('GET', '/personal', null, function (st, r) { if (st === 200) { datos.personal = r || {}; } else { fallo = true; } fin(); });
         fb('GET', '/registros', null, function (st, r) { if (st === 200) { datos.registros = r || {}; } else { fallo = true; } fin(); });
+        fb('GET', '/duplicadas', null, function (st, r) { if (st === 200) { datos.duplicadas = r || {}; } fin(); });
       }
       function refrescar() {
         var antes = JSON.stringify(datos);
@@ -4203,7 +4206,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function tabsContHTML() {
         return '<div class="subpestanas pdash-tabs" style="margin-bottom:16px">' +
           '<button class="subpestana' + (subCont === 'calendario' ? ' activa' : '') + '" onclick="subContIr(\'calendario\')">Calendario</button>' +
-          '<button class="subpestana' + (subCont === 'lista' ? ' activa' : '') + '" onclick="subContIr(\'lista\')">Lista</button></div>';
+          '<button class="subpestana' + (subCont === 'lista' ? ' activa' : '') + '" onclick="subContIr(\'lista\')">Lista</button>' +
+          '<button class="subpestana' + (subCont === 'duplicadas' ? ' activa' : '') + '" onclick="subContIr(\'duplicadas\')">Duplicadas' + (function () { var n = 0, dd = datos.duplicadas || {}; for (var k in dd) n++; return n ? ' (' + n + ')' : ''; })() + '</button></div>';
       }
       function subContIr(s) { subCont = s; diaSel = null; render(); }
       function listaEstadoIr(e) { listaEstado = e; render(); }
@@ -4238,6 +4242,114 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         h += '</div>';
         if (filtrados.length > tope) h += '<p class="ayuda">Mostrando los primeros ' + tope + '; usa el buscador para afinar.</p>';
         return h;
+      }
+      function duplicadasHTML() {
+        var dd = datos.duplicadas || {}, arr = [];
+        for (var id in dd) { var r = Object.assign({}, dd[id]); r._id = id; arr.push(r); }
+        arr.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        var hoyS = fFecha(new Date());
+        var h = '<div class="pdash contDash">' +
+          '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
+          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          tabsContHTML() +
+          '<div class="tarjeta"><h2 class="sec" style="margin-top:0">Cargas duplicadas por revisar</h2>' +
+          '<p class="ayuda">Cuando dos empleados mandan la misma carga (o la misma traila), la primera se queda en el calendario y las demás caen aquí. Revisa las fotos: si era la misma, descártala; si era OTRA carga con el mismo número, regístrala.</p>';
+        if (!arr.length) {
+          h += '<p class="vacio-msg">No hay duplicadas pendientes. 👍</p>';
+        } else {
+          h += '<div class="reg-lista">';
+          for (var i = 0; i < arr.length; i++) {
+            var d = arr[i];
+            var cuando = d.ts ? new Date(d.ts) : null;
+            var hora = cuando ? pad2(cuando.getHours()) + ':' + pad2(cuando.getMinutes()) : '';
+            h += '<div class="reg-card">' +
+              '<div class="reg-cabeza"><span class="reg-num">' + esc(d.numero) + '</span>' +
+              '<span class="etiqueta et-duplicada">Duplicada</span></div>' +
+              '<div class="reg-datos">' +
+              '<span><i>Fecha</i>' + esc(d.fecha || '') + (hora ? ' · ' + hora : '') + '</span>' +
+              '<span><i>La mandó</i>' + esc(d.lumper && d.lumper !== 'WhatsApp' ? d.lumper : (d.from || 'WhatsApp')) + '</span>' +
+              '<span><i>Tipo</i>' + (esc(d.tipoCarga) || '—') + '</span>' +
+              '<span><i>Destino</i>' + (esc(d.destino) || '—') + '</span>' +
+              '<span><i>Fotos nuevas</i>' + (d.numFotos || 0) + (d.fotosIdenticas ? ' · ' + d.fotosIdenticas + ' idéntica(s) a la original' : '') + '</span>' +
+              '</div>' +
+              '<div class="fila" style="gap:6px;margin-top:11px">' +
+              (d.numFotos ? '<button class="btn btn-claro btn-chico" onclick="verFotosDup(\'' + d._id + '\')">Ver fotos</button>' : '') +
+              '<button class="btn btn-chico" onclick="promoverDuplicada(\'' + d._id + '\')">Era otra carga: registrarla</button>' +
+              '<button class="btn btn-peligro btn-chico" onclick="descartarDuplicada(\'' + d._id + '\')">Descartar</button>' +
+              '</div></div>';
+          }
+          h += '</div>';
+        }
+        h += '</div></div>';
+        return h;
+      }
+      function verFotosDup(id) {
+        var d = (datos.duplicadas || {})[id] || {};
+        var clave = String(d.numero || '').toUpperCase().replace(/[\s\-]+/g, '');
+        abrirModal('<h2>Fotos de la carga duplicada ' + esc(d.numero || '') + '</h2>' +
+          '<p class="vacio-msg">Cargando fotos…</p>' +
+          '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cerrar</button></div>');
+        fbRaiz('/fotosVL/' + clave, function (st, r) {
+          if (!modalAbierto) return;
+          var h = '<h2>Fotos de la carga duplicada ' + esc(d.numero || '') + '</h2>';
+          var set = {};
+          var fids = d.fotoIds || [];
+          for (var i = 0; i < fids.length; i++) set[fids[i]] = true;
+          if (st !== 200 || !r) {
+            h += '<p class="vacio-msg">No se pudieron cargar las fotos. Revisa la conexión.</p>';
+          } else if (!fids.length) {
+            h += '<p class="vacio-msg">Este envío no trajo fotos nuevas (eran idénticas a las de la carga original).</p>';
+          } else {
+            h += '<div class="fotos-grid">';
+            for (var k in r) {
+              if (!set[k]) continue;
+              var f = r[k] || {};
+              var cuando = f.ts ? new Date(f.ts) : null;
+              var txt = cuando ? fFecha(cuando) + ' ' + pad2(cuando.getHours()) + ':' + pad2(cuando.getMinutes()) : '';
+              h += '<figure><img src="' + esc(f.data || f.url || '') + '" alt="Foto de la carga">' +
+                (txt ? '<figcaption>' + esc(txt) + '</figcaption>' : '') + '</figure>';
+            }
+            h += '</div>';
+          }
+          h += '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cerrar</button></div>';
+          document.getElementById('modalCaja').innerHTML = h;
+        });
+      }
+      function promoverDuplicada(id) {
+        var d = (datos.duplicadas || {})[id];
+        if (!d) return;
+        var fotos = {}, fids = d.fotoIds || [];
+        for (var i = 0; i < fids.length; i++) fotos[fids[i]] = true;
+        var obj = {
+          numero: d.numero, carga: '', fecha: d.fecha, puerta: '', operacion: 'Carga',
+          tipoCarga: d.tipoCarga || '', lumper: d.lumper || '', chofer: '', destino: d.destino || '',
+          sello: '', notas: 'Era otra carga con el mismo número (estaba en Duplicadas)',
+          estado: 'Completado', creadoPor: sesion.nombre, creadoCuando: selloAhora(),
+          fotos: fotos, numFotos: fids.length
+        };
+        fb('POST', '/contenedores', obj, function (st) {
+          if (st < 200 || st >= 300) { toast('No se pudo registrar. Revisa la conexión.'); return; }
+          fb('DELETE', '/duplicadas/' + id, null, function () {
+            cargarTodo(function () { render(); toast('Carga registrada; ya sale en el calendario y la lista.'); });
+          });
+        });
+      }
+      function descartarDuplicada(id) {
+        var d = (datos.duplicadas || {})[id];
+        if (!d) return;
+        if (!confirm('¿Descartar la duplicada de la carga ' + d.numero + '? Se borran también sus fotos nuevas.')) return;
+        var clave = String(d.numero || '').toUpperCase().replace(/[\s\-]+/g, '');
+        var fids = (d.fotoIds || []).slice();
+        function borrarFotos() {
+          if (!fids.length) {
+            fb('DELETE', '/duplicadas/' + id, null, function () {
+              cargarTodo(function () { render(); toast('Duplicada descartada.'); });
+            });
+            return;
+          }
+          fbRaizWrite('DELETE', '/fotosVL/' + clave + '/' + fids.shift(), null, function () { borrarFotos(); });
+        }
+        borrarFotos();
       }
       function listaHTML() {
         var todos = datos.contenedores || {}, nT = 0, nR = 0, nC = 0;
@@ -4278,6 +4390,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function calendarioHTML() {
         if (subCont === 'lista') return listaHTML();
+        if (subCont === 'duplicadas') return duplicadasHTML();
         var mapa = conteosPorDia();
         var primero = new Date(calAnio, calMes, 1);
         var huecos = (primero.getDay() + 6) % 7; /* semana empieza en lunes */

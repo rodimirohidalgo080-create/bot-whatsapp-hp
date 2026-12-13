@@ -625,7 +625,34 @@ function procesarMensaje(form) {
           });
         }
 
-        if (idExistente) {
+        if (idExistente && esCarga) {
+          /* Carga duplicada: la primera se queda en el calendario y
+             este envío NO se suma al registro original: va a la
+             sección «Duplicadas» de H&P Connect para revisión. */
+          var dup = {
+            numero: numero,
+            fecha: fechaHoy,
+            operacion: 'Carga',
+            tipoCarga: (opc && opc.tipoCarga) || '',
+            destino: (opc && opc.destino) || '',
+            lumper: lumper,
+            from: String(from || '').replace('whatsapp:', ''),
+            ts: Date.now(),
+            fotoIds: fotoIds,
+            numFotos: fotoIds.length,
+            fotosIdenticas: dups || 0
+          };
+          fb('POST', '/vl/duplicadas', dup, function (errDup) {
+            if (errDup) {
+              enviarRespuesta(from, 'La carga ' + numero + ' ya estaba registrada hoy y hubo un problema guardando el duplicado para revisión.');
+              return;
+            }
+            enviarRespuesta(from, '♻️ La carga ' + numero + ' ya estaba registrada hoy. Tu envío quedó en la sección «Duplicadas» de H&P Connect para revisión; NO se contó dos veces.');
+            if (from && from !== AVISO_DUENO) {
+              enviarRespuesta(AVISO_DUENO, '♻️ Carga duplicada: ' + numero + (dup.tipoCarga ? ' · ' + dup.tipoCarga : '') + ' · La mandó: ' + (lumper && lumper !== 'WhatsApp' ? lumper : dup.from) + ' · Quedó en «Duplicadas» · H&P Connect');
+            }
+          });
+        } else if (idExistente) {
           seguirConRegistro(idExistente);
         } else {
           /* Crear el registro con los mismos campos que usa control-hp.html */
