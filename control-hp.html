@@ -6348,6 +6348,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var cfg = datos.config || {};
         var usuarios = cfg.usuarios || {};
         var h = '<div class="contenido"><div class="fila entre"><h1 class="pag">Configuración</h1>' + btnRefrescarHTML() + '</div>' +
+          '<div class="tarjeta"><h2 class="sec">Enlaces rápidos</h2>' +
+          '<p class="ayuda">Accesos directos a las páginas de H&P, para abrirlas o compartirlas en un toque.</p>' +
+          '<div class="fila" style="flex-wrap:wrap;gap:8px">' +
+          '<a class="btn btn-ambar" href="https://hplogistics.onrender.com/empleos" target="_blank" rel="noopener">Página de empleos (link limpio)</a>' +
+          '<a class="btn btn-claro" href="https://sistema-hp.onrender.com/empleos" target="_blank" rel="noopener">Empleos (sistema)</a>' +
+          '<a class="btn btn-claro" href="https://sistema-hp.onrender.com/horas" target="_blank" rel="noopener">Tablet de horas</a>' +
+          '<a class="btn btn-claro" href="https://wa.me/19093613495" target="_blank" rel="noopener">Bot de WhatsApp</a>' +
+          '</div></div>' +
           '<div class="tarjeta"><div class="fila entre"><h2 class="sec" style="margin:0">Usuarios del sistema</h2>' +
           '<button class="btn btn-ambar" onclick="abrirFormUsuario()">+ Crear usuario</button></div>' +
           '<table><tr><th>Nombre</th><th>Rol</th><th>Idioma</th><th>Herramientas</th><th>Acciones</th></tr>';
