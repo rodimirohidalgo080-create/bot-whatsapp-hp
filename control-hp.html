@@ -640,6 +640,27 @@
       .contDash .chip.on { background: #f0a500; border-color: #f0a500; color: #0d2438; font-weight: 700; }
 
       .contDash .etiqueta.et-duplicada { background: rgba(255,135,135,.18); color: #ff9c9c; }
+
+      /* Préstamos (sección personal del Admin) */
+      .prestamosDash .prest-card {
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+        border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      }
+      .prestamosDash .reg-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+      .prestamosDash .reg-num { font-size: 1.2rem; font-weight: 800; color: #fff; letter-spacing: .3px; }
+      .prestamosDash .reg-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 7px 14px; }
+      .prestamosDash .reg-datos span { color: #e8f1f8; font-size: .95rem; }
+      .prestamosDash .reg-datos i {
+        display: block; font-style: normal; font-size: .66rem; letter-spacing: 1.1px;
+        text-transform: uppercase; color: #8fb0cc; margin-bottom: 1px;
+      }
+      .prestamosDash .reg-notas { margin-top: 9px; color: #a9c2d8; font-size: .9rem; }
+      .prestamosDash .prest-pagos { margin-top: 10px; }
+      .prestamosDash .pago-fila {
+        display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        border-top: 1px solid rgba(255,255,255,.08); padding: 7px 0; color: #e8f1f8; font-size: .95rem;
+      }
+      .prestamosDash .etiqueta.et-duplicada { background: rgba(255,135,135,.18); color: #ff9c9c; }
 </style>
   </head>
   <body>
@@ -3372,6 +3393,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var filtroContTxt = '';
       var subCont = 'calendario', listaEstado = 'Todos', listaOper = 'Todas';
       var repDesde = '', repHasta = '';
+      var pagandoPrestamo = null;
       var finBase = null;
       var subReloj = 'ahora';         /* ahora | personal | registros | semana */
       var hoyDate = new Date();
@@ -3431,6 +3453,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         { k: 'etiquetas', n: 'Imprimir etiquetas', en: 'Print labels', zh: '打印标签' },
         { k: 'horas', n: 'Horas empleados', en: 'Employee hours', zh: '员工工时' },
         { k: 'finanzas', n: 'Finanzas', en: 'Finances', zh: '财务' },
+        { k: 'prestamos', n: 'Préstamos', en: 'Loans', zh: '贷款' },
         { k: 'admin', n: 'Configuración', en: 'Settings', zh: '设置' }
       ];
       var IDIOMA = 'es';
@@ -3469,6 +3492,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function puede(v) {
         if (!sesion) return false;
+        if (v === 'prestamos') return esAdmin();
         var u = ((datos.config || {}).usuarios || {})[sesion.id];
         return permisosDe(u).indexOf(v) >= 0;
       }
@@ -3482,6 +3506,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '';
         for (var i = 0; i < HERRAMIENTAS.length; i++) {
           var t = HERRAMIENTAS[i];
+          if (t.k === 'prestamos') continue;
           var on = marcados.indexOf(t.k) >= 0 ? ' checked' : '';
           h += '<label style="display:block;margin:7px 0;font-size:1rem;cursor:pointer">' +
             '<input type="checkbox" id="' + prefijo + '_' + t.k + '"' + on + ' style="width:20px;height:20px;vertical-align:-3px;margin-right:8px">' + esc(t.n) + '</label>';
@@ -3550,7 +3575,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         };
       }
       function cargarTodo(cb) {
-        var quedan = 5, fallo = false;
+        var quedan = 6, fallo = false;
         function fin() {
           quedan--;
           if (quedan === 0) {
@@ -3572,6 +3597,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         fb('GET', '/personal', null, function (st, r) { if (st === 200) { datos.personal = r || {}; } else { fallo = true; } fin(); });
         fb('GET', '/registros', null, function (st, r) { if (st === 200) { datos.registros = r || {}; } else { fallo = true; } fin(); });
         fb('GET', '/duplicadas', null, function (st, r) { if (st === 200) { datos.duplicadas = r || {}; } fin(); });
+        fb('GET', '/prestamos', null, function (st, r) { if (st === 200) { datos.prestamos = r || {}; } fin(); });
+      }
+      function btnRefrescarHTML() { return '<button class="btn btn-claro" onclick="refrescarAhora()">↻ Refrescar</button>'; }
+      function refrescarAhora() { cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
+      function limpiarFiltroCont() {
+        filtroContTxt = '';
+        var i = document.getElementById('filtroCont');
+        if (i) { i.value = ''; i.focus(); }
+        var el = document.getElementById('filtroResultados');
+        if (el) el.innerHTML = resultadosFiltroHTML();
+      }
+      function limpiarFiltroLista() {
+        filtroContTxt = '';
+        var i2 = document.getElementById('filtroLista');
+        if (i2) { i2.value = ''; i2.focus(); }
+        var el2 = document.getElementById('listaResultados');
+        if (el2) el2.innerHTML = listaResultadosHTML();
       }
       function refrescar() {
         var antes = JSON.stringify(datos);
@@ -3580,7 +3622,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var ae = document.activeElement;
           var escribiendo = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
           if (modalAbierto || escribiendo) { pintarSync(); return; }
+          var scY = window.scrollY || 0;
           render();
+          window.scrollTo(0, scY);
         });
       }
       function pintarSync() {
@@ -3641,6 +3685,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var ps0 = permisosDe(((datos.config || {}).usuarios || {})[sesion.id]);
           vista = ps0.length ? ps0[0] : 'contenedores';
         }
+        try { localStorage.setItem('hp_vista', JSON.stringify({ v: vista, d: diaSel, sc: subCont, sr: subReloj, pp: prodPeriodo })); } catch (e) {}
         var h = encabezadoHTML();
         if (vista === 'hoy') h += hoyHTML();
         else if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
@@ -3650,6 +3695,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         else if (vista === 'etiquetas') h += etiquetasHTML();
         else if (vista === 'horas') h += horasAppHTML();
         else if (vista === 'finanzas') h += finanzasHTML();
+        else if (vista === 'prestamos') h += prestamosHTML();
         else if (vista === 'admin') h += adminHTML();
         app.innerHTML = h;
       }
@@ -3693,7 +3739,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         for (var p in porPuerta) if (puertas.indexOf(p) < 0) puertas.push(p);
         puertas.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
-        var h = '<div class="panel"><h2>Mapa del muelle — hoy</h2>' +
+        var h = '<div class="panel"><div class="fila entre"><h2 style="margin:0">Mapa del muelle — hoy</h2>' + btnRefrescarHTML() + '</div>' +
           '<p class="ayuda">Cada tarjeta es una puerta con lo que tiene hoy según los registros del sistema.</p>';
         if (sinPuerta.length) {
           h += '<div class="muelle-sin"><b>Sin puerta (' + sinPuerta.length + '):</b> ';
@@ -3764,6 +3810,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="pdash-cabeza"><div><h2>' + L('Producción por puerta', 'Production by door', '按码头门生产') + '</h2>' +
           '<div class="pdash-sub">' + nombres[prodPeriodo] + (sinPuerta ? ' · ' + sinPuerta + L(' sin puerta asignada', ' without an assigned door', ' 未分配码头门') : '') + '</div></div>' +
           '<div class="subpestanas pdash-tabs">' + tab('hoy', L('Hoy', 'Today', '今天')) + tab('semana', L('Semana', 'Week', '本周')) + tab('mes', L('Mes', 'Month', '本月')) + '</div></div>';
+        h += '<div class="fila" style="justify-content:flex-end;margin-bottom:12px">' + btnRefrescarHTML() + '</div>';
         if (!lista.length) {
           return h + '<p class="pdash-vacio">' + L('Sin movimientos con puerta en este periodo.', 'No movements with a door in this period.', '该时段暂无记录。') + '</p></div>';
         }
@@ -3892,7 +3939,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return '<div class="panel">' +
           '<div class="hoy-cabeza"><div><h2 style="margin:0">' + L('Hoy en H&amp;P', 'Today at H&amp;P', 'H&amp;P 今日') + '</h2>' +
           '<div class="hoy-fecha">' + esc(fechaLarga(hoyS)) + '</div></div>' +
-          '<div class="hoy-saludo">' + saludo + ', <b>' + esc(sesion.nombre) + '</b></div></div>' +
+          '<div class="hoy-saludo">' + saludo + ', <b>' + esc(sesion.nombre) + '</b></div>' + btnRefrescarHTML() + '</div>' +
           '<div class="kpis">' +
           kpiHTML('🚛', conts.length, L('Contenedores hoy', 'Containers today', '今日集装箱'), L('Por cobrar: ', 'To collect: ', '应收：') + fmtDinero(conts.length * tarifa)) +
           kpiHTML('💰', fmtDinero(ingresos - lumpersHoy), L('Margen de hoy (tras lumpers)', "Today's margin (after lumpers)", '今日利润（扣搬运工后）'), L('Bruto ', 'Gross ', '总收入 ') + fmtDinero(ingresos) + ' − lumpers ' + fmtDinero(lumpersHoy) + L(' · falta restar forklift', ' · forklift not yet deducted', ' · 未扣叉车司机')) +
@@ -3933,7 +3980,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function horasAppHTML() {
         setTimeout(cargarHorasApp, 0);
         setTimeout(cargarHorasEmpleados, 0);
-        return '<div class="panel"><h2>🕐 Horas de empleados (app de registro)</h2>' +
+        return '<div class="panel"><div class="fila entre"><h2 style="margin:0">🕐 Horas de empleados (app de registro)</h2>' + btnRefrescarHTML() + '</div>' +
           '<h3>Empleados de la app</h3>' +
           '<div id="horasEmpContenido"><p class="vacio-msg">Cargando empleados…</p></div>' +
           '<h3>Agregar empleado</h3>' +
@@ -4156,7 +4203,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           document.getElementById('loginPin').value = '';
         }
       }
-      function salir() { sesion = null; diaSel = null; IDIOMA = 'es'; try { localStorage.removeItem('hp_sesion'); } catch (e) {} render(); }
+      function salir() { sesion = null; diaSel = null; IDIOMA = 'es'; try { localStorage.removeItem('hp_sesion'); localStorage.removeItem('hp_vista'); } catch (e) {} render(); }
 
       /* =========================================================
          2. CONTENEDORES — calendario y vista del día
@@ -4243,6 +4290,147 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (filtrados.length > tope) h += '<p class="ayuda">Mostrando los primeros ' + tope + '; usa el buscador para afinar.</p>';
         return h;
       }
+      /* ======================
+         PRÉSTAMOS — sección personal del Admin (pesos MXN).
+         Vive en /vl/prestamos y NO se mezcla con Finanzas ni
+         con ninguna otra función del sistema.
+         ====================== */
+      function fmtPeso(n) { return '$' + Math.round(parseFloat(n) || 0).toLocaleString('en-US'); }
+      function pagosDePrestamo(p) {
+        var arr = [], ps = p.pagos || {};
+        for (var k in ps) arr.push(copiaId(ps[k], k));
+        arr.sort(function (a, b) { return a.fecha < b.fecha ? -1 : (a.fecha > b.fecha ? 1 : 0); });
+        return arr;
+      }
+      function recuperadoPrestamo(p) {
+        var s = 0, arr = pagosDePrestamo(p);
+        for (var i = 0; i < arr.length; i++) s += parseFloat(arr[i].monto) || 0;
+        return s;
+      }
+      function proximoPagoPrestamo(p) {
+        var hechos = pagosDePrestamo(p).length;
+        if (p.totalPagos && hechos >= p.totalPagos) return null;
+        var dia = Math.min(parseInt(p.diaPago, 10) || 1, 28);
+        var ini = pFecha(p.fecha || fFecha(new Date()));
+        var prox = new Date(ini.getFullYear(), ini.getMonth(), dia);
+        if (fFecha(prox) <= (p.fecha || '')) prox = new Date(ini.getFullYear(), ini.getMonth() + 1, dia);
+        prox = new Date(prox.getFullYear(), prox.getMonth() + hechos, dia);
+        return fFecha(prox);
+      }
+      function prestamosHTML() {
+        var pp = datos.prestamos || {}, hoyS = fFecha(new Date());
+        var tPrestado = 0, tRecuperado = 0, tPorRec = 0, tGanancia = 0, listaP = [];
+        for (var id in pp) {
+          var p = copiaId(pp[id], id);
+          listaP.push(p);
+          tPrestado += parseFloat(p.monto) || 0;
+          var rec = recuperadoPrestamo(p);
+          tRecuperado += rec;
+          tPorRec += (parseFloat(p.totalDevolver) || parseFloat(p.monto) || 0) - rec;
+          if (p.totalDevolver) tGanancia += (parseFloat(p.totalDevolver) || 0) - (parseFloat(p.monto) || 0);
+        }
+        var h = '<div class="pdash prestamosDash">' +
+          '<div class="pdash-cabeza"><div><h2>Préstamos</h2>' +
+          '<div class="pdash-sub">Sección personal · Pesos mexicanos (MXN) · No se mezcla con las demás funciones</div></div>' +
+          '<div class="fila">' + btnRefrescarHTML() + '<button class="btn btn-ambar" onclick="abrirFormPrestamo()">+ Nuevo préstamo</button></div></div>' +
+          '<div class="pdash-kpis">' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtPeso(tPrestado) + '</div><div class="pdash-kpi-lab">PRESTADO</div></div>' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtPeso(tRecuperado) + '</div><div class="pdash-kpi-lab">RECUPERADO</div></div>' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtPeso(tPorRec) + '</div><div class="pdash-kpi-lab">POR RECUPERAR</div></div>' +
+          '<div class="pdash-kpi pdash-kpi-net"><div class="pdash-kpi-num">' + fmtPeso(tGanancia) + '</div><div class="pdash-kpi-lab">GANANCIA ESPERADA</div></div>' +
+          '</div>';
+        if (!listaP.length) h += '<p class="pdash-vacio">Todavía no hay préstamos registrados.</p>';
+        for (var i = 0; i < listaP.length; i++) {
+          var p2 = listaP[i];
+          var rec2 = recuperadoPrestamo(p2), pagos = pagosDePrestamo(p2);
+          var porRec2 = (parseFloat(p2.totalDevolver) || parseFloat(p2.monto) || 0);
+          var prox = proximoPagoPrestamo(p2);
+          var terminado = !prox;
+          var vencido = prox && prox < hoyS;
+          h += '<div class="prest-card">' +
+            '<div class="reg-cabeza"><span class="reg-num">' + esc(p2.persona) + '</span>' +
+            '<span class="etiqueta ' + (terminado ? 'et-completado' : (vencido ? 'et-duplicada' : 'et-reportado')) + '">' + (terminado ? 'Terminado' : (vencido ? 'Pago vencido' : 'Al corriente')) + '</span></div>' +
+            '<div class="reg-datos">' +
+            '<span><i>Prestado</i>' + fmtPeso(p2.monto) + '</span>' +
+            '<span><i>Por recuperar</i>' + fmtPeso(porRec2) + '</span>' +
+            '<span><i>Recuperado</i>' + fmtPeso(rec2) + '</span>' +
+            '<span><i>Pendiente</i>' + fmtPeso(porRec2 - rec2) + '</span>' +
+            '<span><i>Pago</i>' + fmtPeso(p2.montoPago) + ' cada día ' + esc(p2.diaPago) + (p2.totalPagos ? ' · ' + pagos.length + ' de ' + p2.totalPagos + ' pagos' : ' · sin fin (interés)') + '</span>' +
+            '<span><i>Próximo pago</i>' + (prox ? esc(prox) : '—') + '</span>' +
+            '<span><i>Entregado</i>' + esc(p2.fecha || '') + '</span>' +
+            '</div>' +
+            (p2.notas ? '<div class="reg-notas">' + esc(p2.notas) + '</div>' : '');
+          if (pagos.length) {
+            h += '<div class="prest-pagos">';
+            for (var j = 0; j < pagos.length; j++) {
+              h += '<div class="pago-fila"><span>✅ ' + esc(pagos[j].fecha) + ' — ' + fmtPeso(pagos[j].monto) + '</span>' +
+                '<button class="btn btn-peligro btn-chico" onclick="quitarPagoPrestamo(\'' + p2._id + '\', \'' + pagos[j]._id + '\')">Quitar</button></div>';
+            }
+            h += '</div>';
+          }
+          h += '<div class="fila" style="gap:6px;margin-top:11px">' +
+            (terminado ? '' : '<button class="btn btn-ambar btn-chico" onclick="abrirPagoPrestamo(\'' + p2._id + '\')">Registrar pago</button>') +
+            '<button class="btn btn-peligro btn-chico" onclick="borrarPrestamo(\'' + p2._id + '\')">Borrar préstamo</button>' +
+            '</div></div>';
+        }
+        h += '</div>';
+        return h;
+      }
+      function abrirFormPrestamo() {
+        var hoyS = fFecha(new Date());
+        abrirModal('<h2>Nuevo préstamo</h2><div id="modalError"></div>' +
+          '<label class="campo" for="fpr_persona">¿A quién? <span class="requerido">*</span></label><input type="text" id="fpr_persona">' +
+          '<label class="campo" for="fpr_monto">Cantidad prestada ($) <span class="requerido">*</span></label><input type="number" id="fpr_monto" min="0" step="any">' +
+          '<label class="campo" for="fpr_fecha">Fecha de entrega</label><input type="date" id="fpr_fecha" value="' + hoyS + '">' +
+          '<label class="campo" for="fpr_dia">Día de pago (del mes) <span class="requerido">*</span></label><input type="number" id="fpr_dia" min="1" max="28">' +
+          '<label class="campo" for="fpr_montoPago">Cantidad de cada pago ($) <span class="requerido">*</span></label><input type="number" id="fpr_montoPago" min="0" step="any">' +
+          '<label class="campo" for="fpr_totalPagos">Número de pagos (vacío = sin fin, puro interés)</label><input type="number" id="fpr_totalPagos" min="0">' +
+          '<label class="campo" for="fpr_totalDevolver">Total a devolver (vacío = pagos × cantidad)</label><input type="number" id="fpr_totalDevolver" min="0" step="any">' +
+          '<label class="campo" for="fpr_notas">Notas</label><input type="text" id="fpr_notas">' +
+          '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
+          '<button class="btn btn-ambar" onclick="guardarPrestamoNuevo()">Guardar préstamo</button></div>');
+      }
+      function guardarPrestamoNuevo() {
+        var persona = val('fpr_persona').replace(/^\s+|\s+$/g, '');
+        var monto = parseFloat(val('fpr_monto')) || 0;
+        var dia = parseInt(val('fpr_dia'), 10) || 0;
+        var montoPago = parseFloat(val('fpr_montoPago')) || 0;
+        if (!persona || !monto || !dia || !montoPago) { errorEnModal('Faltan datos: persona, cantidad, día de pago y cantidad de cada pago.'); return; }
+        var totalPagos = parseInt(val('fpr_totalPagos'), 10) || 0;
+        var totalDevolver = parseFloat(val('fpr_totalDevolver')) || 0;
+        if (!totalDevolver && totalPagos) totalDevolver = totalPagos * montoPago;
+        var obj = { persona: persona, monto: monto, fecha: val('fpr_fecha') || fFecha(new Date()), diaPago: dia, montoPago: montoPago, totalPagos: totalPagos, totalDevolver: totalDevolver, notas: val('fpr_notas'), creadoCuando: selloAhora() };
+        modalAbierto = false;
+        document.getElementById('modalFondo').className = '';
+        guardar('POST', '/prestamos', obj, 'Préstamo agregado.');
+      }
+      function abrirPagoPrestamo(id) {
+        pagandoPrestamo = id;
+        var p = (datos.prestamos || {})[id] || {};
+        abrirModal('<h2>Registrar pago de ' + esc(p.persona || '') + '</h2><div id="modalError"></div>' +
+          '<label class="campo" for="fpago_fecha">Fecha del pago</label><input type="date" id="fpago_fecha" value="' + fFecha(new Date()) + '">' +
+          '<label class="campo" for="fpago_monto">Cantidad ($)</label><input type="number" id="fpago_monto" min="0" step="any" value="' + (p.montoPago || '') + '">' +
+          '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
+          '<button class="btn btn-ambar" onclick="guardarPagoPrestamo()">Guardar pago</button></div>');
+      }
+      function guardarPagoPrestamo() {
+        var monto = parseFloat(val('fpago_monto')) || 0;
+        if (!monto) { errorEnModal('Falta la cantidad del pago.'); return; }
+        var obj = { fecha: val('fpago_fecha') || fFecha(new Date()), monto: monto };
+        var id = pagandoPrestamo;
+        modalAbierto = false;
+        document.getElementById('modalFondo').className = '';
+        guardar('POST', '/prestamos/' + id + '/pagos', obj, 'Pago registrado.');
+      }
+      function quitarPagoPrestamo(id, pagoId) {
+        if (!confirm('¿Quitar este pago del registro?')) return;
+        guardar('DELETE', '/prestamos/' + id + '/pagos/' + pagoId, null, 'Pago quitado.');
+      }
+      function borrarPrestamo(id) {
+        var p = (datos.prestamos || {})[id] || {};
+        if (!confirm('¿Borrar el préstamo de ' + (p.persona || '') + ' con todos sus pagos?')) return;
+        guardar('DELETE', '/prestamos/' + id, null, 'Préstamo borrado.');
+      }
       function duplicadasHTML() {
         var dd = datos.duplicadas || {}, arr = [];
         for (var id in dd) { var r = Object.assign({}, dd[id]); r._id = id; arr.push(r); }
@@ -4250,7 +4438,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var hoyS = fFecha(new Date());
         var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
-          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button>' + btnRefrescarHTML() + '</div>' +
           tabsContHTML() +
           '<div class="tarjeta"><h2 class="sec" style="margin-top:0">Cargas duplicadas por revisar</h2>' +
           '<p class="ayuda">Cuando dos empleados mandan la misma carga (o la misma traila), la primera se queda en el calendario y las demás caen aquí. Revisa las fotos: si era la misma, descártala; si era OTRA carga con el mismo número, regístrala.</p>';
@@ -4364,12 +4552,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!repDesde) { repDesde = hoyS.slice(0, 8) + '01'; repHasta = hoyS; }
         var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
-          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button>' + btnRefrescarHTML() + '</div>' +
           tabsContHTML() +
           '<div class="tarjeta">' +
           '<div class="fila" style="margin-bottom:12px">' + chip('Todos', nT, 'Todos') + chip('Reportados', nR, 'Reportados') + chip('Completados', nC, 'Completados') + '</div>' +
           '<div class="fila">' +
           '<input type="text" id="filtroLista" class="crece" placeholder="🔎 Buscar por número, sello, chofer o destino…" autocomplete="off" value="' + esc(filtroContTxt) + '" oninput="alEscribirLista(this.value)">' +
+          '<button class="btn btn-claro" onclick="limpiarFiltroLista()">Limpiar</button>' +
           '<select id="listaOperSel" style="width:auto" onchange="listaOperIr(this.value)">' +
           '<option value="Todas"' + (listaOper === 'Todas' ? ' selected' : '') + '>Contenedores y cargas</option>' +
           '<option value="Contenedores"' + (listaOper === 'Contenedores' ? ' selected' : '') + '>Solo contenedores</option>' +
@@ -4398,11 +4587,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var hoyS = fFecha(new Date());
         var h = '<div class="pdash contDash">' +
           '<div class="fila entre"><h1 class="pag">Contenedores</h1>' +
-          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button></div>' +
+          '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + hoyS + '\')">+ Agregar contenedor</button>' + btnRefrescarHTML() + '</div>' +
           tabsContHTML() +
           '<div class="tarjeta" style="margin-bottom:16px">' +
           '<label class="campo" for="filtroCont">🔎 Buscar contenedor o carga</label>' +
-          '<input type="text" id="filtroCont" placeholder="Escribe el número… ej. MSMU6993610 o 20801" autocomplete="off" value="' + esc(filtroContTxt) + '" oninput="alEscribirFiltro(this.value)">' +
+          '<div class="fila"><input type="text" id="filtroCont" class="crece" placeholder="Escribe el número… ej. MSMU6993610 o 20801" autocomplete="off" value="' + esc(filtroContTxt) + '" oninput="alEscribirFiltro(this.value)">' +
+          '<button class="btn btn-claro" onclick="limpiarFiltroCont()">Limpiar</button></div>' +
           '<div id="filtroResultados">' + resultadosFiltroHTML() + '</div></div>' +
           '<div class="tarjeta">' +
           '<div class="fila entre" style="margin-bottom:14px">' +
@@ -4476,7 +4666,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function diaHTML() {
         var lista = contenedoresDelDia(diaSel);
         var h = '<div class="pdash contDash">' +
-          '<div class="fila entre"><h1 class="pag" style="text-transform:capitalize">' + fechaLarga(diaSel) + '</h1></div>' +
+          '<div class="fila entre"><h1 class="pag" style="text-transform:capitalize">' + fechaLarga(diaSel) + '</h1>' + btnRefrescarHTML() + '</div>' +
           '<div class="fila" style="margin-bottom:16px">' +
           '<button class="btn btn-claro" onclick="volverCalendario()">‹ ' + (subCont === 'lista' ? 'Volver a la lista' : 'Volver al calendario') + '</button>' +
           '<button class="btn btn-ambar" onclick="abrirFormContenedor(null, \'' + diaSel + '\')">+ Agregar contenedor</button>' +
@@ -4918,6 +5108,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<button class="subpestana' + (subReloj === 'registros' ? ' activa' : '') + '" onclick="subIr(\'registros\')">Registros</button>' +
           '<button class="subpestana' + (subReloj === 'semana' ? ' activa' : '') + '" onclick="subIr(\'semana\')">Semana de pago</button>' +
           '</div>';
+        h += '<div class="fila" style="justify-content:flex-end;margin-bottom:10px">' + btnRefrescarHTML() + '</div>';
         if (subReloj === 'ahora') h += ahoraHTML();
         else if (subReloj === 'personal') h += personalHTML();
         else if (subReloj === 'registros') h += registrosHTML();
@@ -5391,7 +5582,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<input type="date" id="finDesde" value="' + esc(finDesde) + '" onchange="cambiarFin(\'desde\', this.value)">' +
           '<label for="finHasta">' + L('Hasta:', 'To:', '到：') + '</label>' +
           '<input type="date" id="finHasta" value="' + esc(finHasta) + '" onchange="cambiarFin(\'hasta\', this.value)">' +
-          '</div></div>' +
+          '</div>' + btnRefrescarHTML() + '</div>' +
           '<div class="pdash-kpis">' +
           '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtDinero(ingresos) + '</div><div class="pdash-kpi-lab">' + L('INGRESOS', 'INCOME', '收入') + '</div>' +
           '<div class="pdash-kpi-det">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(tarifa) + L(' · Cargas: ', ' · Loads: ', ' · 装车：') + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
@@ -5545,7 +5736,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function adminHTML() {
         var cfg = datos.config || {};
         var usuarios = cfg.usuarios || {};
-        var h = '<div class="contenido"><h1 class="pag">Configuración</h1>' +
+        var h = '<div class="contenido"><div class="fila entre"><h1 class="pag">Configuración</h1>' + btnRefrescarHTML() + '</div>' +
           '<div class="tarjeta"><div class="fila entre"><h2 class="sec" style="margin:0">Usuarios del sistema</h2>' +
           '<button class="btn btn-ambar" onclick="abrirFormUsuario()">+ Crear usuario</button></div>' +
           '<table><tr><th>Nombre</th><th>Rol</th><th>Idioma</th><th>Herramientas</th><th>Acciones</th></tr>';
@@ -5695,6 +5886,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (guardada && usuariosBoot[guardada.id]) {
             sesion = { id: guardada.id, nombre: usuariosBoot[guardada.id].nombre, rol: usuariosBoot[guardada.id].rol };
             IDIOMA = usuariosBoot[guardada.id].idioma || 'es';
+            try {
+              var hv = JSON.parse(localStorage.getItem('hp_vista') || 'null');
+              if (hv) {
+                if (hv.v) vista = hv.v;
+                diaSel = hv.d || null;
+                if (hv.sc) subCont = hv.sc;
+                if (hv.sr) subReloj = hv.sr;
+                if (hv.pp) prodPeriodo = hv.pp;
+              }
+            } catch (e2) {}
           }
         } catch (e) {}
         render();
@@ -5738,7 +5939,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       function etiquetasHTML() {
         var t = etqTipo();
-        var h = '<div class="contenido"><h1 class="pag">Imprimir etiquetas</h1>' +
+        var h = '<div class="contenido"><div class="fila entre"><h1 class="pag">Imprimir etiquetas</h1>' + btnRefrescarHTML() + '</div>' +
           '<p class="ayuda">Genera una etiqueta con código QR para una ubicación, caja o artículo — y luego imprímela.</p>' +
           '<div class="etq-tipos">';
         for (var i = 0; i < ETQ_ORDEN.length; i++) {
