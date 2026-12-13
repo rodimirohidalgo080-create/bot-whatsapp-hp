@@ -73,6 +73,15 @@
   .cam-cuenta { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
                 font-size: 150px; font-weight: bold; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.8); pointer-events: none; }
   .cam-tipo { text-align: center; font-size: 22px; font-weight: bold; margin-top: 10px; color: #ffc94d; }
+
+      html { scroll-behavior: smooth; }
+      * { -webkit-tap-highlight-color: transparent; }
+      button, input, .emp-fila, .tarjeta-op {
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .12s ease, opacity .18s ease;
+      }
+      button:active { transform: scale(.97); }
+      @keyframes entraVista { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+      [id^="pantalla-"] { animation: entraVista .28s ease both; }
 </style>
 </head>
 <body>

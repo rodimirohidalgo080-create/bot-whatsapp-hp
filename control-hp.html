@@ -728,6 +728,27 @@
       .hoyDash .df-mut { color: #8fb0cc; font-size: .9rem; }
       .hoyDash .hoy-cols { margin-top: 14px; }
       .hoyDash .hoy-cols:first-of-type { margin-top: 0; }
+
+      /* Transiciones suaves: nada de cambios bruscos */
+      html { scroll-behavior: smooth; }
+      * { -webkit-tap-highlight-color: transparent; }
+      .btn, button, .pestana, .cal-celda, .puerta, .reg-card, input, select, textarea {
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease,
+          box-shadow .18s ease, transform .12s ease, opacity .18s ease;
+      }
+      .btn:active, button:active { transform: scale(.97); }
+      @keyframes entraVista {
+        from { opacity: 0; transform: translateY(7px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      #app .pdash, #app .panel { animation: entraVista .28s ease both; }
+      @keyframes entraModal {
+        from { opacity: 0; transform: translateY(10px) scale(.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .modal-caja { animation: entraModal .22s ease both; }
+      @keyframes apareceSuave { from { opacity: 0; } to { opacity: 1; } }
+      #modalFondo { animation: apareceSuave .18s ease both; }
 </style>
   </head>
   <body>
