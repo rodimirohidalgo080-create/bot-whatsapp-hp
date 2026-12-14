@@ -3848,6 +3848,36 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             : 'Estado: <b>conectado</b> · actualizado ' + esc(ultimoSync);
         }
       }
+      /* Poll de la app de la tablet: las checadas viven FUERA de /vl,
+         en /horas, así que refrescar() no las ve. Cada 30 s se releen
+         empleados y registros; si algo cambió y la vista actual depende
+         de la tablet (Horas, o Reloj con su tablero «Ahora»), se
+         re-renderiza con el mismo criterio de refrescar(): sin modal
+         abierto, sin estar escribiendo y conservando el scroll. Si no
+         se puede renderizar, el cambio no se consume y se reintenta
+         en el siguiente ciclo. */
+      var horasPollJSON = null;
+      function refrescarHorasApp() {
+        if (!sesion) return;
+        fbRaiz('/horas/empleados', function (st1, emps) {
+          if (st1 !== 200) return;
+          fbRaiz('/horas/registros', function (st2, regs) {
+            if (st2 !== 200) return;
+            var ahoraJSON = JSON.stringify({ e: emps || {}, r: regs || {} });
+            if (horasPollJSON === null) { horasPollJSON = ahoraJSON; return; }
+            if (ahoraJSON === horasPollJSON) return;
+            var depende = (vista === 'horas' || vista === 'reloj');
+            if (!depende) { horasPollJSON = ahoraJSON; return; }
+            var ae = document.activeElement;
+            var escribiendo = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+            if (modalAbierto || escribiendo) return;
+            horasPollJSON = ahoraJSON;
+            var scY = window.scrollY || 0;
+            render();
+            window.scrollTo(0, scY);
+          });
+        });
+      }
       function guardar(rutaMetodo, ruta, cuerpo, msg) {
         fb(rutaMetodo, ruta, cuerpo, function (st) {
           if (st >= 200 && st < 300) {
@@ -3979,11 +4009,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               if (rr && rr.fecha === hoyS) ultA[rr.empleadoId] = rr.tipo;
             }
             for (var idE in ultA) {
-              if (ultA[idE] === 'Inicio comida' && empA[idE]) {
+              if (ultA[idE] === 'SALIDA_COMER' && empA[idE]) {
                 var iniA = null;
                 for (var idR2 in botHorasApp.registros) {
                   var r2 = botHorasApp.registros[idR2];
-                  if (r2 && r2.empleadoId === idE && r2.fecha === hoyS && r2.tipo === 'Inicio comida') iniA = r2.ts;
+                  if (r2 && r2.empleadoId === idE && r2.fecha === hoyS && r2.tipo === 'SALIDA_COMER') iniA = r2.ts;
                 }
                 if (iniA && Date.now() - iniA > 90 * 60000) avs.push(esc(empA[idE].nombre || '') + ' ' + L('lleva más de 1 h y media en comida (tablet)', 'has been on break over 1.5 h (tablet)', '吃饭超过一个半小时（平板）'));
               }
@@ -4007,7 +4037,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var botAvisosVistos = '';
       var botHorasApp = null;
       (function botCargarHorasApp() {
-        fbRaiz('GET', '/horas', null, function (st, r) {
+        fbRaiz('/horas', function (st, r) {
           if (st === 200 && r) botHorasApp = r;
           setTimeout(botCargarHorasApp, 60000);
         });
@@ -6729,6 +6759,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       });
       setInterval(refrescar, 5000);
       setInterval(function () { if (typeof vista !== 'undefined' && vista === 'finanzas' && typeof sesion !== 'undefined' && sesion) cargarFinanzasApp(); }, 30000);
+      setInterval(refrescarHorasApp, 30000);
 
       /* =========================================================
          5. IMPRIMIR ETIQUETAS — igual que «Friendly Supervisor»
