@@ -647,7 +647,13 @@ function procesarMensajeInterno(form) {
             if (dups) {
               enviarRespuesta(from, '♻️ Esa(s) foto(s) ya estaba(n) en ' + (esCarga ? 'la carga ' : 'el contenedor ') + numero + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
             } else {
-              enviarRespuesta(from, '✅ ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).');
+              var faltaPuerta0 = !(puerta || actual0.puerta);
+              var msgSinFoto = '✅ ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + '. Total en el sistema: ' + (actual0.numFotos || 0) + ' foto(s).';
+              if (faltaPuerta0 && !actual0.puertaPedida) {
+                fb('PATCH', '/vl/contenedores/' + contId, { puertaPedida: true }, function () {});
+                msgSinFoto += '\n🚪 Falta la PUERTA: respóndeme SOLO el número de la puerta donde quedó.';
+              }
+              enviarRespuesta(from, msgSinFoto);
               avisarNuevoRegistro(lumper);
             }
             return;
@@ -669,6 +675,11 @@ function procesarMensajeInterno(form) {
               } else {
                 var extra = '';
                 if (esCarga && opc && opc.destino) extra = ' Destino: ' + opc.destino + '.';
+                var faltaPuerta = !(puerta || actual.puerta);
+                if (faltaPuerta && !actual.puertaPedida) {
+                  fb('PATCH', '/vl/contenedores/' + contId, { puertaPedida: true }, function () {});
+                  extra += '\n🚪 Falta la PUERTA: respóndeme SOLO el número de la puerta donde quedó.';
+                }
                 enviarRespuesta(from, (esCarga ? '🚛' : '✅') + ' ' + etiqueta + ' ' + numero + ' ' + (esCarga ? 'registrada' : 'registrado') + ': ' +
                   fotoIds2.length + ' foto(s). Total en el sistema: ' + total + '.' + extra);
                 avisarNuevoRegistro(lumper);
