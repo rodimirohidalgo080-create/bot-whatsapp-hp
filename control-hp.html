@@ -6411,8 +6411,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="pdash-kpi-det">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(tarifa) + L(' · Cargas: ', ' · Loads: ', ' · 装车：') + fmtDinero(ingresosCargas) + ' (Floor ' + cargasPorTipo['Floor'] + ' · Pallet ' + cargasPorTipo['Pallet'] + ' · Mixta ' + cargasPorTipo['Mixta'] + ')</div></div>' +
           '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtDinero(lumpersTotal) + '</div><div class="pdash-kpi-lab">' + L('PAGO A LUMPERS', 'LUMPER PAYMENTS', '搬运工费用') + '</div>' +
           '<div class="pdash-kpi-det">' + descargas + L(' descargas × ', ' unloadings × ', ' 次卸柜 × ') + fmtDinero(pagoLumper('Descarga')) + L(' · Cargas ', ' · Loads ', ' · 装车 ') + fmtDinero(lumpersCargas) + L(' — por contenedor/carga, no por persona', ' — per container/load, not per person', ' — 按柜/车计算，非按人') + '</div></div>' +
-          '<div class="pdash-kpi"><div class="pdash-kpi-num">' + fmtDinero(costoTotal) + '</div><div class="pdash-kpi-lab">' + L('COSTO DE PERSONAL', 'STAFF COST', '人工成本') + '</div>' +
-          '<div class="pdash-kpi-det">' + L('Forklift drivers: horas del Reloj + app de la tablet', 'Forklift drivers: time clock + tablet app hours', '叉车司机：考勤钟 + 平板应用工时') + '</div></div>' +
+          '<div class="pdash-kpi"><div class="pdash-kpi-num" id="finCostoNum">' + fmtDinero(costoTotal) + '</div><div class="pdash-kpi-lab">' + L('COSTO DE PERSONAL', 'STAFF COST', '人工成本') + '</div>' +
+          '<div class="pdash-kpi-det" id="finCostoDet">' + L('Forklift drivers: horas del Reloj + app de la tablet', 'Forklift drivers: time clock + tablet app hours', '叉车司机：考勤钟 + 平板应用工时') + '</div></div>' +
           '<div class="pdash-kpi pdash-kpi-net"><div class="pdash-kpi-num" id="finGanancia" style="color:' + (ganancia < 0 ? '#ff8787' : '#7be495') + '">' + fmtDinero(ganancia) + '</div><div class="pdash-kpi-lab">' + L('LO QUE TE QUEDA', 'YOUR NET', '您的净收入') + '</div>' +
           '<div class="pdash-kpi-det" id="finGananciaDet">' + L('Ingresos − lumpers − personal…', 'Income − lumpers − staff…', '收入 − 搬运工 − 人工…') + '</div></div></div>' +
           '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Gráficas', 'Charts', '图表') + '</span></div>' + graficaFinanzasHTML(serie, detalle, ingresos, costoTotal + lumpersTotal) + '</div>' +
@@ -6488,7 +6488,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       /* Costo de los forklift drivers según la app de la tablet
          (/horas/*), en el rango de fechas de Finanzas.
          TODAS las horas a tarifa regular: sin overtime ni doble. */
+      var finCostoAppActual = 0;
       function finAjustarApp(costoApp) {
+        finCostoAppActual = costoApp || 0;
+        var kn = document.getElementById('finCostoNum');
+        if (kn && finBase) kn.textContent = fmtDinero(finBase.costoReloj + finCostoAppActual);
+        var kd = document.getElementById('finCostoDet');
+        if (kd && finBase) kd.textContent = L('Reloj ', 'Time clock ', '考勤钟 ') + fmtDinero(finBase.costoReloj) + ' · Tablet ' + fmtDinero(finCostoAppActual);
         var g = document.getElementById('finGanancia');
         if (!g || !finBase) return;
         var neta = finBase.ingresos - finBase.lumpers - finBase.costoReloj - costoApp;
@@ -6722,6 +6728,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         render();
       });
       setInterval(refrescar, 5000);
+      setInterval(function () { if (typeof vista !== 'undefined' && vista === 'finanzas' && typeof sesion !== 'undefined' && sesion) cargarFinanzasApp(); }, 30000);
 
       /* =========================================================
          5. IMPRIMIR ETIQUETAS — igual que «Friendly Supervisor»
