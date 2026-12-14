@@ -228,7 +228,59 @@ var extraerCargaTexto = require('./ocr-carga').extraerCargaTexto;
 
 /* ---------- Lógica principal ---------- */
 
+/* ---------- Registro de nombre la primera vez ----------
+   La primera vez que un número manda algo, el bot saluda y pide
+   su nombre. El nombre se guarda en /vl/config/lumpers (el mismo
+   mapa teléfono→nombre que usa el registro de contenedores), así
+   sus registros salen con su nombre y no como «WhatsApp». */
+function nombreValido(texto) {
+  var t = String(texto || '').trim().replace(/\s+/g, ' ');
+  if (t.length < 3 || t.length > 40) return null;
+  if (/\d/.test(t)) return null;
+  if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/.test(t)) return null;
+  var bajo = t.toLowerCase();
+  var noSonNombre = ['ok', 'okay', 'si', 'sí', 'no', 'hola', 'gracias', 'buenas', 'buenos dias', 'buenas tardes', 'hello', 'hi', 'ya', 'sale', 'va', 'orale', 'órale', 'bien', 'mal'];
+  if (noSonNombre.indexOf(bajo) >= 0) return null;
+  return t.split(' ').map(function (w) { return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w; }).join(' ');
+}
+
 function procesarMensaje(form) {
+  var from = form.From || '';
+  var body = form.Body || '';
+  if (!from || from === AVISO_DUENO) { procesarMensajeInterno(form); return; }
+  var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
+  var numeroTexto0 = extraerContenedor(body);
+  var puertaTexto0 = extraerPuerta(body);
+  var cargaTexto0 = extraerCargaTexto(body);
+  var RUTA_META0 = '/vl/pendientes/' + claveRemitente(from);
+  fb('GET', '/vl/config/lumpers', null, function (eL, sL, lumpers) {
+    lumpers = lumpers || {};
+    if (lumpers[from]) { procesarMensajeInterno(form); return; }
+    fb('GET', RUTA_META0, null, function (eM, sM, meta) {
+      meta = meta || {};
+      var esTextoPlano = !numMedia && !numeroTexto0 && !puertaTexto0 && !cargaTexto0;
+      if (meta.esperandoNombre && esTextoPlano) {
+        var nombre = nombreValido(body);
+        if (nombre) {
+          var mapa = {}; mapa[from] = nombre;
+          fb('PATCH', '/vl/config/lumpers', mapa, function () {});
+          fb('PATCH', RUTA_META0, { esperandoNombre: false, nombre: nombre }, function () {});
+          enviarRespuesta(from, '✅ ¡Gracias, ' + nombre + '! Ya quedaste registrado en el sistema H&P. De aquí en adelante, tus contenedores y cargas saldrán con tu nombre. 📦');
+        } else {
+          enviarRespuesta(from, 'Casi — para registrarte necesito tu nombre (sin números). Escríbelo así, por ejemplo: Juan Pérez');
+        }
+        return;
+      }
+      if (!meta.saludoEnviado) {
+        fb('PATCH', RUTA_META0, { esperandoNombre: true, saludoEnviado: Date.now() }, function () {});
+        enviarRespuesta(from, '👋 ¡Hola! Gracias por usar el sistema H&P.\nEs la primera vez que registras desde este número. Para que tus contenedores salgan con TU nombre en el sistema (y no como «WhatsApp»), dime tu nombre, por favor.\nEjemplo: Juan Pérez');
+      }
+      procesarMensajeInterno(form);
+    });
+  });
+}
+
+function procesarMensajeInterno(form) {
   var from = form.From || '';
   var body = form.Body || '';
   var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
