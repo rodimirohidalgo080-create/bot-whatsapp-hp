@@ -23,6 +23,7 @@ var extraerCarga = ocrCarga.extraerCarga;
 
 var workerPromise = null;
 var cola = Promise.resolve();
+var trabajosWorker = 0; /* para reciclar el worker y liberar memoria */
 
 function obtenerWorker() {
   if (!workerPromise) {
@@ -186,6 +187,7 @@ function leerNumeroDeFoto(buffer, cb) {
         if (detectarPatron(rec.data.text)) patron = true;
         r = extraerConNivel(rec.data.text);
         if (r) resultados.push(r);
+        if (r && r.nivel === 'A') break; /* ya leyó: no gastar más pasadas ni memoria */
       }
       var elegido = elegir(resultados);
       var dig = porDigitos(textos);
@@ -204,8 +206,10 @@ function leerNumeroDeFoto(buffer, cb) {
           rec = await worker.recognize(varsC[i].buffer);
           textosZona.push(rec.data.text);
           textos.push(rec.data.text);
+          if (extraerCarga(textosZona, textos)) break; /* ya corroboró */
         }
         carga = extraerCarga(textosZona, textos);
+        for (i = 1; i < varsC.length; i++) varsC[i].buffer = null; /* liberar memoria */
         if (!carga) {
           /* La foto pudo venir girada (la lista se fotografió de
              lado): se reintenta con la imagen rotada ±90°. Va
@@ -275,9 +279,13 @@ function leerNumeroDeFoto(buffer, cb) {
        (comprobado: la zona del número salía como basura y la foto
        siguiente fallaba). Si este trabajo usó PSM 11, el worker
        se destruye y el siguiente trabajo crea uno fresco. */
-    if (usoPSM11 && worker) {
+    trabajosWorker++;
+    var rssMB = Math.round(process.memoryUsage().rss / 1048576);
+    if (worker && (usoPSM11 || trabajosWorker >= 15 || rssMB > 320)) {
+      console.log('OCR: reciclando worker (trabajos=' + trabajosWorker + ', rss=' + rssMB + 'MB, psm11=' + usoPSM11 + ')');
       try { await worker.terminate(); } catch (e) {}
       workerPromise = null;
+      trabajosWorker = 0;
     }
   });
 }
