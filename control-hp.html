@@ -806,6 +806,16 @@
       .bot-muneco svg { width: 100%; height: 100%; display: block; }
       @keyframes botFlota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
       .buho-ala { transform-box: view-box; transform-origin: 88px 60px; animation: buhoSaluda 2.6s ease-in-out infinite; }
+      .buho-ojos { transform-box: view-box; transform-origin: 60px 52px; animation: buhoParpadea 4.6s ease-in-out infinite; }
+      @keyframes buhoParpadea { 0%, 91%, 100% { transform: scaleY(1); } 94.5% { transform: scaleY(.08); } }
+      .buho-pupilas { animation: buhoMira 7s ease-in-out infinite; }
+      @keyframes buhoMira { 0%, 38%, 100% { transform: translate(0, 0); } 46%, 62% { transform: translate(1.8px, .6px); } 72%, 86% { transform: translate(-1.8px, .4px); } }
+      .bot-insignia {
+        position: absolute; top: -5px; right: -5px; min-width: 24px; height: 24px; padding: 0 6px;
+        border-radius: 999px; background: #d33; color: #fff; font-size: .8rem; font-weight: 700;
+        display: flex; align-items: center; justify-content: center; border: 2px solid #0d2438;
+        animation: botFlota 3.2s ease-in-out infinite;
+      }
       @keyframes buhoSaluda { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-16deg); } }
       .bot-burbuja {
         background: #fff; color: #14304a; border-radius: 14px; padding: 11px 14px;
@@ -3882,9 +3892,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         '<ellipse cx="60" cy="72" rx="31" ry="36" fill="#1d5a94"/>' +
         '<ellipse cx="60" cy="82" rx="19" ry="22" fill="#eaf3fb"/>' +
         '<path d="M41 34 l-5 -10 l11 5 z" fill="#14406b"/><path d="M79 34 l5 -10 l-11 5 z" fill="#14406b"/>' +
-        '<circle cx="47" cy="52" r="11.5" fill="#fff"/><circle cx="73" cy="52" r="11.5" fill="#fff"/>' +
-        '<circle cx="47" cy="53" r="5.6" fill="#20303f"/><circle cx="73" cy="53" r="5.6" fill="#20303f"/>' +
-        '<circle cx="49" cy="51" r="1.9" fill="#fff"/><circle cx="75" cy="51" r="1.9" fill="#fff"/>' +
+        '<g class="buho-ojos"><circle cx="47" cy="52" r="11.5" fill="#fff"/><circle cx="73" cy="52" r="11.5" fill="#fff"/>' +
+        '<g class="buho-pupilas"><circle cx="47" cy="53" r="5.6" fill="#20303f"/><circle cx="73" cy="53" r="5.6" fill="#20303f"/>' +
+        '<circle cx="49" cy="51" r="1.9" fill="#fff"/><circle cx="75" cy="51" r="1.9" fill="#fff"/></g></g>' +
         '<path d="M55 63 h10 l-5 6 z" fill="#f0a500"/>' +
         '<circle cx="37" cy="63" r="3.6" fill="#f5a3a3" opacity=".65"/><circle cx="83" cy="63" r="3.6" fill="#f5a3a3" opacity=".65"/>' +
         '<path d="M31 40 a29 24 0 0 1 58 0 z" fill="#f0a500"/>' +
@@ -3915,14 +3925,99 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         for (var i = 0; i < lista.length; i++) { if (lista[i].operacion === 'Carga') c++; else d++; }
         return { lista: lista, desc: d, carg: c, hoyS: hoyS };
       }
+      function botFechaMas(base, dias) {
+        var p = String(base || '').split('-');
+        var dt = new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1);
+        dt.setDate(dt.getDate() + dias);
+        return fFecha(dt);
+      }
+      function botTotalesRango(desde, hasta) {
+        var tarifa = (datos.config && datos.config.tarifaDescarga) || 200;
+        var r = { desc: 0, carg: 0, f: 0, pa: 0, mi: 0, ing: 0, lump: 0, sinP: 0, sinC: 0, porLumper: {} };
+        for (var id in datos.contenedores) {
+          var c = datos.contenedores[id];
+          if (!c || c.fecha < desde || c.fecha > hasta) continue;
+          if (c.operacion === 'Carga') {
+            r.carg++;
+            if (c.tipoCarga === 'Floor') r.f++; else if (c.tipoCarga === 'Pallet') r.pa++; else if (c.tipoCarga === 'Mixta') r.mi++;
+          } else r.desc++;
+          if (c.estado === 'Completado') {
+            if (c.operacion === 'Carga') { r.ing += precioCarga(c.tipoCarga); r.lump += pagoLumper(c.tipoCarga); }
+            else { r.ing += tarifa; r.lump += pagoLumper('Descarga'); }
+            var lm = String(c.lumper || '').replace(/^\s+|\s+$/g, '');
+            if (lm && lm !== 'WhatsApp') r.porLumper[lm] = (r.porLumper[lm] || 0) + (c.operacion === 'Carga' ? pagoLumper(c.tipoCarga) : pagoLumper('Descarga'));
+          }
+          if (c.fecha === hasta) { if (!c.puerta) r.sinP++; if (c.estado !== 'Completado') r.sinC++; }
+        }
+        return r;
+      }
+      function botAvisosCalc() {
+        var avs = [];
+        try {
+          var hoyS = fFecha(new Date());
+          var t = botTotalesRango(hoyS, hoyS);
+          var nd = 0; for (var idD in (datos.duplicadas || {})) nd++;
+          if (nd) avs.push(nd + ' ' + L('duplicada(s) por revisar', 'duplicate(s) to review', '条重复待确认'));
+          if (t.sinP) avs.push(t.sinP + ' ' + L('camión(es) sin puerta hoy', 'truck(s) with no door today', '辆车今天没分配门'));
+          if (t.sinC) avs.push(t.sinC + ' ' + L('registro(s) de hoy sin completar', "of today's records not completed", '条今天的记录未完成'));
+          var gente = personalOrdenado(true);
+          var ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+          for (var i = 0; i < gente.length; i++) {
+            var hd = horasDia(gente[i]._id, hoyS);
+            if ((hd.ultimo === 'Entrada' || hd.ultimo === 'Fin comida') && hd.trabajoMin > 12 * 60) avs.push(esc(gente[i].nombre) + ' ' + L('lleva más de 12 h en turno', 'has been on shift over 12 h', '在岗超过12小时'));
+            if (hd.ultimo === 'Inicio comida') {
+              var regsC = registrosDe(gente[i]._id, hoyS), iniC = null;
+              for (var j = 0; j < regsC.length; j++) if (regsC[j].accion === 'Inicio comida') iniC = minDeHora(regsC[j].hora);
+              if (iniC !== null && ahoraMin - iniC > 90) avs.push(esc(gente[i].nombre) + ' ' + L('lleva más de 1 h y media en comida', 'has been on break over 1.5 h', '吃饭超过一个半小时'));
+            }
+          }
+          if (botHorasApp && botHorasApp.registros) {
+            var empA = botHorasApp.empleados || {};
+            var ultA = {};
+            for (var idR in botHorasApp.registros) {
+              var rr = botHorasApp.registros[idR];
+              if (rr && rr.fecha === hoyS) ultA[rr.empleadoId] = rr.tipo;
+            }
+            for (var idE in ultA) {
+              if (ultA[idE] === 'Inicio comida' && empA[idE]) {
+                var iniA = null;
+                for (var idR2 in botHorasApp.registros) {
+                  var r2 = botHorasApp.registros[idR2];
+                  if (r2 && r2.empleadoId === idE && r2.fecha === hoyS && r2.tipo === 'Inicio comida') iniA = r2.ts;
+                }
+                if (iniA && Date.now() - iniA > 90 * 60000) avs.push(esc(empA[idE].nombre || '') + ' ' + L('lleva más de 1 h y media en comida (tablet)', 'has been on break over 1.5 h (tablet)', '吃饭超过一个半小时（平板）'));
+              }
+            }
+          }
+        } catch (e) { }
+        return avs;
+      }
       function botBurbujaTxt() {
         var d = botDatosHoy();
-        return botSaludoTxt() + ' 👋<br>' + L('Hoy van ', 'So far today: ', '今天已有 ') + d.desc + ' ' + L('contenedores', 'containers', '个集装箱') + ' · ' + d.carg + ' ' + L('cargas', 'loads', '车货') + '.<br>' + L('Tócame si necesitas algo.', 'Tap me if you need anything.', '需要帮忙点我。');
+        var h = botSaludoTxt() + ' 👋<br>';
+        var avs = botAvisosCalc();
+        if (avs.length) {
+          h += '⚠️ <b>' + avs[0] + '</b>';
+          if (avs.length > 1) h += '<br>' + L('Y ', 'Plus ', '还有 ') + (avs.length - 1) + ' ' + L('aviso(s) más — tócame.', 'more alert(s) — tap me.', '条提醒，点我看。');
+          else h += '<br>' + L('Tócame y te cuento.', 'Tap me for details.', '点我看详情。');
+          return h;
+        }
+        return h + L('Hoy van ', 'So far today: ', '今天已有 ') + d.desc + ' ' + L('contenedores', 'containers', '个集装箱') + ' · ' + d.carg + ' ' + L('cargas', 'loads', '车货') + '.<br>' + L('Tócame si necesitas algo.', 'Tap me if you need anything.', '需要帮忙点我。');
       }
+      var botAvisosVistos = '';
+      var botHorasApp = null;
+      (function botCargarHorasApp() {
+        fbRaiz('GET', '/horas', null, function (st, r) {
+          if (st === 200 && r) botHorasApp = r;
+          setTimeout(botCargarHorasApp, 60000);
+        });
+      })();
       var botPara = null;
       function botHTML() {
         if (!sesion) return '';
-        if (botPara !== sesion.id) { botPara = sesion.id; botChat = []; botAbierto = false; botBurbuja = true; }
+        if (botPara !== sesion.id) { botPara = sesion.id; botChat = []; botAbierto = false; botBurbuja = true; botAvisosVistos = ''; }
+        var firmaAv = botAvisosCalc().join('|');
+        if (firmaAv && firmaAv !== botAvisosVistos && !botAbierto) botBurbuja = true;
         var h = '<div class="bot-flot"' + (botPos ? ' style="left:' + botPos.x + 'px;top:' + botPos.y + 'px;right:auto;bottom:auto"' : '') + '>';
         if (botBurbuja && !botAbierto) h += '<div class="bot-burbuja" onpointerdown="botDragStart(event)" onclick="botAbrir()">' + botBurbujaTxt() + '</div>';
         if (botAbierto) {
@@ -3943,7 +4038,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<button onclick="botEnviar()">' + L('Enviar', 'Send', '发送') + '</button></div>' +
             '</div>';
         }
-        h += '<button class="bot-muneco" onpointerdown="botDragStart(event)" onclick="botToggle()" title="' + L('Asistente', 'Assistant', '助手') + '">' + BUHO_SVG + '</button></div>';
+        var nAvB = botAvisosCalc().length;
+        h += '<button class="bot-muneco" style="position:relative" onpointerdown="botDragStart(event)" onclick="botToggle()" title="' + L('Asistente', 'Assistant', '助手') + '">' + BUHO_SVG + (nAvB && !botAbierto ? '<span class="bot-insignia">' + nAvB + '</span>' : '') + '</button></div>';
         return h;
       }
       function botMsgsHTML() {
@@ -3991,7 +4087,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         var inp = document.getElementById('botInput'); if (inp) inp.focus();
       }
-      function botCerrarPanel() { botAbierto = false; render(); }
+      function botCerrarPanel() { botAbierto = false; botAvisosVistos = botAvisosCalc().join('|'); render(); }
       function botToggle() {
         if (botSuprimir) return; if (botAbierto) botCerrarPanel(); else botAbrir(); }
       function botPregunta(q) {
@@ -4061,16 +4157,66 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           return nd ? ('♻️ ' + L('Hay ', 'There are ', '有 ') + nd + ' ' + L('carga(s) en la sección Duplicadas de Contenedores. No se contaron dos veces.', 'load(s) in the Duplicates section of Containers. They were not counted twice.', '条在集装箱的重复区里，没有重复计数。'))
             : L('No hay duplicadas ahorita. 👍', 'No duplicates right now. 👍', '现在没有重复的。👍');
         }
+        /* ¿A qué hora llegó / se fue / comió TAL empleado? (reloj + tablet) */
+        var buscaHorario = trae('llego', 'entro', 'salio', 'comer', 'comida', 'comio', 'almuerzo', 'horario', 'a que hora', 'que hora');
+        if (buscaHorario) {
+          var qNom = ' ' + q + ' ';
+          var cand = [];
+          var gR = personalOrdenado(false);
+          for (var gi = 0; gi < gR.length; gi++) {
+            var nomN = botNorm(gR[gi].nombre || '');
+            if (!nomN) continue;
+            var partesN = nomN.split(' ');
+            var okN = false;
+            for (var pn = 0; pn < partesN.length; pn++) if (partesN[pn].length >= 3 && qNom.indexOf(' ' + partesN[pn] + ' ') >= 0) okN = true;
+            if (okN) cand.push({ tipo: 'reloj', reg: gR[gi] });
+          }
+          if (botHorasApp && botHorasApp.empleados) {
+            for (var idEA in botHorasApp.empleados) {
+              var eA2 = botHorasApp.empleados[idEA];
+              var nomA = botNorm((eA2 && eA2.nombre) || '');
+              if (!nomA) continue;
+              var partesA = nomA.split(' ');
+              var okA = false;
+              for (var pa2 = 0; pa2 < partesA.length; pa2++) if (partesA[pa2].length >= 3 && qNom.indexOf(' ' + partesA[pa2] + ' ') >= 0) okA = true;
+              if (okA) cand.push({ tipo: 'app', id: idEA, reg: eA2 });
+            }
+          }
+          if (cand.length === 1) {
+            var ayerE = trae('ayer', 'yesterday');
+            var fechaE = ayerE ? botFechaMas(d.hoyS, -1) : d.hoyS;
+            var lineasE = [];
+            if (cand[0].tipo === 'reloj') {
+              var regsE = registrosDe(cand[0].reg._id, fechaE);
+              for (var ri = 0; ri < regsE.length; ri++) lineasE.push('· ' + esc(regsE[ri].accion) + ': ' + esc(regsE[ri].hora));
+              if (lineasE.length) {
+                var hdE = horasDia(cand[0].reg._id, fechaE);
+                return '🕐 <b>' + esc(cand[0].reg.nombre) + '</b> (' + fechaE + ')<br>' + lineasE.join('<br>') + '<br>' + L('Horas trabajadas', 'Hours worked', '工作时长') + ': <b>' + (hdE.trabajoMin / 60).toFixed(2) + ' h</b>';
+              }
+            } else {
+              var regsA = [];
+              var todosA = (botHorasApp && botHorasApp.registros) || {};
+              for (var idRA in todosA) { var rA = todosA[idRA]; if (rA && rA.empleadoId === cand[0].id && rA.fecha === fechaE) regsA.push(rA); }
+              regsA.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+              for (var ra = 0; ra < regsA.length; ra++) {
+                var fH = new Date(regsA[ra].ts || 0);
+                var hh = fH.getHours(), mm2 = ('0' + fH.getMinutes()).slice(-2);
+                var ap = hh >= 12 ? 'PM' : 'AM'; var h12 = hh % 12; if (h12 === 0) h12 = 12;
+                lineasE.push('· ' + esc(regsA[ra].tipo) + ': ' + h12 + ':' + mm2 + ' ' + ap);
+              }
+              if (lineasE.length) return '🕐 <b>' + esc(cand[0].reg.nombre) + '</b> (' + fechaE + ')<br>' + lineasE.join('<br>');
+            }
+            return L('No encontré checadas de ', 'No clock-ins found for ', '没找到 ') + '<b>' + esc(cand[0].reg.nombre) + '</b> ' + (ayerE ? L('ayer.', 'yesterday.', '昨天的记录。') : L('hoy.', 'today.', '今天的记录。'));
+          }
+          if (cand.length > 1) return L('Hay varios con ese nombre: ', 'Several people match that name: ', '有几个人叫这个名字：') + cand.map(function (c) { return esc(c.reg.nombre); }).join(', ') + '. ' + L('¿Cuál de todos?', 'Which one?', '是哪一个？');
+        }
         if (trae('aviso', 'alerta', 'alert', '提醒', 'sin puerta', 'no door')) {
           var sinP = 0, sinC = 0;
           for (var ia = 0; ia < d.lista.length; ia++) { if (!d.lista[ia].puerta) sinP++; if (d.lista[ia].estado !== 'Completado') sinC++; }
           var nd2 = 0; for (var idD2 in (datos.duplicadas || {})) nd2++;
-          if (!sinP && !sinC && !nd2) return L('Todo en orden hoy, sin avisos. ✅', 'All clear today, no alerts. ✅', '今天一切正常，没有提醒。✅');
-          var av = '⚠️ ' + L('Avisos de hoy', "Today's alerts", '今天的提醒') + ':<br>';
-          if (sinP) av += '· ' + sinP + ' ' + L('camión(es) sin puerta asignada', 'truck(s) with no door assigned', '辆车没分配门') + '<br>';
-          if (sinC) av += '· ' + sinC + ' ' + L('registro(s) sin completar', 'record(s) not completed', '条记录未完成') + '<br>';
-          if (nd2) av += '· ' + nd2 + ' ' + L('duplicada(s) por revisar', 'duplicate(s) to review', '条重复待确认') + '<br>';
-          return av;
+          var avsR = botAvisosCalc();
+          if (!avsR.length) return L('Todo en orden hoy, sin avisos. ✅', 'All clear today, no alerts. ✅', '今天一切正常，没有提醒。✅');
+          return '⚠️ ' + L('Avisos de hoy', "Today's alerts", '今天的提醒') + ':<br>· ' + avsR.join('<br>· ');
         }
         if (trae('libre', 'free', '空')) {
           var puertasL = (((datos.config || {}).puertas) || []).slice();
@@ -4141,13 +4287,80 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           return '📦 ' + L('Contenedores de hoy: ', "Today's containers: ", '今天的集装箱：') + '<b>' + d.desc + '</b> (' + comp + ' ' + L('completados', 'completed', '已完成') + ')<br>' +
             L('Cargas de hoy: ', "Today's loads: ", '今天的装车：') + d.carg;
         }
+        if (trae('precio', 'cuesta', 'cobras', 'tarifa', 'price', 'cost', '价格', '收费')) {
+          return '🏷️ ' + L('Precios actuales', 'Current prices', '当前价格') + ':<br>' +
+            '· ' + L('Contenedor (descarga): cobras ', 'Container (unload): you charge ', '集装箱（卸柜）：收 ') + '<b>' + fmtDinero(tarifaB) + '</b>' + L(', pagas ', ', you pay ', '，付 ') + fmtDinero(pagoLumper('Descarga')) + ' ' + L('a lumpers', 'to lumpers', '给搬运工') + '<br>' +
+            '· Floor: ' + fmtDinero(precioCarga('Floor')) + ' / ' + fmtDinero(pagoLumper('Floor')) + '<br>' +
+            '· Pallet: ' + fmtDinero(precioCarga('Pallet')) + ' / ' + fmtDinero(pagoLumper('Pallet')) + '<br>' +
+            '· Mixta: ' + fmtDinero(precioCarga('Mixta')) + ' / ' + fmtDinero(pagoLumper('Mixta')) + '<br>' +
+            L('(cobro / pago a lumpers, por unidad)', '(charge / lumper pay, per unit)', '（收费 / 付搬运工，每台）');
+        }
+        if (trae('ayer', 'yesterday', '昨天')) {
+          var fAy = botFechaMas(d.hoyS, -1);
+          var tAy = botTotalesRango(fAy, fAy);
+          return '📦 ' + L('Ayer', 'Yesterday', '昨天') + ' (' + fAy + '):<br>' + tAy.desc + ' ' + L('contenedores', 'containers', '个集装箱') + ' · ' + tAy.carg + ' ' + L('cargas', 'loads', '车货') + '<br>' +
+            L('Ingresos ', 'Revenue ', '收入 ') + fmtDinero(tAy.ing) + ' · ' + L('Margen tras lumpers ', 'Margin after lumpers ', '扣搬运工后 ') + '<b>' + fmtDinero(tAy.ing - tAy.lump) + '</b>';
+        }
+        if (trae('mes', 'month', '月')) {
+          var fMes = d.hoyS.slice(0, 8) + '01';
+          var tMes = botTotalesRango(fMes, d.hoyS);
+          return '🗓️ ' + L('Mes hasta hoy', 'Month to date', '本月至今') + ':<br>' + tMes.desc + ' ' + L('contenedores', 'containers', '个集装箱') + ' · ' + tMes.carg + ' ' + L('cargas', 'loads', '车货') + '<br>' +
+            L('Ingresos ', 'Revenue ', '收入 ') + fmtDinero(tMes.ing) + ' · ' + L('Lumpers ', 'Lumpers ', '搬运工 ') + fmtDinero(tMes.lump) + ' · ' + L('Margen ', 'Margin ', '利润 ') + '<b>' + fmtDinero(tMes.ing - tMes.lump) + '</b>';
+        }
+        if (trae('mejor dia', 'best day', '最好')) {
+          var porDiaB = {};
+          for (var idMB in datos.contenedores) {
+            var cMB = datos.contenedores[idMB];
+            if (cMB && cMB.estado === 'Completado') porDiaB[cMB.fecha] = (porDiaB[cMB.fecha] || 0) + (cMB.operacion === 'Carga' ? precioCarga(cMB.tipoCarga) : tarifaB);
+          }
+          var mejorF = '', mejorV = -1;
+          for (var fMB in porDiaB) if (porDiaB[fMB] > mejorV) { mejorV = porDiaB[fMB]; mejorF = fMB; }
+          if (!mejorF) return L('Todavía no hay días completados para comparar.', 'No completed days to compare yet.', '还没有可比较的完成天数。');
+          var tMB = botTotalesRango(mejorF, mejorF);
+          return '🏆 ' + L('Tu mejor día fue el ', 'Your best day was ', '最好的一天是 ') + '<b>' + mejorF + '</b>: ' + fmtDinero(mejorV) + ' ' + L('de ingresos', 'in revenue', '收入') + ' (' + tMB.desc + ' ' + L('contenedores', 'containers', '个集装箱') + ' · ' + tMB.carg + ' ' + L('cargas', 'loads', '车货') + ').';
+        }
+        if (trae('cuantos lleva', 'cuantos hizo', 'lleva hoy', 'hizo hoy', 'reporto', 'mando')) {
+          var conteoP = {};
+          for (var idPP in datos.contenedores) {
+            var cPP = datos.contenedores[idPP];
+            if (!cPP || cPP.fecha !== d.hoyS) continue;
+            var quienP = String(cPP.lumper || '').replace(/^\s+|\s+$/g, '');
+            if (!quienP || quienP === 'WhatsApp') quienP = cPP.from ? ('+' + String(cPP.from).replace(/\D/g, '')) : 'WhatsApp';
+            conteoP[quienP] = (conteoP[quienP] || 0) + 1;
+          }
+          var halladoP = null;
+          for (var kP2 in conteoP) { var partesKP = botNorm(kP2).split(' '); for (var pk = 0; pk < partesKP.length; pk++) if (partesKP[pk].length >= 3 && (' ' + q + ' ').indexOf(' ' + partesKP[pk] + ' ') >= 0) halladoP = kP2; }
+          if (halladoP) return '📦 <b>' + esc(halladoP) + '</b> ' + L('lleva hoy ', 'has today ', '今天有 ') + '<b>' + conteoP[halladoP] + '</b> ' + L('registro(s) (contenedores + cargas).', 'record(s) (containers + loads).', '条记录（集装箱+装车）。');
+          var arrP = Object.keys(conteoP).map(function (k) { return [k, conteoP[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+          if (!arrP.length) return L('Hoy todavía nadie ha registrado nada por el bot.', 'Nobody has registered anything through the bot yet today.', '今天还没有人通过机器人登记。');
+          var linP = '📦 ' + L('Registros de hoy por persona', "Today's records by person", '今天每人的登记') + ':<br>';
+          for (var ip3 = 0; ip3 < arrP.length; ip3++) linP += '· <b>' + esc(arrP[ip3][0]) + '</b>: ' + arrP[ip3][1] + '<br>';
+          return linP;
+        }
+        if (trae('top', 'mas contenedores', 'quien lleva mas', 'el mejor', 'campeon')) {
+          var tTop = botTotalesRango(botFechaMas(d.hoyS, -6), d.hoyS);
+          var arrT = Object.keys(tTop.porLumper).map(function (k) { return [k, tTop.porLumper[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+          if (!arrT.length) return L('Esta semana aún no hay pagos a lumpers registrados con nombre.', 'No named lumper payments registered this week yet.', '本周还没有登记姓名的搬运工付款。');
+          var linT = '🏆 ' + L('Top de la semana por pago a lumpers', 'Top of the week by lumper pay', '本周搬运工付款排行') + ':<br>';
+          for (var it2 = 0; it2 < Math.min(3, arrT.length); it2++) linT += '· <b>' + esc(arrT[it2][0]) + '</b>: ' + fmtDinero(arrT[it2][1]) + '<br>';
+          return linT;
+        }
+        if (trae('debo', 'pagar a', 'pago pendiente', 'pendiente de pago', 'se le debe', 'cuanto le pago')) {
+          var tSem2 = botTotalesRango(botFechaMas(d.hoyS, -6), d.hoyS);
+          var arrD = Object.keys(tSem2.porLumper).map(function (k) { return [k, tSem2.porLumper[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+          if (!arrD.length) return L('No hay pagos a lumpers con nombre en los últimos 7 días.', 'No named lumper payments in the last 7 days.', '最近7天没有登记姓名的搬运工付款。');
+          var linD = '💵 ' + L('Pago a lumpers generado en los últimos 7 días', 'Lumper pay generated in the last 7 days', '最近7天产生的搬运工付款') + ':<br>';
+          var totD = 0;
+          for (var idd = 0; idd < arrD.length; idd++) { linD += '· <b>' + esc(arrD[idd][0]) + '</b>: ' + fmtDinero(arrD[idd][1]) + '<br>'; totD += arrD[idd][1]; }
+          return linD + L('Total: ', 'Total: ', '总计：') + '<b>' + fmtDinero(totD) + '</b>';
+        }
         if (trae('empleado', 'employee', '员工', 'agrega', 'add')) {
           return L('Para agregar un empleado: entra a la sección <b>Horas</b> del sistema y llena el formulario de arriba — el PIN se genera solo si lo dejas vacío. También se puede desde el panel admin de la tablet.', 'To add an employee: open the <b>Hours</b> section of the system and fill the form at the top — the PIN is generated automatically if you leave it empty. You can also do it from the tablet admin panel.', '添加员工：打开系统的<b>工时</b>板块，填写上方表单，PIN 留空会自动生成。也可以在平板的管理面板里加。');
         }
         if (trae('ayuda', 'help', '帮助', 'puedes', 'can you', 'sabes')) {
-          return L('Puedo decirte: contenedores y cargas de hoy, qué puerta está libre, quién está en turno, el margen, cómo va la semana, avisos y buscar un contenedor por su número. También te llevo a cualquier sección: dime «ir a Finanzas». 🦉', 'I can tell you: containers and loads today, which door is free, who is on shift, the margin, the week so far, alerts, and I can look up a container by number. I can also take you to any section: say "go to Finances". 🦉', '我可以告诉你：今天的集装箱和装车、哪个门空着、谁在岗、利润、本周情况、提醒，也可以按编号查集装箱。还能带你去任何板块：说"去财务"。🦉');
+          return L('Sé todo del sistema 😎: contenedores y cargas de hoy, ayer, la semana y el mes; precios y pagos a lumpers; puertas libres y ocupadas; quién está en turno; a qué hora llegó, comió y se fue cada empleado; cuánto lleva cada quien hoy; tu mejor día; avisos; y busco cualquier contenedor por su número. También te llevo a cualquier sección: dime «ir a Finanzas». 🦉', 'I know the whole system 😎: containers and loads for today, yesterday, the week and the month; prices and lumper payments; free and busy doors; who is on shift; when each employee arrived, took lunch and left; how much each person has today; your best day; alerts; and I can look up any container by number. I can also take you to any section: say "go to Finances". 🦉', '我可以告诉你：今天的集装箱和装车、哪个门空着、谁在岗、利润、本周情况、提醒，也可以按编号查集装箱。还能带你去任何板块：说"去财务"。🦉');
         }
-        return L('Eso todavía no lo sé hacer. 🙈 Pregúntame por contenedores, cargas, puertas, turno, margen, la semana o avisos — o dime «ir a…» y te llevo a una sección.', "I can't do that one yet. 🙈 Ask me about containers, loads, doors, shifts, margin, the week or alerts — or say \"go to…\" and I'll take you to a section.", '这个我还不会。🙈 问我集装箱、装车、门、在岗、利润、本周或提醒，或者说"去…"我带你过去。');
+        return L('Eso todavía no lo sé hacer. 🙈 Pregúntame por contenedores, cargas, puertas, turno, horarios de empleados (¿a qué hora llegó GIO?), margen, precios, la semana, el mes o avisos — o dime «ir a…» y te llevo a una sección.', "I can't do that one yet. 🙈 Ask me about containers, loads, doors, shifts, employee schedules (when did GIO arrive?), margin, prices, the week, the month or alerts — or say \"go to…\" and I'll take you to a section.", '这个我还不会。🙈 问我集装箱、装车、门、在岗、利润、本周或提醒，或者说"去…"我带你过去。');
       }
 
       /* =========================================================
