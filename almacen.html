@@ -5133,7 +5133,7 @@ fijarIdioma('es');
       (cell.est ? pisoOp : pisoTr).push(cell);
     }
     var pisoOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(LOC_X - 1.4, 1, LOC_Z - 1.0), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, pisoOp.length));
-    var pisoTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(LOC_X - 1.4, 1, LOC_Z - 1.0), new THREE.MeshStandardMaterial({ color: 0x9fb6c9, roughness: 1, transparent: true, opacity: 0.16, depthWrite: false }), Math.max(1, pisoTr.length));
+    var pisoTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(LOC_X - 1.4, 1, LOC_Z - 1.0), new THREE.MeshStandardMaterial({ color: 0x9fb6c9, roughness: 1, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, pisoTr.length));
     pisoOpMesh.userData.cells = pisoOp; pisoTrMesh.userData.cells = pisoTr;
     section.add(pisoOpMesh); section.add(pisoTrMesh);
     function alturaPiso(t) { return (1.1 + Math.min(6.5, t / 22)) * altoFactor; }
@@ -5161,7 +5161,8 @@ fijarIdioma('es');
       if (linea <= 14) { var pr = Math.floor((linea - 1) / 2); var centro = -227.5 + 4.75 + pr * 15.195; return centro + (linea % 2 === 1 ? -2.45 : 2.45); }
       var pr2 = Math.floor((linea - 15) / 2); var centro2 = 138.08 + 4.75 + pr2 * 16.06; return centro2 + (linea % 2 === 1 ? -2.45 : 2.45);
     }
-    function rackZ(pos) { return SEC_Z - 202.25 + (pos - 0.5) * (404.5 / 99); }
+    /* El corte 52–54 de los racks (su pasillo de enmedio) queda centrado EXACTO sobre el pasillo central del piso (entre las posiciones 25 y 26). */
+    function rackZ(pos) { return SEC_Z + (pos - 53) * (404.5 / 99); }
     function rackY(niv) { return 0.3 + (niv - 0.5) * 3.4; }
     var rackOp = [], rackTr = [], rackTodas = [];
     var L_, N, P;
@@ -5173,8 +5174,8 @@ fijarIdioma('es');
       rackTodas.push(rc);
       (rc.est ? rackOp : rackTr).push(rc);
     }
-    var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.55, 3.3, 3.95), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOp.length));
-    var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.55, 3.3, 3.95), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, rackTr.length));
+    var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOp.length));
+    var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, rackTr.length));
     rackOpMesh.userData.cells = rackOp; rackTrMesh.userData.cells = rackTr;
     scene.add(rackOpMesh); scene.add(rackTrMesh);
     rackOp.forEach(function (cell, ix) {
@@ -5196,31 +5197,44 @@ fijarIdioma('es');
       var beams = [];
       centros.forEach(function (cx) {
         [-2.45, 2.45].forEach(function (off) {
-          var frente = cx + off + (off > 0 ? 2.45 : -2.45);
+          var frente = cx + off + (off > 0 ? 2.2 : -2.2);
           for (var nv = 0; nv <= 5; nv++) beams.push([frente, 0.35 + nv * 3.4]);
         });
       });
-      var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.42, 404.5), new THREE.MeshStandardMaterial({ color: 0xd97c2b, roughness: 0.7 }), beams.length);
+      var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.65 }), beams.length);
       beams.forEach(function (bm3, ix) {
-        dummy.rotation.set(0, 0, 0); dummy.position.set(bm3[0], bm3[1], SEC_Z); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        dummy.rotation.set(0, 0, 0); dummy.position.set(bm3[0], bm3[1], SEC_Z - 12.26); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         beamMesh.setMatrixAt(ix, dummy.matrix);
       });
       scene.add(beamMesh);
       var postes = [];
       centros.forEach(function (cx) {
-        [-4.6, 4.6].forEach(function (ox) { [-200, -100, 0, 100, 200].forEach(function (oz) { postes.push([cx + ox, SEC_Z + oz]); }); });
+        [-4.6, 4.6].forEach(function (ox) { [-190, -95, 0, 95, 190].forEach(function (oz) { postes.push([cx + ox, SEC_Z - 12.26 + oz]); }); });
       });
-      var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 17.6, 0.42), new THREE.MeshStandardMaterial({ color: 0x3a5a7c, roughness: 0.7 }), postes.length);
+      var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 17.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7 }), postes.length);
       postes.forEach(function (pt, ix) {
         dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 8.9, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         postMesh.setMatrixAt(ix, dummy.matrix);
       });
       scene.add(postMesh);
+      var frontales = [];
+      centros.forEach(function (cx) {
+        [-2.45, 2.45].forEach(function (off) {
+          var fx = cx + off + (off > 0 ? 2.2 : -2.2);
+          for (var pz = 5; pz <= 97; pz += 8) frontales.push([fx, SEC_Z + (pz - 53) * (404.5 / 99)]);
+        });
+      });
+      var frontMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 17.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7 }), frontales.length);
+      frontales.forEach(function (pt, ix) {
+        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 8.9, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        frontMesh.setMatrixAt(ix, dummy.matrix);
+      });
+      scene.add(frontMesh);
     })();
     /* Vigas superiores de cada par de racks */
     var beamMat = new THREE.MeshStandardMaterial({ color: 0x33506e, roughness: 0.8 });
-    for (var b = 0; b < 7; b++) { var bm = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm.position.set(-227.5 + 4.75 + b * 15.195, 17.5, SEC_Z); scene.add(bm); }
-    for (var b2 = 0; b2 < 8; b2++) { var bm2 = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm2.position.set(138.08 + 4.75 + b2 * 16.06, 17.5, SEC_Z); scene.add(bm2); }
+    for (var b = 0; b < 7; b++) { var bm = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm.position.set(-227.5 + 4.75 + b * 15.195, 17.5, SEC_Z - 12.26); scene.add(bm); }
+    for (var b2 = 0; b2 < 8; b2++) { var bm2 = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm2.position.set(138.08 + 4.75 + b2 * 16.06, 17.5, SEC_Z - 12.26); scene.add(bm2); }
 
     /* Etiquetas chicas: líneas A (del lado del escáner) y escaneo */
     var labels = new THREE.Group(); scene.add(labels);
@@ -5254,7 +5268,7 @@ fijarIdioma('es');
       abrirInfo(codigo, cell.clave);
     }
     function seleccionarRack(cell) {
-      seleccionar(cell, rackX(cell.L), rackY(cell.N), rackZ(cell.P), 4.55, 3.3, 3.95);
+      seleccionar(cell, rackX(cell.L), rackY(cell.N), rackZ(cell.P), 4.1, 2.9, 3.55);
       abrirInfo(codigoRack(cell.L, cell.N, cell.P), cell.clave);
     }
     window.__selPiso = seleccionarPiso; window.__selRack = seleccionarRack;
