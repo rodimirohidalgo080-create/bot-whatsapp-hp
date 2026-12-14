@@ -5204,13 +5204,7 @@ fijarIdioma('es');
       if (esKey) etqDinamicas.push({ sp: s, key: textoOKey, x: x, y: y, z: z, scale: scale });
       return s;
     }
-    zoneLabel('recibo', -196, 26, -240, 58, true);
-    zoneLabel('envios', -196, 26, 253, 58, true);
-    zoneLabel('escaneo', SEC_X, 18, SCAN_Z, 46, true);
-    zoneLabel('oficina', -243, 13, -252, 26, true);
-    zoneLabel('RACKS R01–R14', -177, 27, SEC_Z, 52, false);
-    zoneLabel('RACKS R15–R30', 199, 27, SEC_Z, 52, false);
-    zoneLabel('seccion', SEC_X, 34, SEC_Z, 84, true);
+    /* Sin letreros grandes: pedido de Rodimiro 2026-12-13 («elimina las letras grandotas»). Quedan solo las etiquetas chicas de líneas A y del escaneo. */
     for (var li = 0; li < ROWS; li++) {
       var lab = makeLabel('A' + String(li + 1).padStart(2, '0'), { fontSize: 60, scale: 17, bg: 'rgba(18,42,56,.85)', fg: '#ffc94d' });
       lab.position.set(SEC_X + lineX(li), 13, SEC_Z + posZ(0) - 9); labels.add(lab);
