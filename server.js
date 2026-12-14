@@ -779,6 +779,18 @@ try {
   console.log('No se pudo leer cajas.html: ' + e.message);
 }
 
+/* El «Sistema de Almacén» se sirve en /almacen (pedido por Rodimiro el
+   2026-12-13): simulación en línea tipo WeCharmer con el mapa de la nave
+   y el inventario real, conectada EN VIVO al rastreo de folios de
+   /cajas (Firebase /cajas), en español y chino, para mostrarle a China
+   cómo debe trabajar el sistema con folios por caja. */
+var PAGINA_ALMACEN = null;
+try {
+  PAGINA_ALMACEN = fs.readFileSync(path.join(__dirname, 'almacen.html'));
+} catch (e) {
+  console.log('No se pudo leer almacen.html: ' + e.message);
+}
+
 var servidor = http.createServer(function (req, res) {
   var ruta = new URL(req.url, 'http://localhost').pathname;
 
@@ -828,6 +840,17 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de registro de cajas no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/almacen' || ruta === '/almacen.html')) {
+    if (PAGINA_ALMACEN) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(PAGINA_ALMACEN);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página del sistema de almacén no disponible');
     }
     return;
   }
