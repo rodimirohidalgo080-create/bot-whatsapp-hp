@@ -648,6 +648,12 @@
       .contDash .etiqueta.et-duplicada { background: rgba(255,135,135,.18); color: #ff9c9c; }
 
       /* Préstamos (sección personal del Admin) */
+      .vac-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+      .vac-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+      .vac-num { font-size: 1.2rem; font-weight: 800; color: #fff; letter-spacing: .3px; }
+      .vac-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; margin-bottom: 10px; }
+      .vac-datos span { color: #e8f1f8; font-size: .95rem; }
+      .vac-datos i { display: block; font-style: normal; color: #a9c2d8; font-size: .75rem; text-transform: uppercase; letter-spacing: .4px; }
       .prestamosDash .prest-card {
         background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
         border-radius: 12px; padding: 16px; margin-bottom: 14px;
@@ -3667,6 +3673,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         { k: 'horas', n: 'Horas empleados', en: 'Employee hours', zh: '员工工时' },
         { k: 'finanzas', n: 'Finanzas', en: 'Finances', zh: '财务' },
         { k: 'prestamos', n: 'Préstamos', en: 'Loans', zh: '贷款' },
+        { k: 'vacios', n: 'Vacíos WeCharmer', en: 'WeCharmer empties', zh: '空箱上报' },
         { k: 'admin', n: 'Configuración', en: 'Settings', zh: '设置' }
       ];
       var IDIOMA = 'es';
@@ -4423,6 +4430,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         else if (vista === 'horas') h += horasAppHTML();
         else if (vista === 'finanzas') h += finanzasHTML();
         else if (vista === 'prestamos') h += prestamosHTML();
+        else if (vista === 'vacios') h += vaciosHTML();
         else if (vista === 'admin') h += adminHTML();
         app.innerHTML = h + botHTML();
       }
@@ -5118,6 +5126,118 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (filtrados.length > tope) h += '<p class="ayuda">Mostrando los primeros ' + tope + '; usa el buscador para afinar.</p>';
         return h;
       }
+      /* =========================================================
+         VACÍOS WECHARMER — apartado SEPARADO, de solo lectura.
+         Lee únicamente /vaciosWeCharmer y /fotosVacios (raíz de
+         Firebase, fuera de /vl). NO se mezcla ni se conecta con
+         Contenedores, Finanzas ni ninguna otra función de H&P.
+         ========================================================= */
+      var vaciosDatos = null;
+      var vaciosCargando = false;
+      var vaciosPollJSON = null;
+
+      function cargarVacios(forzar) {
+        if (vaciosCargando) return;
+        if (vaciosDatos !== null && !forzar) return;
+        vaciosCargando = true;
+        fbRaiz('/vaciosWeCharmer', function (st, r) {
+          vaciosCargando = false;
+          if (st === 200) vaciosDatos = r || {};
+          else if (vaciosDatos === null) vaciosDatos = {};
+          if (vista === 'vacios') render();
+        });
+      }
+      function vacioFechaTxt(ts) {
+        if (!ts) return '';
+        var d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        return fFecha(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      }
+      function tarjetaVacio(v) {
+        var n = v.numFotos || 0;
+        var t = '<div class="vac-card"><div class="vac-cabeza"><span class="vac-num">' + esc(v.numero || '') + '</span>' +
+          (v.estado === 'Reportado'
+            ? '<span class="etiqueta" style="background:rgba(80,200,120,.18);color:#7ddba3">✅ Reportado en WeCharmer</span>'
+            : '<span class="etiqueta" style="background:rgba(255,201,77,.18);color:#ffc94d">⏳ En cola</span>') + '</div>' +
+          '<div class="vac-datos">' +
+          '<span><i>Reportó</i> ' + esc(v.nombre || v.telefono || '') + '</span>' +
+          '<span><i>Recibido</i> ' + esc(vacioFechaTxt(v.ts)) + '</span>' +
+          (v.tsReporte ? '<span><i>Reportado</i> ' + esc(vacioFechaTxt(v.tsReporte)) + '</span>' : '') +
+          '<span><i>Fotos</i> ' + n + '</span></div>';
+        if (n) t += '<button class="btn btn-claro btn-chico" onclick="verFotosVacio(\'' + v._id + '\')">Ver fotos</button>';
+        return t + '</div>';
+      }
+      function vaciosHTML() {
+        if (vaciosDatos === null) {
+          setTimeout(function () { cargarVacios(false); }, 0);
+          return '<div class="pdash"><div class="panel"><p class="vacio-msg">Cargando vacíos…</p></div></div>';
+        }
+        var arr = [];
+        for (var id in vaciosDatos) arr.push(copiaId(vaciosDatos[id], id));
+        arr.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        var rep = [], pen = [];
+        for (var i = 0; i < arr.length; i++) (arr[i].estado === 'Reportado' ? rep : pen).push(arr[i]);
+        var h = '<div class="pdash"><div class="panel">' +
+          '<div class="fila entre"><div><h2 style="margin:0">📭 Vacíos WeCharmer</h2>' +
+          '<div class="pdash-sub">Fotos de los contenedores reportados vacíos en WeCharmer · Apartado separado: no se mezcla con Contenedores ni con Finanzas</div></div>' +
+          '<button class="btn btn-claro" onclick="cargarVacios(true)">↻ Refrescar</button></div>';
+        if (!arr.length) {
+          h += '<p class="vacio-msg">Todavía no hay vacíos registrados. Cuando el equipo mande fotos con la palabra VACÍO al bot, aquí van a aparecer.</p>';
+        }
+        if (rep.length) {
+          h += '<h3 style="margin:16px 0 8px">✅ Ya reportados (' + rep.length + ')</h3>';
+          for (var a = 0; a < rep.length; a++) h += tarjetaVacio(rep[a]);
+        }
+        if (pen.length) {
+          h += '<h3 style="margin:16px 0 8px">⏳ En cola (' + pen.length + ')</h3>';
+          for (var b = 0; b < pen.length; b++) h += tarjetaVacio(pen[b]);
+        }
+        h += '</div></div>';
+        return h;
+      }
+      function verFotosVacio(id) {
+        var v = (vaciosDatos || {})[id] || {};
+        abrirModal('<h2>Fotos del vacío ' + esc(v.numero || '') + '</h2>' +
+          '<p class="vacio-msg">Cargando fotos…</p>' +
+          '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cerrar</button></div>');
+        fbRaiz('/fotosVacios/' + id, function (st, r) {
+          if (!modalAbierto) return;
+          var h = '<h2>Fotos del vacío ' + esc(v.numero || '') + '</h2>';
+          if (st !== 200 || !r || !Object.keys(r).length) {
+            h += '<p class="vacio-msg">Este registro no tiene fotos guardadas.</p>';
+          } else {
+            h += '<div class="fotos-grid">';
+            for (var k in r) {
+              var f = r[k] || {};
+              var txt = f.ts ? vacioFechaTxt(f.ts) : '';
+              h += '<figure><img src="' + esc(f.data || f.url || '') + '" alt="Foto del contenedor vacío">' +
+                (txt ? '<figcaption>' + esc(txt) + '</figcaption>' : '') + '</figure>';
+            }
+            h += '</div>';
+          }
+          h += '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cerrar</button></div>';
+          document.getElementById('modalCaja').innerHTML = h;
+        });
+      }
+      function refrescarVacios() {
+        if (!sesion || vista !== 'vacios') return;
+        fbRaiz('/vaciosWeCharmer', function (st, r) {
+          if (st !== 200) return;
+          var ahoraJSON = JSON.stringify(r || {});
+          if (vaciosPollJSON === null) { vaciosPollJSON = ahoraJSON; return; }
+          if (ahoraJSON === vaciosPollJSON) return;
+          var ae = document.activeElement;
+          var escribiendo = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+          if (modalAbierto || escribiendo) return;
+          vaciosPollJSON = ahoraJSON;
+          vaciosDatos = null;
+          var scY = window.scrollY || 0;
+          cargarVacios(true);
+          window.scrollTo(0, scY);
+        });
+      }
+
+
       /* ======================
          PRÉSTAMOS — sección personal del Admin (pesos MXN).
          Vive en /vl/prestamos y NO se mezcla con Finanzas ni
@@ -6758,6 +6878,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       setInterval(refrescar, 5000);
       setInterval(function () { if (typeof vista !== 'undefined' && vista === 'finanzas' && typeof sesion !== 'undefined' && sesion) cargarFinanzasApp(); }, 30000);
       setInterval(refrescarHorasApp, 30000);
+      setInterval(refrescarVacios, 30000);
 
       /* =========================================================
          5. IMPRIMIR ETIQUETAS — igual que «Friendly Supervisor»
