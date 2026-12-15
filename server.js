@@ -314,6 +314,39 @@ function enviarReporteMario() {
   });
 }
 
+/* ---------- Aviso para Mario (comando del dueño) ----------
+   Rodimiro escribe «AVISO MARIO» al bot y el bot le manda a Mario
+   el aviso guardado en /avisoMario (campo texto); si no hay texto
+   guardado o falla la lectura, usa el texto por defecto de abajo.
+   Mismo estilo de confirmación que el REPORTE MARIO: distingue
+   «despachado (Twilio aceptó)» y avisa si Mario nunca escribió al
+   bot (revisando /vl/config/lumpers). */
+function enviarAvisoMario() {
+  var TEXTO_DEFECTO = '你好 Mario，通知一下：我们的 WhatsApp 机器人已经设置完成，现在可以自动处理空箱上报。仓库人员将空箱照片发给机器人并注明“VACÍO”，机器人会读取集装箱号，照片会自动上传到 WeCharmer，并发送报空通知（卸空通知）。特此告知。— H&P Logistics\n\nHi Mario, quick note: our WhatsApp bot is now set up to handle empty containers automatically. When the warehouse team sends the empty-container photos to the bot with the word “VACÍO”, the bot reads the container number, and the photos are automatically uploaded to WeCharmer and the empty notice is sent. — H&P Logistics';
+  fb('GET', '/avisoMario', null, function (e, s, rep) {
+    var texto = (rep && rep.texto) ? rep.texto : TEXTO_DEFECTO;
+    var partes = partirTexto(texto, 1400);
+    var i = 0, fallo = '';
+    (function sig() {
+      if (i >= partes.length) { confirmarAviso(fallo, partes.length); return; }
+      enviarTwilioConEstado(MARIO_WHATSAPP, partes[i], function (err, status) {
+        if ((err || status >= 300) && !fallo) fallo = err ? String(err.message || err) : ('HTTP ' + status);
+        i++; sig();
+      });
+    })();
+    function confirmarAviso(fallo, numPartes) {
+      fb('PATCH', '/avisoMario', { enviado: Date.now(), partes: numPartes, error: fallo }, function () {});
+      if (fallo) { enviarRespuesta(AVISO_DUENO, '❌ No se pudo despachar el aviso a Mario (' + fallo + ').'); return; }
+      fb('GET', '/vl/config/lumpers', null, function (eL, sL, lump) {
+        var yaEscribio = !!(lump && lump[MARIO_WHATSAPP]);
+        var msg = numPartes > 1 ? ('✅ Aviso despachado a Mario en ' + numPartes + ' mensajes (Twilio aceptó el envío).') : '✅ Aviso despachado a Mario (Twilio aceptó el envío).';
+        if (!yaEscribio) msg += ' ⚠️ OJO: Mario nunca le ha escrito al bot y WhatsApp puede NO entregar mensajes así. Si no le llega, dile que le mande un «hola» al bot y vuelve a mandar AVISO MARIO.';
+        enviarRespuesta(AVISO_DUENO, msg);
+      });
+    }
+  });
+}
+
 /* ---------- Reporte de contenedor VACÍO para WeCharmer ----------
    Pedido por Rodimiro el 2026-12-14: el mismo bot recibe las fotos
    del contenedor ya vacío, lee el número DESDE LA FOTO (el mismo
@@ -586,6 +619,7 @@ function procesarMensajeNormal(form) {
   if (from === AVISO_DUENO) {
     var cmdMario = String(body || '').trim().toLowerCase().replace(/\s+/g, ' ');
     if (cmdMario === 'reporte mario' || cmdMario === 'enviar reporte' || cmdMario === 'reporte para mario') { enviarReporteMario(); return; }
+    if (cmdMario === 'aviso mario') { enviarAvisoMario(); return; }
     procesarMensajeInterno(form); return;
   }
   var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
