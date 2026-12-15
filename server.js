@@ -314,7 +314,272 @@ function enviarReporteMario() {
   });
 }
 
+/* ---------- Reporte de contenedor VACÍO para WeCharmer ----------
+   Pedido por Rodimiro el 2026-12-14: el mismo bot recibe las fotos
+   del contenedor ya vacío, lee el número DESDE LA FOTO (el mismo
+   OCR con validación del dígito verificador ISO 6346) y lo deja
+   en cola para subirlo a WeCharmer y reportar el vacío.
+   TODO queda FUERA de H&P, por regla expresa de Rodimiro:
+   - El registro vive en /vaciosWeCharmer (raíz, NO bajo /vl).
+   - Las fotos viven en /fotosVacios/<idDelRegistro> (NO en /fotosVL).
+   - Este flujo NUNCA escribe en /vl/contenedores.
+   Detección: si el texto del mensaje o el caption de una foto trae
+   «vacío»/«vacio», el remitente entra en «modo vacío» por 30 min
+   (ventana de tanda por remitente, como la de la puerta en el
+   flujo principal) y TODAS las fotos de esa tanda van SOLO a este
+   flujo. Las fotos sin número legible se estacionan en
+   /fotosVaciosPendientes/<remitente> hasta 12 horas (la misma
+   ventana de /fotosPendientes) y se juntan cuando el número se
+   conoce; las fotos sin número que llegan justo después de un
+   registro se juntan a ese registro (ventana de 4 min, como el
+   candado en el flujo principal). */
+var VENTANA_MODO_VACIO = 30 * 60 * 1000;
+var VENTANA_FOTOS_VACIO = 12 * 60 * 60 * 1000;
+var VENTANA_ADJUNTAR_VACIO = 4 * 60 * 1000;
+
+/* ¿El texto anuncia un contenedor vacío? (sin acentos ni mayúsculas) */
+function esTextoVacio(texto) {
+  var t = String(texto || '').toLowerCase();
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { t = t.replace(/\u00ed/g, 'i').replace(/\u00e1/g, 'a'); }
+  return /\bvacio\b/.test(t);
+}
+
+/* Punto de entrada de los mensajes: primero se revisa si el
+   mensaje es de un contenedor VACÍO (va a su propio flujo, jamás
+   al de H&P); si no, sigue el proceso normal de siempre. */
 function procesarMensaje(form) {
+  var from = form.From || '';
+  var body = form.Body || '';
+  if (!from) { procesarMensajeNormal(form); return; }
+  try {
+    if (esTextoVacio(body)) { flujoVacio(form); return; }
+    /* Sin la palabra «vacío»: solo se desvía si el remitente está
+       en plena tanda de vacío (modo activo hace poco) y el mensaje
+       trae fotos o un número de contenedor; un texto suelto («ok»,
+       la puerta, etc.) sigue su camino normal. */
+    var numMedia0 = parseInt(form.NumMedia || '0', 10) || 0;
+    if (!numMedia0 && !extraerContenedor(body)) { procesarMensajeNormal(form); return; }
+    fb('GET', '/vaciosWeCharmerEstado/' + claveRemitente(from), null, function (eE, sE, est) {
+      if (!eE && est && est.activo && (Date.now() - (est.desde || 0)) < VENTANA_MODO_VACIO) { flujoVacio(form); return; }
+      procesarMensajeNormal(form);
+    });
+  } catch (e) {
+    console.log('Error revisando modo vacío: ' + e.message);
+    procesarMensajeNormal(form);
+  }
+}
+
+/* El flujo del vacío en sí. Todo con callbacks y errores
+   atrapados: un fallo aquí NUNCA tumba el flujo principal. */
+function flujoVacio(form) {
+  var from = form.From || '';
+  var body = form.Body || '';
+  var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
+  var urls = [];
+  for (var i = 0; i < numMedia; i++) {
+    if (form['MediaUrl' + i]) urls.push({ url: form['MediaUrl' + i], tipo: form['MediaContentType' + i] || '' });
+  }
+  var claveFrom = claveRemitente(from);
+  var RUTA_EST = '/vaciosWeCharmerEstado/' + claveFrom;
+  var RUTA_PEND = '/fotosVaciosPendientes/' + claveFrom;
+  var numeroTexto = extraerContenedor(body);
+  var telefono = String(from || '').replace('whatsapp:', '');
+  var nombreRem = telefono;
+
+  try {
+    /* El remitente queda en modo vacío: se renueva la ventana */
+    fb('PATCH', RUTA_EST, { activo: true, desde: Date.now() }, function () {});
+    /* Nombre del remitente (SOLO lectura del mapa de lumpers) */
+    fb('GET', '/vl/config/lumpers', null, function (eL, sL, lumpers) {
+      if (!eL && lumpers && lumpers[from]) nombreRem = String(lumpers[from]);
+      seguir();
+    });
+  } catch (e) {
+    console.log('Error en flujo de vacío: ' + e.message);
+  }
+
+  function seguir() {
+    if (!urls.length) {
+      /* Solo texto: si trae el número, se registra con las fotos
+         estacionadas; si no, queda el modo activo y se le pide
+         que mande las fotos. */
+      if (numeroTexto) { completarVacio(numeroTexto, []); return; }
+      enviarRespuesta(from, '👍 Anotado: modo VACÍO activado. Mándame las fotos del contenedor vacío (que se vea el número en la puerta) y lo dejo en cola para reportarlo en WeCharmer.');
+      return;
+    }
+    /* Descargar todas las fotos del mensaje */
+    var descargadas = new Array(urls.length);
+    var qDesc = urls.length;
+    urls.forEach(function (f, idx) {
+      descargarFoto(f.url, f.tipo, function (d) {
+        descargadas[idx] = d;
+        if (--qDesc === 0) trasDescarga(descargadas);
+      });
+    });
+  }
+
+  function trasDescarga(descargadas) {
+    if (numeroTexto) { completarVacio(numeroTexto, descargadas); return; }
+    /* Sin número en el texto: leerlo de las fotos, una por una
+       (el mismo lector del flujo principal) */
+    var idx = 0;
+    function siguiente() {
+      if (idx >= descargadas.length) { sinNumero(descargadas); return; }
+      var d = descargadas[idx++];
+      if (!d) { siguiente(); return; }
+      leerNumeroDeFoto(d.buffer, function (resFoto) {
+        if (resFoto && resFoto.numero) completarVacio(resFoto.numero, descargadas);
+        else siguiente();
+      });
+    }
+    siguiente();
+  }
+
+  /* Ninguna foto trajo número válido: NO se crea registro. */
+  function sinNumero(descargadas) {
+    /* ¿Acaba de registrar un vacío? Las fotos sin número (el
+       interior vacío, las cajas) se juntan a ESE registro, como
+       el candado en el flujo principal. */
+    fb('GET', RUTA_EST, null, function (eE, sE, est) {
+      est = est || {};
+      if (est.ultimoRegistro && est.ultimoNumero && (Date.now() - (est.ultimoTs || 0)) < VENTANA_ADJUNTAR_VACIO) {
+        adjuntarAVacio(est.ultimoRegistro, est.ultimoNumero, descargadas);
+        return;
+      }
+      estacionarLista(listaDeDescargadas(descargadas), function (n) {
+        if (n > 0) {
+          enviarRespuesta(from, '📸 Recibí tu(s) foto(s) del contenedor vacío, pero no pude leer el número. Mándame una foto más clara del número en la puerta (o el número en un mensaje de texto) y junto tus fotos. Sin el número, el vacío NO se registra.');
+        } else {
+          enviarRespuesta(from, 'No pude descargar tu(s) foto(s). Intenta de nuevo.');
+        }
+      });
+    });
+  }
+
+  function listaDeDescargadas(descargadas) {
+    var lista = [];
+    (descargadas || []).forEach(function (d) {
+      if (d) lista.push({ data: d.dataUrl, hash: d.hash || '', ts: Date.now(), from: from });
+    });
+    return lista;
+  }
+
+  /* Estaciona fotos {data, hash, ts, from} en la ruta de
+     pendientes del remitente; cb(cuantas) */
+  function estacionarLista(lista, cb) {
+    if (!lista.length) { cb(0); return; }
+    var quedan = lista.length, guardadas = 0;
+    lista.forEach(function (f) {
+      fb('POST', RUTA_PEND, { ts: f.ts || Date.now(), from: f.from || from, data: f.data, hash: f.hash || '' }, function (errF, stF, respF) {
+        if (!errF && respF && respF.name) guardadas++;
+        if (--quedan === 0) cb(guardadas);
+      });
+    });
+  }
+
+  /* Junta fotos sin número al vacío que este remitente acaba de
+     registrar (mismo formato y dedupe por hash que /fotosVL) */
+  function adjuntarAVacio(registroId, numero, descargadas) {
+    var validas = (descargadas || []).filter(function (d) { return d; });
+    if (!validas.length) { enviarRespuesta(from, 'No pude descargar tu(s) foto(s). Intenta de nuevo.'); return; }
+    fb('GET', '/fotosVacios/' + registroId, null, function (eF, sF, existentes) {
+      var hashes = {};
+      if (!eF && existentes) {
+        for (var fid in existentes) {
+          if (existentes[fid] && existentes[fid].hash) hashes[existentes[fid].hash] = true;
+        }
+      }
+      var nuevas = [];
+      validas.forEach(function (d) {
+        if (d.hash && hashes[d.hash]) return;
+        if (d.hash) hashes[d.hash] = true;
+        nuevas.push(d);
+      });
+      if (!nuevas.length) {
+        enviarRespuesta(from, '♻️ Esa(s) foto(s) ya estaba(n) en el vacío del contenedor ' + numero + '.');
+        return;
+      }
+      var quedan = nuevas.length, agregadas = 0;
+      nuevas.forEach(function (d) {
+        fb('POST', '/fotosVacios/' + registroId, { ts: Date.now(), from: from, data: d.dataUrl, hash: d.hash || '' }, function (errF2, stF2, respF2) {
+          if (!errF2 && respF2 && respF2.name) agregadas++;
+          if (--quedan === 0) {
+            fb('GET', '/vaciosWeCharmer/' + registroId, null, function (eR, sR, reg) {
+              var total = ((reg && reg.numFotos) || 0) + agregadas;
+              fb('PATCH', '/vaciosWeCharmer/' + registroId, { numFotos: total }, function () {});
+              enviarRespuesta(from, '✅ Foto(s) agregada(s) al vacío del contenedor ' + numero + ': ' + agregadas + '. Total: ' + total + '.');
+            });
+          }
+        });
+      });
+    });
+  }
+
+  /* Con el número conocido: rescata las fotos estacionadas del
+     remitente y crea el registro del vacío con todas las fotos. */
+  function completarVacio(numero, descargadasMsg) {
+    fb('GET', RUTA_PEND, null, function (eP, sP, pend) {
+      var rescatadas = [];
+      if (!eP && pend) {
+        for (var pid in pend) {
+          var pf = pend[pid];
+          if (pf && pf.data && (Date.now() - (pf.ts || 0)) < VENTANA_FOTOS_VACIO) {
+            rescatadas.push({ data: pf.data, hash: pf.hash || '', ts: pf.ts || Date.now(), from: pf.from || from });
+          }
+        }
+      }
+      if (rescatadas.length) fb('DELETE', RUTA_PEND, null, function () {});
+      crearRegistroVacio(numero, rescatadas.concat(listaDeDescargadas(descargadasMsg)));
+    });
+  }
+
+  function crearRegistroVacio(numero, fotos) {
+    /* Sin duplicar la misma imagen dentro de la misma tanda */
+    var hashes = {}, limpias = [];
+    (fotos || []).forEach(function (f) {
+      if (!f || !f.data) return;
+      if (f.hash && hashes[f.hash]) return;
+      if (f.hash) hashes[f.hash] = true;
+      limpias.push(f);
+    });
+    var registro = {
+      numero: numero,
+      telefono: telefono,
+      nombre: nombreRem,
+      fecha: hoyLA(),
+      ts: Date.now(),
+      estado: 'Pendiente',
+      numFotos: 0
+    };
+    fb('POST', '/vaciosWeCharmer', registro, function (eN, sN, respN) {
+      if (eN || !respN || !respN.name) {
+        /* No se pierde nada: las fotos quedan estacionadas */
+        estacionarLista(limpias, function () {});
+        enviarRespuesta(from, 'Hubo un problema guardando el vacío del contenedor ' + numero + '. Intenta de nuevo.');
+        return;
+      }
+      var claveReg = respN.name;
+      var quedan = limpias.length, guardadas = 0;
+      function terminar() {
+        fb('PATCH', '/vaciosWeCharmer/' + claveReg, { numFotos: guardadas }, function () {});
+        fb('PATCH', RUTA_EST, { activo: true, desde: Date.now(), ultimoRegistro: claveReg, ultimoNumero: numero, ultimoTs: Date.now() }, function () {});
+        enviarRespuesta(from, '✅ Vacío registrado: contenedor ' + numero + '. Se subirá a WeCharmer y se reportará vacío.');
+        if (from !== AVISO_DUENO) {
+          enviarRespuesta(AVISO_DUENO, '🆕 Vacío por reportar en WeCharmer: ' + numero + ' (de ' + nombreRem + '). Quedó en cola.');
+        }
+      }
+      if (!quedan) { terminar(); return; }
+      limpias.forEach(function (f) {
+        fb('POST', '/fotosVacios/' + claveReg, { ts: f.ts || Date.now(), from: f.from || from, data: f.data, hash: f.hash || '' }, function (errF, stF, respF) {
+          if (!errF && respF && respF.name) guardadas++;
+          if (--quedan === 0) terminar();
+        });
+      });
+    });
+  }
+}
+
+function procesarMensajeNormal(form) {
   var from = form.From || '';
   var body = form.Body || '';
   if (!from) { procesarMensajeInterno(form); return; }
@@ -901,12 +1166,13 @@ try {
 var PAGINA_EMPLEOS = null;
 try {
   PAGINA_EMPLEOS = fs.readFileSync(path.join(__dirname, 'empleos.html'));
-} catch (e) { console.log('No se pudo leer empleos.html: ' + e.message); }
+} catch (e) {
+  console.log('No se pudo leer empleos.html: ' + e.message);
+}
 var PDF_TAREAS = null;
 try {
   PDF_TAREAS = fs.readFileSync(path.join(__dirname, 'Reporte_Tareas_Configuradas.pdf'));
 } catch (e) { PDF_TAREAS = null; }
-  
 
 /* La app «Registro de Cajas» se sirve en /cajas (pedida por Rodimiro
    el 2026-12-13): dar de alta el folio único de cada caja amarrado a
