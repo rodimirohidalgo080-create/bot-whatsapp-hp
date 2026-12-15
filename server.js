@@ -264,10 +264,12 @@ function partirTexto(texto, max) {
   if (actual) partes.push(actual);
   return partes;
 }
-function enviarTwilioConEstado(to, mensaje, cb) {
+function enviarTwilioConEstado(to, mensaje, cb, mediaUrl) {
   fb('PATCH', '/vl/ultimasRespuestas/' + claveRemitente(to), { texto: mensaje, ts: Date.now(), from: to }, function () {});
   if (!TWILIO_SID || !TWILIO_TOKEN) { cb(new Error('sin credenciales Twilio'), 0); return; }
-  var cuerpo = new URLSearchParams({ From: TWILIO_FROM, To: to, Body: mensaje }).toString();
+  var params = { From: TWILIO_FROM, To: to, Body: mensaje };
+  if (mediaUrl) params.MediaUrl = mediaUrl;
+  var cuerpo = new URLSearchParams(params).toString();
   peticion('https://api.twilio.com/2010-04-01/Accounts/' + TWILIO_SID + '/Messages.json', {
     metodo: 'POST',
     headers: {
@@ -281,25 +283,34 @@ function enviarTwilioConEstado(to, mensaje, cb) {
 function enviarReporteMario() {
   fb('GET', '/reporteMario', null, function (e, s, rep) {
     if (!rep || !rep.texto) { enviarRespuesta(AVISO_DUENO, '⚠️ No hay reporte cargado para Mario.'); return; }
-    var partes = partirTexto(rep.texto, 1400);
-    var i = 0, fallo = '';
-    (function sig() {
-      if (i >= partes.length) {
-        fb('PATCH', '/reporteMario', { enviado: Date.now(), partes: partes.length, error: fallo }, function () {});
-        if (fallo) { enviarRespuesta(AVISO_DUENO, '❌ No se pudo despachar el reporte a Mario (' + fallo + ').'); return; }
-        fb('GET', '/vl/config/lumpers', null, function (eL, sL, lump) {
-          var yaEscribio = !!(lump && lump[MARIO_WHATSAPP]);
-          var msg = '✅ Reporte despachado a Mario en ' + partes.length + ' mensajes (Twilio aceptó el envío).';
-          if (!yaEscribio) msg += ' ⚠️ OJO: Mario nunca le ha escrito al bot y WhatsApp puede NO entregar mensajes así. Si no le llega, dile que le mande un «hola» al bot y vuelve a mandar REPORTE MARIO.';
-          enviarRespuesta(AVISO_DUENO, msg);
-        });
-        return;
-      }
-      enviarTwilioConEstado(MARIO_WHATSAPP, partes[i], function (err, status) {
-        if ((err || status >= 300) && !fallo) fallo = err ? String(err.message || err) : ('HTTP ' + status);
-        i++; sig();
+    var intro = 'WMS 定时任务配置报告 / Reporte de tareas programadas configuradas — HIGO[美西LA01仓] · 2026-12-14. Archivo adjunto / Attached file 📎';
+    var urlPdf = 'https://bot-whatsapp-hp.onrender.com/reporte-tareas.pdf';
+    enviarTwilioConEstado(MARIO_WHATSAPP, intro, function (errI, stI) {
+      if (errI || stI >= 300) { confirmarMario('despacho falló: ' + (errI ? String(errI.message || errI) : ('HTTP ' + stI)), 0); return; }
+      enviarTwilioConEstado(MARIO_WHATSAPP, '📄 Reporte_Tareas_Configuradas.pdf', function (errP, stP) {
+        if (!errP && stP < 300) { confirmarMario('', 0); return; }
+        // El PDF no salió: se manda el reporte en texto, en partes
+        var partes = partirTexto(rep.texto, 1400);
+        var i = 0, fallo = '';
+        (function sig() {
+          if (i >= partes.length) { confirmarMario(fallo, partes.length); return; }
+          enviarTwilioConEstado(MARIO_WHATSAPP, partes[i], function (err, status) {
+            if ((err || status >= 300) && !fallo) fallo = err ? String(err.message || err) : ('HTTP ' + status);
+            i++; sig();
+          });
+        })();
+      }, urlPdf);
+    });
+    function confirmarMario(fallo, partesTexto) {
+      fb('PATCH', '/reporteMario', { enviado: Date.now(), pdf: !partesTexto, partes: partesTexto, error: fallo }, function () {});
+      if (fallo) { enviarRespuesta(AVISO_DUENO, '❌ No se pudo despachar el reporte a Mario (' + fallo + ').'); return; }
+      fb('GET', '/vl/config/lumpers', null, function (eL, sL, lump) {
+        var yaEscribio = !!(lump && lump[MARIO_WHATSAPP]);
+        var msg = partesTexto ? ('✅ El PDF no salió; despaché el reporte a Mario en texto, ' + partesTexto + ' mensajes (Twilio aceptó el envío).') : '✅ Reporte despachado a Mario con el PDF adjunto (Twilio aceptó el envío).';
+        if (!yaEscribio) msg += ' ⚠️ OJO: Mario nunca le ha escrito al bot y WhatsApp puede NO entregar mensajes así. Si no le llega, dile que le mande un «hola» al bot y vuelve a mandar REPORTE MARIO.';
+        enviarRespuesta(AVISO_DUENO, msg);
       });
-    })();
+    }
   });
 }
 
@@ -891,6 +902,10 @@ var PAGINA_EMPLEOS = null;
 try {
   PAGINA_EMPLEOS = fs.readFileSync(path.join(__dirname, 'empleos.html'));
 } catch (e) {
+var PDF_TAREAS = null;
+try {
+  PDF_TAREAS = fs.readFileSync(path.join(__dirname, 'Reporte_Tareas_Configuradas.pdf'));
+} catch (e) { PDF_TAREAS = null; }
   console.log('No se pudo leer empleos.html: ' + e.message);
 }
 
@@ -949,6 +964,16 @@ var servidor = http.createServer(function (req, res) {
     return;
   }
 
+  if (req.method === 'GET' && ruta === '/reporte-tareas.pdf') {
+    if (PDF_TAREAS) {
+      res.writeHead(200, { 'Content-Type': 'application/pdf' });
+      res.end(PDF_TAREAS);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('PDF no disponible');
+    }
+    return;
+  }
   if (req.method === 'GET' && (ruta === '/empleos' || ruta === '/empleos.html' || ruta === '/logistics' || ruta === '/logistics.html')) {
     if (PAGINA_EMPLEOS) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
