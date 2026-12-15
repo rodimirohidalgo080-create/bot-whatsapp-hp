@@ -3903,7 +3903,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         modalAbierto = false;
         document.getElementById('modalFondo').className = '';
         document.getElementById('modalCaja').innerHTML = '';
+        var scY = window.scrollY || 0;
         render();
+        window.scrollTo(0, scY);
       }
       function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
       function errorEnModal(msg) {
