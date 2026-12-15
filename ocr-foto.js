@@ -9,7 +9,10 @@
       foto GIRADA ±90°: en las puertas el número suele ir
       pintado en VERTICAL (letras una debajo de otra) y en la
       orientación normal el OCR no lo lee.
-   3. Si ningún resultado es de nivel A, otra pasada en modo
+   3. Si sigue sin nivel A, la rama VERTICAL (ocr-vertical.js):
+      el número APILADO en columna con glifos derechos se busca
+      por componentes conexos y se lee glifo por glifo.
+   4. Si ningún resultado es de nivel A, otra pasada en modo
       «texto disperso» (PSM 11) sobre las variantes mejoradas.
    Los trabajos se encolan: un solo worker de tesseract.
    ============================================================ */
@@ -24,6 +27,7 @@ var resolverPorDigitos = ocrNumero.resolverPorDigitos;
 var desempatarPorLetras = ocrNumero.desempatarPorLetras;
 var ocrCarga = require('./ocr-carga');
 var extraerCarga = ocrCarga.extraerCarga;
+var ocrVertical = require('./ocr-vertical');
 
 var workerPromise = null;
 var cola = Promise.resolve();
@@ -238,6 +242,21 @@ function leerNumeroDeFoto(buffer, cb) {
           dig = porDigitos(textos);
           if (dig) { elegido = { numero: dig, nivel: 'A' }; patron = true; }
         }
+      }
+      /* Sin nivel A todavía: el número puede ir APILADO en
+         columna vertical (glifos derechos, uno debajo de otro),
+         el formato real de muchas puertas. Ni la pasada normal
+         ni la de la foto girada lo leen (al girar, los glifos
+         quedan de lado). La rama vertical lo busca por
+         componentes + OCR glifo por glifo, con la misma
+         validación ISO 6346. Va ANTES de la rama de cargas y de
+         cualquier pase PSM 11 (ese modo degrada el worker). */
+      if (!elegido || elegido.nivel !== 'A') {
+        try {
+          var vert = await ocrVertical.intentarVertical(worker, buffer);
+          if (vert.patron) patron = true;
+          if (vert.numero) elegido = { numero: vert.numero, nivel: 'A' };
+        } catch (e) { /* sin lectura vertical */ }
       }
       /* Sin número de contenedor: puede ser la foto de una Loading
          List (una CARGA/traila). Se busca su número (#13151LD,

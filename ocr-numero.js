@@ -43,10 +43,10 @@ function digitoOK(num) {
    letra de una lectura y robarle el lugar al verdadero. */
 var PREFIJOS = {};
 [
-  'MSKU', 'MAEU', 'MSCU', 'MSMU', 'MEDU', 'ZCSU', 'JXLU', 'MATU', 'CAAU', 'MIEU', 'MRSU',
+  'MSKU', 'MAEU', 'MSCU', 'MSMU', 'MEDU', 'ZCSU', 'JXLU', 'MATU', 'CAAU', 'MIEU', 'MRSU', 'MRKU',
   'MSNU', 'TGBU', 'UETU', 'CMAU', 'CSNU', 'COSU', 'EGLV', 'EGHU', 'EMCU', 'HLCU',
   'ONEY', 'OOLU', 'YMLU', 'HDMU', 'HMMU', 'WHLU', 'SUDU', 'TCLU', 'TEXU', 'TRHU',
-  'FCIU', 'BEAU', 'GESU', 'SEGU', 'TCNU', 'CRXU', 'CAIU'
+  'FCIU', 'BEAU', 'GESU', 'SEGU', 'TCNU', 'CRXU', 'CAIU', 'TIIU'
 ].forEach(function (p) { PREFIJOS[p] = true; });
 
 function esConocido(p) { return !!PREFIJOS[p]; }
@@ -325,4 +325,4 @@ function extraerConNivel(texto) {
   return null;
 }
 
-module.exports = { extraerNumeroDeTextoOCR: extraerNumeroDeTextoOCR, extraerConNivel: extraerConNivel, detectarPatron: detectarPatron, detectarDigitos: detectarDigitos, resolverPorDigitos: resolverPorDigitos, desempatarPorLetras: desempatarPorLetras, digitoOK: digitoOK };
+module.exports = { extraerNumeroDeTextoOCR: extraerNumeroDeTextoOCR, extraerConNivel: extraerConNivel, detectarPatron: detectarPatron, detectarDigitos: detectarDigitos, resolverPorDigitos: resolverPorDigitos, desempatarPorLetras: desempatarPorLetras, digitoOK: digitoOK, digitoEsperado: digitoEsperado, esConocido: esConocido, valorISO: VAL };
