@@ -5,7 +5,11 @@
    más confiable (ver niveles en ocr-numero.js):
    1. Foto original, imagen mejorada (grande, grises, contraste)
       y recorte superior mejorado (donde va pintado el número).
-   2. Si ningún resultado es de nivel A, otra pasada en modo
+   2. Si así no sale un nivel A, las mismas variantes con la
+      foto GIRADA ±90°: en las puertas el número suele ir
+      pintado en VERTICAL (letras una debajo de otra) y en la
+      orientación normal el OCR no lo lee.
+   3. Si ningún resultado es de nivel A, otra pasada en modo
       «texto disperso» (PSM 11) sobre las variantes mejoradas.
    Los trabajos se encolan: un solo worker de tesseract.
    ============================================================ */
@@ -77,6 +81,21 @@ async function variantes(buffer) {
     console.log('Sin variantes de imagen (jimp): ' + e.message);
   }
   return vars;
+}
+
+/* Variantes con la foto GIRADA (para el número de contenedor
+   en vertical): se gira la imagen ±90° y se reutilizan las
+   MISMAS variantes (original, mejorada, recorte, zona) ya en
+   el marco girado, donde el número queda horizontal. La
+   lectura pasa por la validación ISO 6346 de siempre
+   (extraerConNivel / porDigitos): sin dígito verificador
+   válido no se acepta ningún número de estas pasadas. */
+async function variantesRotadas(buffer, angulo) {
+  var Jimp = require('jimp').Jimp;
+  var img = await Jimp.read(buffer);
+  try { img.rotate(angulo); } catch (e) { img.rotate({ angle: angulo }); }
+  var rotado = await img.getBuffer('image/png');
+  return await variantes(rotado);
 }
 
 /* Elige el mejor resultado: nivel A > B > C; dentro del nivel,
@@ -192,6 +211,34 @@ function leerNumeroDeFoto(buffer, cb) {
       var elegido = elegir(resultados);
       var dig = porDigitos(textos);
       if (dig) { elegido = { numero: dig, nivel: 'A' }; patron = true; }
+      /* Sin nivel A en la orientación normal: el número puede ir
+         pintado en VERTICAL (la foto de puerta típica del equipo
+         de WeCharmer) y solo se lee girando la foto. Se prueban
+         las variantes rotadas ±90° con la MISMA validación ISO
+         6346 (extraerConNivel / elegir / porDigitos). Va ANTES
+         de la rama de cargas y de cualquier pase PSM 11: ese
+         modo degrada el worker y las rotadas saldrían basura. */
+      if (!elegido || elegido.nivel !== 'A') {
+        var angsN = [90, -90];
+        for (var aN = 0; aN < angsN.length; aN++) {
+          if (elegido && elegido.nivel === 'A') break;
+          try {
+            var varsRot = await variantesRotadas(buffer, angsN[aN]);
+            for (i = 0; i < varsRot.length; i++) {
+              rec = await worker.recognize(varsRot[i].buffer);
+              textos.push(rec.data.text);
+              if (detectarPatron(rec.data.text)) patron = true;
+              r = extraerConNivel(rec.data.text);
+              if (r) resultados.push(r);
+              varsRot[i].buffer = null; /* liberar memoria */
+              if (r && r.nivel === 'A') break; /* ya leyó: no gastar más pasadas */
+            }
+          } catch (e) { /* rotación no disponible */ }
+          elegido = elegir(resultados) || elegido;
+          dig = porDigitos(textos);
+          if (dig) { elegido = { numero: dig, nivel: 'A' }; patron = true; }
+        }
+      }
       /* Sin número de contenedor: puede ser la foto de una Loading
          List (una CARGA/traila). Se busca su número (#13151LD,
          #20870) en recortes del encabezado, con corroboración de

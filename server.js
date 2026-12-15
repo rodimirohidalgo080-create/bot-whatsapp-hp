@@ -357,7 +357,9 @@ function enviarAvisoMario() {
    - Las fotos viven en /fotosVacios/<idDelRegistro> (NO en /fotosVL).
    - Este flujo NUNCA escribe en /vl/contenedores.
    Detección: si el texto del mensaje o el caption de una foto trae
-   «vacío»/«vacio», el remitente entra en «modo vacío» por 30 min
+   «vacío»/«vacio» o «finish» (así reporta el equipo de WeCharmer:
+   la foto del número con el caption «Finish»), el remitente entra
+   en «modo vacío» por 30 min
    (ventana de tanda por remitente, como la de la puerta en el
    flujo principal) y TODAS las fotos de esa tanda van SOLO a este
    flujo. Las fotos sin número legible se estacionan en
@@ -365,16 +367,25 @@ function enviarAvisoMario() {
    ventana de /fotosPendientes) y se juntan cuando el número se
    conoce; las fotos sin número que llegan justo después de un
    registro se juntan a ese registro (ventana de 4 min, como el
-   candado en el flujo principal). */
+   candado en el flujo principal). Al activarse este flujo también
+   se rescatan las fotos recientes (30 min) que el flujo normal
+   haya apartado en /fotosPendientes/<remitente> (p. ej. la foto
+   llegó antes que la palabra «vacío»/«finish»): se copian a
+   /fotosVaciosPendientes y se borran del apartado normal, para
+   que NO queden esperando un registro de H&P. */
 var VENTANA_MODO_VACIO = 30 * 60 * 1000;
 var VENTANA_FOTOS_VACIO = 12 * 60 * 60 * 1000;
 var VENTANA_ADJUNTAR_VACIO = 4 * 60 * 1000;
 
-/* ¿El texto anuncia un contenedor vacío? (sin acentos ni mayúsculas) */
+/* ¿El texto anuncia un contenedor vacío? (sin acentos ni
+   mayúsculas). El equipo de WeCharmer suele reportar el vacío
+   con el caption «Finish» (terminaron de descargar = el
+   contenedor ya quedó vacío), así que «finish» dispara este
+   mismo flujo, con la misma ventana y comportamiento. */
 function esTextoVacio(texto) {
   var t = String(texto || '').toLowerCase();
   try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { t = t.replace(/\u00ed/g, 'i').replace(/\u00e1/g, 'a'); }
-  return /\bvacio\b/.test(t);
+  return /\bvacio\b/.test(t) || /\bfinish\b/.test(t);
 }
 
 /* Punto de entrada de los mensajes: primero se revisa si el
@@ -425,7 +436,10 @@ function flujoVacio(form) {
     /* Nombre del remitente (SOLO lectura del mapa de lumpers) */
     fb('GET', '/vl/config/lumpers', null, function (eL, sL, lumpers) {
       if (!eL && lumpers && lumpers[from]) nombreRem = String(lumpers[from]);
-      seguir();
+      /* Antes de seguir: rescatar las fotos recientes que el
+         flujo normal haya apartado de este remitente, para que
+         se junten a ESTE vacío y no a un registro de H&P. */
+      rescatarDePendientesNormal(function () { seguir(); });
     });
   } catch (e) {
     console.log('Error en flujo de vacío: ' + e.message);
@@ -508,6 +522,47 @@ function flujoVacio(form) {
         if (--quedan === 0) cb(guardadas);
       });
     });
+  }
+
+  /* Rescate desde el flujo NORMAL: si este remitente tiene fotos
+     recientes apartadas en /fotosPendientes (llegaron ANTES de la
+     palabra «vacío»/«finish», o con un caption que el flujo normal
+     no supo clasificar), se copian a /fotosVaciosPendientes con
+     el mismo formato {ts, from, data, hash} y se borran del
+     apartado normal SOLO si la copia salió completa. Ventana:
+     30 min (la misma del modo vacío) — son fotos de ESTA tanda;
+     las más viejas se quedan en el flujo normal, intactas.
+     cb() siempre, haya o no rescate: un fallo aquí no detiene
+     el flujo del vacío. */
+  function rescatarDePendientesNormal(cb) {
+    var RUTA_PEND_NORMAL = '/fotosPendientes/' + claveFrom;
+    try {
+      fb('GET', RUTA_PEND_NORMAL, null, function (eN, sN, pendN) {
+        if (eN || !pendN) { cb(); return; }
+        var recientes = [];
+        for (var pid in pendN) {
+          var pf = pendN[pid];
+          if (pf && pf.data && (Date.now() - (pf.ts || 0)) < VENTANA_MODO_VACIO) {
+            recientes.push({ pid: pid, foto: { data: pf.data, hash: pf.hash || '', ts: pf.ts || Date.now(), from: pf.from || from } });
+          }
+        }
+        if (!recientes.length) { cb(); return; }
+        estacionarLista(recientes.map(function (r) { return r.foto; }), function (n) {
+          if (n >= recientes.length) {
+            recientes.forEach(function (r) {
+              fb('DELETE', RUTA_PEND_NORMAL + '/' + r.pid, null, function () {});
+            });
+            console.log('Vacío: rescatada(s) ' + n + ' foto(s) del apartado normal de ' + from + ' a /fotosVaciosPendientes');
+          } else {
+            console.log('Vacío: copia parcial del apartado normal de ' + from + ' (' + n + '/' + recientes.length + '); no se borra nada del apartado normal');
+          }
+          cb();
+        });
+      });
+    } catch (e) {
+      console.log('Error rescatando pendientes del flujo normal: ' + e.message);
+      cb();
+    }
   }
 
   /* Junta fotos sin número al vacío que este remitente acaba de
