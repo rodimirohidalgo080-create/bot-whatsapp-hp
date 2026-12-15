@@ -901,13 +901,12 @@ try {
 var PAGINA_EMPLEOS = null;
 try {
   PAGINA_EMPLEOS = fs.readFileSync(path.join(__dirname, 'empleos.html'));
-} catch (e) {
+} catch (e) { console.log('No se pudo leer empleos.html: ' + e.message); }
 var PDF_TAREAS = null;
 try {
   PDF_TAREAS = fs.readFileSync(path.join(__dirname, 'Reporte_Tareas_Configuradas.pdf'));
 } catch (e) { PDF_TAREAS = null; }
-  console.log('No se pudo leer empleos.html: ' + e.message);
-}
+  
 
 /* La app «Registro de Cajas» se sirve en /cajas (pedida por Rodimiro
    el 2026-12-13): dar de alta el folio único de cada caja amarrado a
