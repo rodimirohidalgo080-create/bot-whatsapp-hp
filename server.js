@@ -283,11 +283,11 @@ function enviarTwilioConEstado(to, mensaje, cb, mediaUrl) {
 function enviarReporteMario() {
   fb('GET', '/reporteMario', null, function (e, s, rep) {
     if (!rep || !rep.texto) { enviarRespuesta(AVISO_DUENO, '⚠️ No hay reporte cargado para Mario.'); return; }
-    var intro = 'WMS 定时任务配置报告 / Reporte de tareas programadas configuradas — HIGO[美西LA01仓] · 2026-12-14. Archivo adjunto / Attached file 📎';
+    var intro = 'WMS 定时任务配置报告 — HIGO[美西LA01仓] · 2026-12-14。附件为 PDF 报告 📎';
     var urlPdf = 'https://bot-whatsapp-hp.onrender.com/reporte-tareas.pdf';
     enviarTwilioConEstado(MARIO_WHATSAPP, intro, function (errI, stI) {
       if (errI || stI >= 300) { confirmarMario('despacho falló: ' + (errI ? String(errI.message || errI) : ('HTTP ' + stI)), 0); return; }
-      enviarTwilioConEstado(MARIO_WHATSAPP, '📄 Reporte_Tareas_Configuradas.pdf', function (errP, stP) {
+      enviarTwilioConEstado(MARIO_WHATSAPP, '📄 WMS 定时任务配置完成报告（见附件）', function (errP, stP) {
         if (!errP && stP < 300) { confirmarMario('', 0); return; }
         // El PDF no salió: se manda el reporte en texto, en partes
         var partes = partirTexto(rep.texto, 1400);
@@ -322,7 +322,7 @@ function enviarReporteMario() {
    «despachado (Twilio aceptó)» y avisa si Mario nunca escribió al
    bot (revisando /vl/config/lumpers). */
 function enviarAvisoMario() {
-  var TEXTO_DEFECTO = '你好 Mario，通知一下：我们的 WhatsApp 机器人已经设置完成，现在可以自动处理空箱上报。仓库人员将空箱照片发给机器人并注明“VACÍO”，机器人会读取集装箱号，照片会自动上传到 WeCharmer，并发送报空通知（卸空通知）。特此告知。— H&P Logistics\n\nHi Mario, quick note: our WhatsApp bot is now set up to handle empty containers automatically. When the warehouse team sends the empty-container photos to the bot with the word “VACÍO”, the bot reads the container number, and the photos are automatically uploaded to WeCharmer and the empty notice is sent. — H&P Logistics';
+  var TEXTO_DEFECTO = '你好 Mario，通知一下：我们的 WhatsApp 机器人已经设置完成，现在可以自动处理空箱上报。仓库人员将空箱照片发给机器人并注明“VACÍO”，机器人会读取集装箱号，照片会自动上传到 WeCharmer，并发送报空通知（卸空通知）。特此告知。— H&P Logistics';
   fb('GET', '/avisoMario', null, function (e, s, rep) {
     var texto = (rep && rep.texto) ? rep.texto : TEXTO_DEFECTO;
     var partes = partirTexto(texto, 1400);
