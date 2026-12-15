@@ -279,13 +279,13 @@ function enviarTwilioConEstado(to, mensaje, cb) {
   }, function (err, status) { cb(err, status); });
 }
 function enviarReporteMario() {
-  fb('GET', '/vl/reporteMario', null, function (e, s, rep) {
+  fb('GET', '/reporteMario', null, function (e, s, rep) {
     if (!rep || !rep.texto) { enviarRespuesta(AVISO_DUENO, '⚠️ No hay reporte cargado para Mario.'); return; }
     var partes = partirTexto(rep.texto, 1400);
     var i = 0, fallo = '';
     (function sig() {
       if (i >= partes.length) {
-        fb('PATCH', '/vl/reporteMario', { enviado: Date.now(), partes: partes.length, error: fallo }, function () {});
+        fb('PATCH', '/reporteMario', { enviado: Date.now(), partes: partes.length, error: fallo }, function () {});
         if (fallo) enviarRespuesta(AVISO_DUENO, '❌ No se pudo enviar el reporte a Mario (' + fallo + '). Puede ser que Mario nunca le ha escrito al bot: pídele que le mande un «hola» al bot y vuelve a enviar el comando REPORTE MARIO.');
         else enviarRespuesta(AVISO_DUENO, '✅ Reporte enviado a Mario en ' + partes.length + ' mensajes.');
         return;
