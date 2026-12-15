@@ -244,10 +244,69 @@ function nombreValido(texto) {
   return t.split(' ').map(function (w) { return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w; }).join(' ');
 }
 
+/* ---------- Reporte para Mario (comando del dueño) ----------
+   Rodimiro escribe «REPORTE MARIO» al bot y el bot le envía a Mario
+   el reporte guardado en /vl/reporteMario, en partes de <=1400
+   caracteres, y le confirma al dueño si se envió o qué falló. */
+var MARIO_WHATSAPP = 'whatsapp:+19098198536';
+function partirTexto(texto, max) {
+  var partes = [], actual = '';
+  var lineas = String(texto || '').split('\n');
+  for (var i = 0; i < lineas.length; i++) {
+    var ln = lineas[i];
+    while (ln.length > max) {
+      if (actual) { partes.push(actual); actual = ''; }
+      partes.push(ln.slice(0, max)); ln = ln.slice(max);
+    }
+    if (actual && (actual.length + 1 + ln.length) > max) { partes.push(actual); actual = ln; }
+    else actual = actual ? actual + '\n' + ln : ln;
+  }
+  if (actual) partes.push(actual);
+  return partes;
+}
+function enviarTwilioConEstado(to, mensaje, cb) {
+  fb('PATCH', '/vl/ultimasRespuestas/' + claveRemitente(to), { texto: mensaje, ts: Date.now(), from: to }, function () {});
+  if (!TWILIO_SID || !TWILIO_TOKEN) { cb(new Error('sin credenciales Twilio'), 0); return; }
+  var cuerpo = new URLSearchParams({ From: TWILIO_FROM, To: to, Body: mensaje }).toString();
+  peticion('https://api.twilio.com/2010-04-01/Accounts/' + TWILIO_SID + '/Messages.json', {
+    metodo: 'POST',
+    headers: {
+      'Authorization': 'Basic ' + Buffer.from(TWILIO_SID + ':' + TWILIO_TOKEN).toString('base64'),
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Content-Length': Buffer.byteLength(cuerpo)
+    },
+    cuerpo: cuerpo
+  }, function (err, status) { cb(err, status); });
+}
+function enviarReporteMario() {
+  fb('GET', '/vl/reporteMario', null, function (e, s, rep) {
+    if (!rep || !rep.texto) { enviarRespuesta(AVISO_DUENO, '⚠️ No hay reporte cargado para Mario.'); return; }
+    var partes = partirTexto(rep.texto, 1400);
+    var i = 0, fallo = '';
+    (function sig() {
+      if (i >= partes.length) {
+        fb('PATCH', '/vl/reporteMario', { enviado: Date.now(), partes: partes.length, error: fallo }, function () {});
+        if (fallo) enviarRespuesta(AVISO_DUENO, '❌ No se pudo enviar el reporte a Mario (' + fallo + '). Puede ser que Mario nunca le ha escrito al bot: pídele que le mande un «hola» al bot y vuelve a enviar el comando REPORTE MARIO.');
+        else enviarRespuesta(AVISO_DUENO, '✅ Reporte enviado a Mario en ' + partes.length + ' mensajes.');
+        return;
+      }
+      enviarTwilioConEstado(MARIO_WHATSAPP, partes[i], function (err, status) {
+        if ((err || status >= 300) && !fallo) fallo = err ? String(err.message || err) : ('HTTP ' + status);
+        i++; sig();
+      });
+    })();
+  });
+}
+
 function procesarMensaje(form) {
   var from = form.From || '';
   var body = form.Body || '';
-  if (!from || from === AVISO_DUENO) { procesarMensajeInterno(form); return; }
+  if (!from) { procesarMensajeInterno(form); return; }
+  if (from === AVISO_DUENO) {
+    var cmdMario = String(body || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (cmdMario === 'reporte mario' || cmdMario === 'enviar reporte' || cmdMario === 'reporte para mario') { enviarReporteMario(); return; }
+    procesarMensajeInterno(form); return;
+  }
   var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
   var numeroTexto0 = extraerContenedor(body);
   var puertaTexto0 = extraerPuerta(body);
