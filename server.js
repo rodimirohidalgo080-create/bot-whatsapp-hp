@@ -286,8 +286,13 @@ function enviarReporteMario() {
     (function sig() {
       if (i >= partes.length) {
         fb('PATCH', '/reporteMario', { enviado: Date.now(), partes: partes.length, error: fallo }, function () {});
-        if (fallo) enviarRespuesta(AVISO_DUENO, '❌ No se pudo enviar el reporte a Mario (' + fallo + '). Puede ser que Mario nunca le ha escrito al bot: pídele que le mande un «hola» al bot y vuelve a enviar el comando REPORTE MARIO.');
-        else enviarRespuesta(AVISO_DUENO, '✅ Reporte enviado a Mario en ' + partes.length + ' mensajes.');
+        if (fallo) { enviarRespuesta(AVISO_DUENO, '❌ No se pudo despachar el reporte a Mario (' + fallo + ').'); return; }
+        fb('GET', '/vl/config/lumpers', null, function (eL, sL, lump) {
+          var yaEscribio = !!(lump && lump[MARIO_WHATSAPP]);
+          var msg = '✅ Reporte despachado a Mario en ' + partes.length + ' mensajes (Twilio aceptó el envío).';
+          if (!yaEscribio) msg += ' ⚠️ OJO: Mario nunca le ha escrito al bot y WhatsApp puede NO entregar mensajes así. Si no le llega, dile que le mande un «hola» al bot y vuelve a mandar REPORTE MARIO.';
+          enviarRespuesta(AVISO_DUENO, msg);
+        });
         return;
       }
       enviarTwilioConEstado(MARIO_WHATSAPP, partes[i], function (err, status) {
