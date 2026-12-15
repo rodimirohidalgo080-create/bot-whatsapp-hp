@@ -3684,9 +3684,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!u) return [];
         if (u.rol === 'Admin') return todas;
         if (u.permisos instanceof Array) {
-          var copia = u.permisos.slice();
-          if (copia.indexOf('hoy') < 0) copia.unshift('hoy');
-          return copia;
+          return u.permisos.slice();
         }
         return ['hoy', 'contenedores', 'muelle', 'produccion', 'reloj', 'etiquetas'];
       }
