@@ -347,6 +347,66 @@ function enviarAvisoMario() {
   });
 }
 
+/* ---------- Aviso al equipo de descarga (comando del dueño) ----------
+   Rodimiro escribe «AVISO EQUIPO» al bot y el bot manda a TODOS los
+   que envían fotos de contenedores el aviso guardado en /avisoEquipo
+   (raíz, campo texto). Destinatarios: los registrados en
+   /vl/config/lumpers MÁS los números que aparecen como remitentes en
+   /vl/duplicadas. Se excluye siempre al dueño y a Mario. Al terminar,
+   el bot confirma al dueño por persona: aceptado por Twilio o el
+   error (p. ej. ventana de 24h cerrada) y guarda el detalle en
+   /avisoEquipo (enviado, resultados). */
+function enviarAvisoEquipo() {
+  fb('GET', '/avisoEquipo', null, function (e, s, rep) {
+    if (!rep || !rep.texto) { enviarRespuesta(AVISO_DUENO, '⚠️ No hay aviso cargado para el equipo.'); return; }
+    fb('GET', '/vl/config/lumpers', null, function (eL, sL, lumpers) {
+      fb('GET', '/vl/duplicadas', null, function (eD, sD, dups) {
+        var dest = {}, nombres = {};
+        lumpers = lumpers || {};
+        Object.keys(lumpers).forEach(function (k) { dest[k] = true; nombres[k] = String(lumpers[k]); });
+        dups = dups || {};
+        Object.keys(dups).forEach(function (k) {
+          var f = dups[k] && dups[k].from ? String(dups[k].from) : '';
+          if (/^\+\d{7,}$/.test(f)) { var w = 'whatsapp:' + f; dest[w] = true; if (!nombres[w]) nombres[w] = ''; }
+        });
+        delete dest[AVISO_DUENO];
+        delete dest[MARIO_WHATSAPP];
+        var lista = Object.keys(dest);
+        if (!lista.length) { enviarRespuesta(AVISO_DUENO, '⚠️ No encontré destinatarios del equipo.'); return; }
+        var partes = partirTexto(rep.texto, 1400);
+        var resultados = {}, fallos = 0, i = 0;
+        (function sigNum() {
+          if (i >= lista.length) { confirmarEquipo(); return; }
+          var to = lista[i]; i++;
+          var j = 0, falloNum = '';
+          (function sigParte() {
+            if (j >= partes.length) {
+              resultados[to] = falloNum ? ('error: ' + falloNum) : 'aceptado';
+              if (falloNum) fallos++;
+              sigNum(); return;
+            }
+            enviarTwilioConEstado(to, partes[j], function (err, status) {
+              if ((err || status >= 300) && !falloNum) falloNum = err ? String(err.message || err) : ('HTTP ' + status);
+              j++; sigParte();
+            });
+          })();
+        })();
+        function confirmarEquipo() {
+          fb('PATCH', '/avisoEquipo', { enviado: Date.now(), resultados: resultados }, function () {});
+          var lineas = lista.map(function (to) {
+            var nom = nombres[to] ? (nombres[to] + ' ') : '';
+            return (resultados[to] === 'aceptado' ? '✅ ' : '❌ ') + nom + '(' + to.replace('whatsapp:', '') + ')' + (resultados[to] === 'aceptado' ? '' : ' — ' + resultados[to]);
+          });
+          var msg = (fallos === 0)
+            ? ('✅ Aviso despachado al equipo: Twilio aceptó el envío a los ' + lista.length + '.\n' + lineas.join('\n') + '\nOJO: «aceptado» no es «entregado»; si alguien lleva más de 24h sin escribirle al bot, WhatsApp puede no entregarlo hasta que le escriba de nuevo.')
+            : ('⚠️ Aviso despachado con ' + fallos + ' fallo(s) de ' + lista.length + ':\n' + lineas.join('\n'));
+          enviarRespuesta(AVISO_DUENO, msg);
+        }
+      });
+    });
+  });
+}
+
 /* ---------- Reporte de contenedor VACÍO para WeCharmer ----------
    Pedido por Rodimiro el 2026-12-14: el mismo bot recibe las fotos
    del contenedor ya vacío, lee el número DESDE LA FOTO (el mismo
@@ -675,6 +735,7 @@ function procesarMensajeNormal(form) {
     var cmdMario = String(body || '').trim().toLowerCase().replace(/\s+/g, ' ');
     if (cmdMario === 'reporte mario' || cmdMario === 'enviar reporte' || cmdMario === 'reporte para mario') { enviarReporteMario(); return; }
     if (cmdMario === 'aviso mario') { enviarAvisoMario(); return; }
+    if (cmdMario === 'aviso equipo') { enviarAvisoEquipo(); return; }
     procesarMensajeInterno(form); return;
   }
   var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
