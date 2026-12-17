@@ -743,7 +743,7 @@
       .hoyDash .hoy-cols:first-of-type { margin-top: 0; }
 
       /* Transiciones suaves: nada de cambios bruscos */
-      html { scroll-behavior: smooth; }
+      html { scroll-behavior: auto; }
       * { -webkit-tap-highlight-color: transparent; }
       .btn, button, .pestana, .cal-celda, .puerta, .reg-card, input, select, textarea {
         transition: background-color .18s ease, color .18s ease, border-color .18s ease,
@@ -3845,7 +3845,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (modalAbierto || escribiendo) { pintarSync(); return; }
           var scY = window.scrollY || 0;
           render();
-          window.scrollTo(0, scY);
+          fijarScroll(scY);
         });
       }
       function pintarSync() {
@@ -3882,7 +3882,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             horasPollJSON = ahoraJSON;
             var scY = window.scrollY || 0;
             render();
-            window.scrollTo(0, scY);
+            fijarScroll(scY);
           });
         });
       }
@@ -3917,13 +3917,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         document.body.style.right = '';
         document.body.style.width = '';
       }
+      /* Restaura el scroll de forma INSTANTANEA y lo repite en los dos
+         frames siguientes: en iOS Safari un solo scrollTo tras quitar
+         el bloqueo del body (position:fixed) se pierde porque el
+         navegador recalcula la altura de la pagina despues. */
+      function fijarScroll(y) {
+        window.scrollTo(0, y);
+        requestAnimationFrame(function () {
+          window.scrollTo(0, y);
+          requestAnimationFrame(function () { window.scrollTo(0, y); });
+        });
+      }
       function cerrarModal() {
         modalAbierto = false;
         document.getElementById('modalFondo').className = '';
         document.getElementById('modalCaja').innerHTML = '';
+        var yCerrar = scrollBloqueado;
         desbloquearScroll();
         render();
-        window.scrollTo(0, scrollBloqueado);
+        fijarScroll(yCerrar);
       }
       function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
       function errorEnModal(msg) {
@@ -4440,7 +4452,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var ps0 = permisosDe(((datos.config || {}).usuarios || {})[sesion.id]);
           vista = ps0.length ? ps0[0] : 'contenedores';
         }
-        var scYRender = window.scrollY || 0;
+        var scYRender = (document.body.style.position === 'fixed') ? scrollBloqueado : (window.scrollY || 0);
         var h = encabezadoHTML();
         if (vista === 'hoy') h += hoyHTML();
         else if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
@@ -4454,8 +4466,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         else if (vista === 'vacios') h += vaciosHTML();
         else if (vista === 'admin') h += adminHTML();
         app.innerHTML = h + botHTML();
-        if (saltoVista) { saltoVista = false; window.scrollTo(0, 0); }
-        else { window.scrollTo(0, scYRender); }
+        if (saltoVista) { saltoVista = false; fijarScroll(0); }
+        else { fijarScroll(scYRender); }
       }
       function reintentar() { cargarTodo(function () { render(); }); }
       function irA(v) { vista = v; diaSel = null; saltoVista = true; render(); }
@@ -5256,7 +5268,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           vaciosDatos = null;
           var scY = window.scrollY || 0;
           cargarVacios(true);
-          window.scrollTo(0, scY);
+          fijarScroll(scY);
         });
       }
 
@@ -6268,8 +6280,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         modalAbierto = false;
         document.getElementById('modalFondo').className = '';
         document.getElementById('modalCaja').innerHTML = '';
+        var ySin = scrollBloqueado;
         desbloquearScroll();
-        window.scrollTo(0, scrollBloqueado);
+        fijarScroll(ySin);
       }
 
       /* ---------- Registros ---------- */
