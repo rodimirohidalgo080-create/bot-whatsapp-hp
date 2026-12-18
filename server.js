@@ -37,6 +37,7 @@
 'use strict';
 
 var http = require('http');
+var zlib = require('zlib');
 var https = require('https');
 var path = require('path');
 var crypto = require('crypto');
@@ -1348,6 +1349,25 @@ try {
   console.log('No se pudo leer almacen.html: ' + e.message);
 }
 
+
+/* Sirve una página HTML comprimida con gzip cuando el navegador lo
+   acepta (2026-12-17): la página de control pesa ~1 MB y con señal
+   débil de celular no terminaba de bajar; con gzip baja ~3 veces
+   menos. La versión comprimida se cachea junto al buffer. */
+function enviarPagina(req, res, buf) {
+  var ae = String((req.headers && req.headers['accept-encoding']) || '');
+  if (ae.indexOf('gzip') !== -1) {
+    if (!buf.__gz) { try { buf.__gz = zlib.gzipSync(buf, { level: 9 }); } catch (e) { buf.__gz = null; } }
+    if (buf.__gz) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' });
+      res.end(buf.__gz);
+      return;
+    }
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(buf);
+}
+
 var servidor = http.createServer(function (req, res) {
   var ruta = new URL(req.url, 'http://localhost').pathname;
 
@@ -1359,8 +1379,7 @@ var servidor = http.createServer(function (req, res) {
 
   if (req.method === 'GET' && (ruta === '/horas' || ruta === '/horas.html')) {
     if (PAGINA_HORAS) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(PAGINA_HORAS);
+      enviarPagina(req, res, PAGINA_HORAS);
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de horas no disponible');
@@ -1370,8 +1389,7 @@ var servidor = http.createServer(function (req, res) {
 
   if (req.method === 'GET' && (ruta === '/control' || ruta === '/control.html')) {
     if (PAGINA_CONTROL) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(PAGINA_CONTROL);
+      enviarPagina(req, res, PAGINA_CONTROL);
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página del sistema no disponible');
@@ -1391,8 +1409,7 @@ var servidor = http.createServer(function (req, res) {
   }
   if (req.method === 'GET' && (ruta === '/empleos' || ruta === '/empleos.html' || ruta === '/logistics' || ruta === '/logistics.html')) {
     if (PAGINA_EMPLEOS) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(PAGINA_EMPLEOS);
+      enviarPagina(req, res, PAGINA_EMPLEOS);
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de empleos no disponible');
@@ -1402,8 +1419,7 @@ var servidor = http.createServer(function (req, res) {
 
   if (req.method === 'GET' && (ruta === '/cajas' || ruta === '/cajas.html')) {
     if (PAGINA_CAJAS) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(PAGINA_CAJAS);
+      enviarPagina(req, res, PAGINA_CAJAS);
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de registro de cajas no disponible');
@@ -1413,8 +1429,7 @@ var servidor = http.createServer(function (req, res) {
 
   if (req.method === 'GET' && (ruta === '/almacen' || ruta === '/almacen.html')) {
     if (PAGINA_ALMACEN) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(PAGINA_ALMACEN);
+      enviarPagina(req, res, PAGINA_ALMACEN);
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página del sistema de almacén no disponible');
