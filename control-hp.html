@@ -3561,6 +3561,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (s === null || s === undefined) return '';
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
+      function nombreBonito(n) { var s = String(n === null || n === undefined ? '' : n).trim(); if (!s) return ''; return s.split(/\s+/).map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }).join(' '); } /* Saludo de Hoy: la llamada existia pero la funcion se perdio en una edicion; sin ella el arranque con sesion moria y la app se quedaba en «Cargando...» (corregido 2026-12-17). */
       function pad2(n) { return (n < 10 ? '0' : '') + n; }
       function fFecha(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
       function pFecha(s) { var p = String(s).split('-'); return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)); }
