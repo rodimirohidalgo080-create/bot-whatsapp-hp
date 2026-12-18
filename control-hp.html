@@ -3608,6 +3608,107 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       ];
       var IDIOMA = 'es';
       function L(es, en, zh) { return IDIOMA === 'en' ? en : (IDIOMA === 'zh' ? zh : es); }
+
+      /* ---------- Traducción total de la interfaz (en/zh) ----------
+         Diccionario es -> [en, zh] aplicado sobre el texto ya pintado
+         (nodos de texto, placeholders y titles) cada vez que la página
+         cambia. Los datos del usuario (números, nombres, contenedores)
+         no están en el diccionario y nunca se tocan. */
+      var TRAD_EXACT = {"Bienvenido": ["Welcome", "欢迎"], "Buenos días,": ["Good morning,", "早上好，"], "Buenas tardes,": ["Good afternoon,", "下午好，"], "Buenas noches,": ["Good night,", "晚安，"], "Inicia sesión para continuar": ["Sign in to continue", "请登录以继续"], "Entrar al sistema": ["Sign in", "登录系统"], "Escribe tu usuario": ["Type your username", "输入用户名"], "PIN de 4 dígitos": ["4-digit PIN", "4位PIN码"], "Usuario": ["User", "用户"], "Salir": ["Log out", "退出"], "conectado": ["connected", "已连接"], "Estado:": ["Status:", "状态："], "↻ Refrescar": ["↻ Refresh", "↻ 刷新"], "Hoy": ["Today", "今天"], "Contenedores": ["Containers", "集装箱"], "Mapa del muelle": ["Dock map", "码头地图"], "Producción": ["Production", "生产"], "Reloj": ["Time clock", "考勤"], "Imprimir etiquetas": ["Print labels", "打印标签"], "Horas empleados": ["Employee hours", "员工工时"], "Finanzas": ["Finances", "财务"], "Préstamos": ["Loans", "贷款"], "Vacíos WeCharmer": ["WeCharmer empties", "WeCharmer 空柜"], "📭 Vacíos WeCharmer": ["📭 WeCharmer empties", "📭 WeCharmer 空柜"], "Configuración": ["Settings", "设置"], "Admin": ["Admin", "管理员"], "Solo vista": ["View only", "只读"], "Hoy en H&P": ["Today at H&P", "H&P 今日"], "En turno ahora": ["On shift now", "现在在岗"], "EN TURNO AHORA": ["ON SHIFT NOW", "现在在岗"], "Nadie en turno ahorita.": ["No one is on shift right now.", "现在没有人在岗。"], "Hay registros de hoy sin puerta": ["There are records today with no door", "今天有记录未分配门位"], "Puertas hoy": ["Doors today", "今日门位"], "Semana hasta hoy": ["Week to date", "本周至今"], "En turno": ["On shift", "在岗"], "En comida": ["At lunch", "用餐中"], "Ahora": ["Now", "现在"], "Contenedores de hoy": ["Today's containers", "今日集装箱"], "CONTENEDORES HOY": ["CONTAINERS TODAY", "今日集装箱"], "CARGAS HOY": ["LOADS TODAY", "今日装载"], "Calendario": ["Calendar", "日历"], "Toca un día para ver sus contenedores.": ["Tap a day to see its containers.", "点击某天查看其集装箱。"], "Mes": ["Month", "月"], "Semana": ["Week", "周"], "Lista": ["List", "列表"], "Todas": ["All", "全部"], "Completado": ["Completed", "已完成"], "Pendiente": ["Pending", "待处理"], "Entregado": ["Delivered", "已交付"], "Recibido": ["Received", "已收到"], "Puerta": ["Door", "门位"], "Sin puerta": ["No door", "无门位"], "Reportó": ["Reported by", "上报人"], "Fotos": ["Photos", "照片"], "Ver fotos": ["View photos", "查看照片"], "⏳ En cola": ["⏳ In queue", "⏳ 排队中"], "🔎 Buscar contenedor o carga": ["🔎 Search container or load", "🔎 搜索集装箱或装载"], "Escribe el número… ej. MSMU6993610 o 20801": ["Type the number… e.g. MSMU6993610 or 20801", "输入编号…例如 MSMU6993610 或 20801"], "Detalle por puerta": ["Detail by door", "按门位明细"], "Reparto por puerta": ["Breakdown by door", "按门位分布"], "Producción por puerta": ["Production by door", "按门位产量"], "Detalle por trabajador": ["Detail by worker", "按工人明细"], "Costo por trabajador": ["Cost per worker", "每位工人成本"], "Costo de personal": ["Staff cost", "人员成本"], "Trabajador": ["Worker", "工人"], "Sin camión ahorita": ["No truck right now", "现在没有卡车"], "Libre": ["Free", "空闲"], "Ocupada": ["Occupied", "占用"], "Qué camión está en cada puerta hoy": ["Which truck is at each door today", "今天每扇门是哪辆卡车"], "Todavía no hay puertas configuradas. Agrégalas en Configuración, sección Puertas del muelle.": ["No doors configured yet. Add them in Settings, Dock doors section.", "尚未配置门位。请在设置中的码头门位部分添加。"], "Sin puertas configuradas todavía.": ["No doors configured yet.", "尚未配置门位。"], "Cargas de hoy": ["Today's loads", "今日装载"], "Cargas": ["Loads", "装载"], "Carga": ["Load", "装载"], "Reloj de personal con registro fotográfico": ["Staff time clock with photo check-in", "带拍照打卡的员工考勤"], "Reloj del personal": ["Staff clock", "员工考勤"], "Entradas, salidas y horas del equipo": ["Team check-ins, check-outs and hours", "团队的打卡与工时"], "Cargando estado del personal…": ["Loading staff status…", "正在加载人员状态…"], "Cargando registros…": ["Loading records…", "正在加载记录…"], "Cargando H&P Connect…": ["Loading H&P Connect…", "正在加载 H&P Connect…"], "Cargando…": ["Loading…", "加载中…"], "Genera una etiqueta con código QR para una ubicación, caja o artículo — y luego imprímela.": ["Generate a label with a QR code for a location, box or item — then print it.", "为库位、箱子或物品生成带二维码的标签，然后打印。"], "Ubicación": ["Location", "库位"], "Caja": ["Box", "箱子"], "Artículo": ["Item", "物品"], "CÓDIGO DE UBICACIÓN": ["LOCATION CODE", "库位编码"], "Código grande": ["Large code", "大编码"], "QR grande": ["Large QR", "大二维码"], "Estándar": ["Standard", "标准"], "Estante": ["Shelf", "货架"], "Estilo": ["Style", "样式"], "Horizontal": ["Horizontal", "横向"], "Mostrar fecha/hora": ["Show date/time", "显示日期时间"], "Pie de FS": ["FS footer", "FS 页脚"], "El QR contiene el código de ubicación — escanéalo en el piso para abrir la ubicación.": ["The QR holds the location code — scan it on the floor to open the location.", "二维码包含库位编码——在现场扫码即可打开该库位。"], "Cada ubicación se imprime como su propia etiqueta en un solo diálogo.": ["Each location prints as its own label in a single dialog.", "每个库位在同一个对话框中打印为独立标签。"], "Imprimir un rango de ubicaciones": ["Print a range of locations", "打印库位范围"], "Imprimir una línea completa de ubicaciones": ["Print a full line of locations", "打印整行库位"], "Vista previa": ["Preview", "预览"], "🏷️ Imprimir etiqueta": ["🏷️ Print label", "🏷️ 打印标签"], "📄 Descargar PDF": ["📄 Download PDF", "📄 下载 PDF"], "📦 No está en el sistema": ["📦 Not in the system", "📦 系统中没有"], "🏷 Picking 4×4": ["🏷 Picking 4×4", "🏷 拣货 4×4"], "🗄 Estante 4×2": ["🗄 Shelf 4×2", "🗄 货架 4×2"], "🅰 Letrero de pasillo": ["🅰 Aisle sign", "🅰 通道牌"], "💬 Mensaje": ["💬 Message", "💬 消息"], "Flechas hacia arriba ↑ ↑": ["Arrows up ↑ ↑", "向上箭头 ↑ ↑"], "Flechas ↓ ↓ junto al QR": ["Arrows ↓ ↓ next to the QR", "二维码旁的箭头 ↓ ↓"], "Horas": ["Hours", "工时"], "Semana de pago": ["Pay week", "工资周"], "Empleados de la app": ["App employees", "应用员工"], "Forklift drivers — app de la tablet": ["Forklift drivers — tablet app", "叉车司机——平板应用"], "Agregar empleado": ["Add employee", "添加员工"], "Nombre": ["Name", "姓名"], "Puesto": ["Position", "岗位"], "Tarifa": ["Rate", "时薪"], "Tarifa por hora ($)": ["Hourly rate ($)", "时薪（$）"], "PIN para la tablet": ["Tablet PIN", "平板 PIN"], "Cambiar PIN": ["Change PIN", "修改 PIN"], "Borrar": ["Delete", "删除"], "Núm.": ["No.", "编号"], "Finanzas y reportes para administración": ["Finances and reports for management", "管理层财务与报表"], "Ingresos, costos y lo que te queda, en el rango elegido": ["Income, costs and what you keep, for the chosen range", "所选范围内的收入、成本和结余"], "Desde:": ["From:", "从："], "Hasta:": ["To:", "到："], "INGRESOS": ["INCOME", "收入"], "COSTO DE PERSONAL": ["STAFF COST", "人员成本"], "GANANCIA ESPERADA": ["EXPECTED PROFIT", "预计利润"], "MARGEN DE HOY (TRAS LUMPERS)": ["TODAY'S MARGIN (AFTER LUMPERS)", "今日利润（扣除搬运工后）"], "MARGEN TRAS LUMPERS": ["MARGIN AFTER LUMPERS", "扣除搬运工后的利润"], "PAGO A LUMPERS": ["LUMPERS PAY", "搬运工工资"], "LO QUE TE QUEDA": ["WHAT YOU KEEP", "您的结余"], "Ingresos": ["Income", "收入"], "Ingresos vs costo por día": ["Income vs cost per day", "每日收入与成本"], "Tendencia por día · últimos 7 días": ["Daily trend · last 7 days", "每日趋势 · 最近7天"], "Ingresos − lumpers − personal (Reloj + app de la tablet)": ["Income − lumpers − staff (Clock + tablet app)", "收入 − 搬运工 − 人员（考勤 + 平板应用）"], "Sin costo de personal en el rango.": ["No staff cost in this range.", "此范围内没有人员成本。"], "Lumpers y personal se llevan el": ["Lumpers and staff take", "搬运工和人员占本范围收入的"], "de los ingresos en este rango.": ["of the income in this range.", ""], "Pago a los lumpers: es": ["Lumpers are paid", "搬运工工资为"], "por contenedor": ["per container", "每集装箱"], "por contenedor o por carga, en total": ["per container or per load, in total", "每集装箱或每装载（总计）"], "Gráficas": ["Charts", "图表"], "Mes siguiente ›": ["Next month ›", "下个月 ›"], "‹ Mes anterior": ["‹ Previous month", "‹ 上个月"], "Sección personal · Pesos mexicanos (MXN) · No se mezcla con las demás funciones": ["Personal section · Mexican pesos (MXN) · Kept separate from the other tools", "个人专区 · 墨西哥比索（MXN）· 与其他功能分开"], "PRESTADO": ["LENT", "已借出"], "POR RECUPERAR": ["TO RECOVER", "待收回"], "RECUPERADO": ["RECOVERED", "已收回"], "Prestado": ["Lent", "借出"], "Recuperado": ["Recovered", "已收回"], "Por recuperar": ["To recover", "待收回"], "Próximo pago": ["Next payment", "下次付款"], "Pago": ["Payment", "付款"], "Registrar pago": ["Record payment", "登记付款"], "Borrar préstamo": ["Delete loan", "删除贷款"], "Al corriente": ["Up to date", "无逾期"], "Movimientos": ["Movements", "流水记录"], "movimientos": ["movements", "流水"], "Usuarios del sistema": ["System users", "系统用户"], "Herramientas": ["Tools", "工具"], "Idioma": ["Language", "语言"], "Rol": ["Role", "角色"], "Acciones": ["Actions", "操作"], "Puertas del muelle": ["Dock doors", "码头门位"], "Puertas": ["Doors", "门位"], "Escribe las puertas separadas por coma. Son las que aparecen al registrar un contenedor.": ["Type the doors separated by commas. These are the ones shown when registering a container.", "输入门位，用逗号分隔。登记集装箱时显示的就是这些门位。"], "Guardar puertas": ["Save doors", "保存门位"], "Precios de cargas": ["Load prices", "装载价格"], "Tarifa de descarga": ["Unload rate", "卸柜费"], "Tarifa por contenedor ($)": ["Rate per container ($)", "每集装箱费（$）"], "Guardar tarifa": ["Save rate", "保存费率"], "Lo que se cobra por cada contenedor de descarga completado. Se usa en Finanzas.": ["What is charged for each completed container unload. Used in Finances.", "每个完成的集装箱卸柜收取的费用。用于财务。"], "Floor / piso ($)": ["Floor ($)", "Floor（$）"], "Mixta ($)": ["Mixta ($)", "Mixta（$）"], "Pallet ($)": ["Pallet ($)", "Pallet（$）"], "Pago lumpers por descarga ($)": ["Lumper pay per unload ($)", "每卸柜搬运工工资（$）"], "Pago lumpers — Floor ($)": ["Lumper pay — Floor ($)", "搬运工工资 — Floor（$）"], "Pago lumpers — Mixta ($)": ["Lumper pay — Mixta ($)", "搬运工工资 — Mixta（$）"], "Pago lumpers — Pallet ($)": ["Lumper pay — Pallet ($)", "搬运工工资 — Pallet（$）"], "Guardar precios": ["Save prices", "保存价格"], "Pago por hora": ["Hourly pay", "按小时工资"], "Enlaces rápidos": ["Quick links", "快捷链接"], "Accesos directos a las páginas de H&P, para abrirlas o compartirlas en un toque.": ["Shortcuts to the H&P pages, to open or share them in one tap.", "H&P 页面的快捷入口，一点即可打开或分享。"], "Bot de WhatsApp": ["WhatsApp bot", "WhatsApp 机器人"], "Tablet de horas": ["Hours tablet", "工时平板"], "Página de empleos (link limpio)": ["Jobs page (clean link)", "招聘页面（干净链接）"], "Empleos (sistema)": ["Jobs (system)", "招聘（系统）"], "🕐 Horas de empleados (app de registro)": ["🕐 Employee hours (check-in app)", "🕐 员工工时（打卡应用）"], "H&P Logistics Solutions · Gestión de contenedores, cargas y personal": ["H&P Logistics Solutions · Container, load and staff management", "H&P Logistics Solutions · 集装箱、装载与人员管理"], "Control de contenedores y cargas en tiempo real": ["Real-time container and load control", "集装箱与装载实时管理"], "Cancelar": ["Cancel", "取消"], "Guardar": ["Save", "保存"], "Cerrar": ["Close", "关闭"], "Agregar": ["Add", "添加"], "Editar": ["Edit", "编辑"], "Eliminar": ["Delete", "删除"], "Confirmar": ["Confirm", "确认"], "Crear usuario": ["Create user", "创建用户"], "Falta el nombre.": ["The name is missing.", "缺少姓名。"], "El PIN debe ser de 4 dígitos.": ["The PIN must be 4 digits.", "PIN 必须为 4 位数字。"], "Usuario creado.": ["User created.", "用户已创建。"], "PIN nuevo de 4 dígitos": ["New 4-digit PIN", "新的 4 位 PIN"], "Guardar PIN": ["Save PIN", "保存 PIN"], "PIN actualizado.": ["PIN updated.", "PIN 已更新。"], "Herramientas actualizadas.": ["Tools updated.", "工具已更新。"], "Datos actualizados.": ["Data updated.", "数据已更新。"], "No se pudo guardar. Revisa la conexión.": ["Could not save. Check the connection.", "无法保存，请检查连接。"], "No se pudo conectar con la base de datos. Revisa el internet de la computadora.": ["Could not connect to the database. Check the computer's internet.", "无法连接数据库，请检查电脑网络。"], "sin conexión — reintentando…": ["offline — retrying…", "无连接——重试中…"], "Contenedor completado.": ["Container completed.", "集装箱已完成。"], "Contenedor reabierto.": ["Container reopened.", "集装箱已重新打开。"], "Idioma guardado.": ["Language saved.", "语言已保存。"], "Tarifa guardada.": ["Rate saved.", "费率已保存。"], "Precios y pagos a lumpers guardados.": ["Prices and lumper payments saved.", "价格和搬运工工资已保存。"], "Escribe una tarifa válida.": ["Enter a valid rate.", "请输入有效的费率。"], "Este usuario es Admin: ve todas las herramientas siempre.": ["This user is Admin: always sees all the tools.", "该用户是管理员：始终可见所有工具。"], "Marca solo las herramientas que este usuario necesita. Las demás no le aparecen.": ["Check only the tools this user needs. The rest will not appear.", "只勾选该用户需要的工具，其余不会显示。"], "Marca solo las que necesita. El rol Admin ve todas siempre.": ["Check only the ones needed. The Admin role always sees all.", "只勾选需要的。管理员角色始终可见全部。"], "Herramientas que puede usar": ["Tools this user can use", "该用户可以使用的工具"], "Idioma preferido": ["Preferred language", "首选语言"], "Gerente": ["Manager", "经理"], "Líder": ["Leader", "组长"], "Muelle": ["Dock", "码头"], "Solo vista — solo puede ver; no puede cambiar ni borrar nada": ["View only — can only view; cannot change or delete anything", "只读 — 只能查看；不能修改或删除任何内容"], "Todavía no hay vacíos registrados. Cuando el equipo mande fotos con la palabra VACÍO al bot, aquí van a aparecer.": ["No empties recorded yet. When the team sends photos with the word VACÍO to the bot, they will appear here.", "尚无空柜记录。当团队向机器人发送带有 VACÍO 字样的照片时，会显示在这里。"], "Detalles": ["Details", "详情"], "Costo": ["Cost", "成本"], "Total": ["Total", "总计"], "Personal": ["Staff", "人员"], "Registros": ["Records", "记录"], "Lun": ["Mon", "周一"], "Mar": ["Tue", "周二"], "Mié": ["Wed", "周三"], "Jue": ["Thu", "周四"], "Vie": ["Fri", "周五"], "Sáb": ["Sat", "周六"], "Dom": ["Sun", "周日"], "Descarga de contenedor ·": ["Container unload ·", "集装箱卸柜 ·"], "4 dígitos": ["4 digits", "4 位数字"]};
+      var TRAD_PAT = {"· actualizado #:#:#": ["· updated #:#:#", "· 更新于 #:#:#"], "Total: #": ["Total: #", "总计：#"], "Cargas: #": ["Loads: #", "装载：#"], "Descargas: #": ["Unloads: #", "卸柜：#"], "Puerta #": ["Door #", "#号门"], "Sin puerta asignada (#):": ["No door assigned (#):", "未分配门位（#）："], "Duplicadas (#)": ["Duplicates (#)", "重复（#）"], "⏳ En cola (#)": ["⏳ In queue (#)", "⏳ 排队中（#）"], "# camiones hoy": ["# trucks today", "今天 # 辆卡车"], "# camión(es) hoy en esta puerta": ["# truck(s) at this door today", "这扇门今天有 # 辆卡车"], "Qué camión está en cada puerta hoy · # de # puertas ocupadas · # sin puerta asignada": ["Which truck is at each door today · # of # doors busy · # with no door assigned", "今天每扇门是哪辆卡车 · #/# 扇门占用 · # 未分配门位"], "Hoy · # sin puerta asignada": ["Today · # with no door assigned", "今天 · # 未分配门位"], "Por cobrar: $#": ["To collect: $#", "待收：$#"], "Reloj $# · Tablet $#": ["Clock $# · Tablet $#", "考勤 $# · 平板 $#"], "Bruto $# − lumpers $# · falta restar forklift": ["Gross $# − lumpers $# · forklift still to subtract", "总收入 $# − 搬运工 $# · 还需扣除叉车"], "# descargas × $# · Cargas $# — por contenedor/carga, no por persona": ["# unloads × $# · Loads $# — per container/load, not per person", "# 次卸柜 × $# · 装载 $#——按集装箱/装载计，不按人头"], "# descargas × $# · Cargas: $# (Floor # · Pallet # · Mixta #)": ["# unloads × $# · Loads: $# (Floor # · Pallet # · Mixta #)", "# 次卸柜 × $# · 装载：$#（Floor # · Pallet # · Mixta #）"], "Y # más en la pestaña Contenedores.": ["And # more in the Containers tab.", "集装箱标签页还有 # 条。"], "PUERTA LÍDER · #": ["TOP DOOR · #", "领先门位 · #"], "# h hoy": ["# h today", "今天 # 小时"]};
+      var TRAD_SUF = [[" · Descarga", " · Unloading", " · 卸柜"], [" · Carga Floor", " · Floor load", " · Floor 装载"], [" · Carga Mixta", " · Mixta load", " · Mixta 装载"], [" · Carga Pallet", " · Pallet load", " · Pallet 装载"], [" · carga", " · load", " · 装载"]];
+      var TRAD_MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+      var TRAD_MESES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var TRAD_DIAS_EN = { lunes: 'Monday', martes: 'Tuesday', 'miércoles': 'Wednesday', jueves: 'Thursday', viernes: 'Friday', 'sábado': 'Saturday', domingo: 'Sunday' };
+      var TRAD_DIAS_ZH = { lunes: '星期一', martes: '星期二', 'miércoles': '星期三', jueves: '星期四', viernes: '星期五', 'sábado': '星期六', domingo: '星期日' };
+      function tradFecha(txt) {
+        var m = txt.match(/(lunes|martes|miércoles|jueves|viernes|sábado|domingo) (\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) de (\d{4})/);
+        if (m) {
+          var rep = IDIOMA === 'zh' ? (m[4] + '年' + TRAD_MESES[m[3]] + '月' + m[2] + '日 ' + TRAD_DIAS_ZH[m[1]]) : (TRAD_DIAS_EN[m[1]] + ', ' + TRAD_MESES_EN[TRAD_MESES[m[3]] - 1] + ' ' + m[2] + ', ' + m[4]);
+          return txt.replace(m[0], rep);
+        }
+        var m2 = txt.match(/(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) (\d{4})/);
+        if (m2) {
+          var rep2 = IDIOMA === 'zh' ? (m2[2] + '年' + TRAD_MESES[m2[1]] + '月') : (TRAD_MESES_EN[TRAD_MESES[m2[1]] - 1] + ' ' + m2[2]);
+          return txt.replace(m2[0], rep2);
+        }
+        return null;
+      }
+      function traducirTexto(txt) {
+        if (IDIOMA === 'es' || !txt) return null;
+        var core = txt.replace(/\s+/g, ' ').trim();
+        if (!core) return null;
+        var idx = IDIOMA === 'zh' ? 1 : 0;
+        var f = tradFecha(core);
+        if (f !== null && f !== core) return f;
+        if (Object.prototype.hasOwnProperty.call(TRAD_EXACT, core)) return TRAD_EXACT[core][idx];
+        var nums = core.match(/\d[\d.,]*/g) || [];
+        var norm = core.replace(/\d[\d.,]*/g, '#');
+        if (Object.prototype.hasOwnProperty.call(TRAD_PAT, norm)) {
+          var partes = TRAD_PAT[norm][idx].split('#'), out = partes[0];
+          for (var i = 0; i < nums.length; i++) out += nums[i] + (partes[i + 1] || '');
+          return out;
+        }
+        for (var s = 0; s < TRAD_SUF.length; s++) {
+          var suf = TRAD_SUF[s][0];
+          if (core.length > suf.length && core.slice(core.length - suf.length) === suf) return core.slice(0, core.length - suf.length) + TRAD_SUF[s][idx + 1];
+        }
+        return null;
+      }
+      function traducirArbol(raiz) {
+        if (IDIOMA === 'es' || !raiz) return;
+        var w = document.createTreeWalker(raiz, 4, { acceptNode: function (n) { var p = n.parentNode; if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE') return 2; return 1; } });
+        var nodos = [], n;
+        while ((n = w.nextNode())) nodos.push(n);
+        for (var i = 0; i < nodos.length; i++) {
+          var t = traducirTexto(nodos[i].nodeValue);
+          if (t !== null) { var orig = nodos[i].nodeValue; var pre = orig.match(/^\s*/)[0], post = orig.match(/\s*$/)[0]; var nv = pre + t + post; if (nv !== orig) nodos[i].nodeValue = nv; }
+        }
+        var els = raiz.querySelectorAll('[placeholder], [title]');
+        for (var j = 0; j < els.length; j++) {
+          var ph = els[j].getAttribute('placeholder'); if (ph) { var tp = traducirTexto(ph); if (tp !== null && tp !== ph) els[j].setAttribute('placeholder', tp); }
+          var ti = els[j].getAttribute('title'); if (ti) { var tt = traducirTexto(ti); if (tt !== null && tt !== ti) els[j].setAttribute('title', tt); }
+        }
+      }
+      /* ---------- Cuentas de SOLO VISTA ----------
+         Si el usuario tiene soloVista en su registro (y no es Admin),
+         la app bloquea toda escritura en los dos únicos caminos de
+         guardado (fb y fbRaizWrite) y apaga los botones de acción. */
+      function esSoloVista() {
+        if (!sesion) return false;
+        var u = (((datos.config || {}).usuarios) || {})[sesion.id];
+        return !!(u && u.soloVista && u.rol !== 'Admin');
+      }
+      var SV_VERBOS = /^(guardar|borrar|eliminar|agregar|registrar|crear|editar|pagar|marcar|subir|quitar|completar|reabrir|mover|asignar|confirmar|cambiar|nuevo|nueva|abrirForm|abrirNuevo|abrirCambiar|aplicar|procesar)/i;
+      function aplicarBloqueoVista() {
+        if (!esSoloVista()) return;
+        var botones = document.querySelectorAll('#app button, #modalCaja button');
+        for (var i = 0; i < botones.length; i++) {
+          var b = botones[i], oc = b.getAttribute('onclick') || '';
+          var fn = (oc.match(/^\s*([A-Za-z_$][\w$]*)/) || [])[1] || '';
+          if (SV_VERBOS.test(fn) || (b.className || '').indexOf('btn-rojo') >= 0) { b.disabled = true; b.style.opacity = '.45'; b.style.pointerEvents = 'none'; }
+        }
+        var campos = document.querySelectorAll('#app input, #app select, #app textarea, #modalCaja input, #modalCaja select, #modalCaja textarea');
+        for (var j = 0; j < campos.length; j++) {
+          var c = campos[j];
+          if (/filtro|busca|fecha|desde|hasta|dia|mes|q/i.test(c.id || '') || c.type === 'search') continue;
+          c.disabled = true;
+        }
+        var nb = document.querySelector('.usuario .nombre');
+        if (nb && nb.textContent.indexOf('Solo vista') < 0 && nb.textContent.indexOf('只读') < 0 && nb.textContent.indexOf('View only') < 0) nb.innerHTML += ' <span class="rol">Solo vista</span>';
+      }
+      var TRAD_OCUPADO = false;
+      function iniciarTraductorYBloqueo() {
+        if (!window.MutationObserver || !document.body) return;
+        var obs = new MutationObserver(function () {
+          if (TRAD_OCUPADO) return;
+          TRAD_OCUPADO = true;
+          try { traducirArbol(document.body); aplicarBloqueoVista(); } catch (e) {}
+          TRAD_OCUPADO = false;
+        });
+        obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+        try { traducirArbol(document.body); aplicarBloqueoVista(); } catch (e) {}
+      }
       function nombreHerr(h) { return IDIOMA === 'en' ? (h.en || h.n) : (IDIOMA === 'zh' ? (h.zh || h.n) : h.n); }
       function fijarIdioma() {
         if (!sesion) return;
@@ -3701,6 +3802,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       /* ---------- Firebase (XHR) ---------- */
       function fb(metodo, ruta, cuerpo, cb) {
+        if (metodo !== 'GET' && esSoloVista()) { if (cb) cb(403, null); return; }
         var x = new XMLHttpRequest();
         x.open(metodo, FB + ruta + '.json', true);
         x.onreadystatechange = function () {
@@ -5153,6 +5255,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         x.send();
       }
       function fbRaizWrite(metodo, ruta, cuerpo, cb) {
+        if (esSoloVista()) { if (cb) cb(403, null); return; }
         var raiz = FB.replace(/\/vl$/, '');
         var x = new XMLHttpRequest();
         x.open(metodo, raiz + ruta + '.json', true);
@@ -6292,6 +6395,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<select id="fu_idioma"><option value="es">Español</option><option value="en">English</option><option value="zh">中文 (chino)</option></select>' +
           '<label class="campo">Herramientas que puede usar</label>' +
           checksHerramientas('fu_h', ['contenedores', 'reloj', 'etiquetas']) +
+          '<label class="campo" style="margin-top:14px"><input type="checkbox" id="fu_solovista"> Solo vista — solo puede ver; no puede cambiar ni borrar nada</label>' +
           '<p class="ayuda">Marca solo las que necesita. El rol Admin ve todas siempre.</p>' +
           '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
           '<button class="btn btn-ambar" onclick="guardarUsuario()">Crear usuario</button></div>');
@@ -6302,7 +6406,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!nombre) { errorEnModal('Falta el nombre.'); return; }
         if (!/^\d{4}$/.test(pin)) { errorEnModal('El PIN debe ser de 4 dígitos.'); return; }
         cerrarModalSinRender();
-        guardar('POST', '/config/usuarios', { nombre: nombre, pin: pin, rol: val('fu_rol'), idioma: val('fu_idioma'), permisos: leerChecksHerramientas('fu_h') }, 'Usuario creado.');
+        guardar('POST', '/config/usuarios', { nombre: nombre, pin: pin, rol: val('fu_rol'), idioma: val('fu_idioma'), permisos: leerChecksHerramientas('fu_h'), soloVista: !!((document.getElementById('fu_solovista') || {}).checked) }, 'Usuario creado.');
       }
       function abrirCambiarPin(id) {
         var u = ((datos.config || {}).usuarios || {})[id] || {};
@@ -6325,6 +6429,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           (esAdm ? '<p class="ayuda">Este usuario es Admin: ve todas las herramientas siempre.</p>'
                  : '<p class="ayuda">Marca solo las herramientas que este usuario necesita. Las demás no le aparecen.</p>') +
           checksHerramientas('fh', permisosDe(u)) +
+          '<label class="campo" style="margin-top:14px"><input type="checkbox" id="fh_solovista"' + (u.soloVista ? ' checked' : '') + '> Solo vista — solo puede ver; no puede cambiar ni borrar nada</label>' +
           '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
           (esAdm ? '' : '<button class="btn btn-ambar" onclick="guardarHerramientas(\'' + id + '\')">Guardar herramientas</button>') + '</div>');
         if (esAdm) {
@@ -6338,7 +6443,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var ps = leerChecksHerramientas('fh');
         if (!ps.length) { errorEnModal('Marca al menos una herramienta.'); return; }
         cerrarModalSinRender();
-        guardar('PATCH', '/config/usuarios/' + id, { permisos: ps }, 'Herramientas actualizadas.');
+        guardar('PATCH', '/config/usuarios/' + id, { permisos: ps, soloVista: !!((document.getElementById('fh_solovista') || {}).checked) }, 'Herramientas actualizadas.');
       }
 
       /* =========================================================
@@ -6355,6 +6460,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         } catch (e) {}
         render();
       });
+      iniciarTraductorYBloqueo();
       setInterval(refrescar, 5000);
       setInterval(function () { if (typeof vista !== 'undefined' && vista === 'finanzas' && typeof sesion !== 'undefined' && sesion) cargarFinanzasApp(); }, 30000);
       setInterval(refrescarHorasApp, 30000);
