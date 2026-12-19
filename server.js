@@ -226,6 +226,7 @@ function enviarRespuesta(from, mensaje) {
 
 var leerNumeroDeFoto = require('./ocr-foto').leerNumeroDeFoto;
 var extraerCargaTexto = require('./ocr-carga').extraerCargaTexto;
+var PAGOS_ALFREDO = require('./pagos-alfredo');
 
 /* ---------- Lógica principal ---------- */
 
@@ -408,6 +409,234 @@ function enviarAvisoEquipo() {
   });
 }
 
+/* ---------- Pagos de Alfredo (apartado del bot) ----------
+   Pedido por Rodimiro el 2026-12-19: ALFREDO manda el registro
+   de su pago al bot (la foto del comprobante de Mercado Pago
+   y/o el monto en texto) y el bot lo anota en sus préstamos
+   (/vl/prestamos, los mismos de H&P Connect → Préstamos) y le
+   avisa a Rodimiro al momento. La lógica de montos y préstamos
+   vive en pagos-alfredo.js (probada en probar-pagos-alfredo.js).
+   - Remitente Alfredo: el número amarrado en /vl/config/alfredo
+     (campo numero, formato whatsapp:+1...) o el número ya
+     registrado en /vl/config/lumpers con nombre «Alfredo…».
+     Un número SIN registrar solo se desvía a este flujo si su
+     mensaje anuncia un pago (trae «pago» y un monto); cada
+     registro le avisa al dueño con el número remitente para
+     que él lo verifique.
+   - Los comprobantes (fotos) viven en /fotosPagos/<clavePrestamo>
+     (raíz, FUERA de /vl, como las demás fotos del bot).
+   - Este flujo SOLO escribe en /vl/prestamos, /fotosPagos,
+     /fotosPagosPendientes y /pagosAlfredoEstado: jamás toca
+     contenedores ni Finanzas. */
+
+function leerPrestamosAlfredo(cb) {
+  fb('GET', '/vl/prestamos', null, function (e, s, datos) {
+    cb(e ? [] : PAGOS_ALFREDO.listaPrestamos(datos));
+  });
+}
+
+/* ¿Este mensaje va al apartado de pagos de Alfredo? */
+function esRemitenteAlfredo(form, cb) {
+  var from = form.From || '';
+  var body = form.Body || '';
+  if (!from || from === AVISO_DUENO) { cb(false); return; }
+  fb('GET', '/vl/config/alfredo', null, function (e, s, cfg) {
+    if (!e && cfg && cfg.numero && from === cfg.numero) { cb(true); return; }
+    fb('GET', '/vl/config/lumpers', null, function (eL, sL, lump) {
+      var nombre = (!eL && lump && lump[from]) ? String(lump[from]) : '';
+      if (/^\s*alfredo\b/i.test(nombre)) { cb(true); return; }
+      /* Sin nombre registrado: solo si el mensaje anuncia un pago */
+      cb(!nombre && PAGOS_ALFREDO.esTextoPago(body));
+    });
+  });
+}
+
+/* Registra las acciones ya decididas por pagos-alfredo.js.
+   fotosData = data URL de comprobantes (van al primer pago).
+   Al terminar vuelve a leer los préstamos y pasa la lista
+   actualizada a alTerminar(listaNueva). */
+function registrarPagosAlfredo(lista, acciones, fotosData, registradoPor, alTerminar) {
+  var hoy = hoyLA();
+  var fotos = (fotosData || []).filter(function (d) { return !!d; });
+  var i = 0;
+  (function sigAccion() {
+    if (i >= acciones.length) {
+      leerPrestamosAlfredo(function (listaNueva) { alTerminar(listaNueva); });
+      return;
+    }
+    var ac = acciones[i]; i++;
+    var esPrimera = (i === 1);
+    function guardarPago(claveFoto) {
+      fb('POST', '/vl/prestamos/' + ac.key + '/pagos', {
+        fecha: hoy, monto: ac.monto, registradoPor: registradoPor,
+        ts: Date.now(), comprobante: claveFoto || ''
+      }, function () { sigAccion(); });
+    }
+    if (esPrimera && fotos.length) {
+      var quedan = fotos.length, claves = [];
+      fotos.forEach(function (data) {
+        fb('POST', '/fotosPagos/' + ac.key, { data: data, ts: Date.now(), from: registradoPor, monto: ac.monto }, function (eF, sF, rF) {
+          if (!eF && rF && rF.name) claves.push(rF.name);
+          if (--quedan === 0) guardarPago(claves.join(','));
+        });
+      });
+    } else guardarPago('');
+  })();
+}
+
+function lineasDeAcciones(acciones, listaNueva) {
+  var porNum = {};
+  listaNueva.forEach(function (p) { porNum[p.num] = p; });
+  return acciones.map(function (ac) {
+    var p = porNum[ac.num];
+    return '• ' + PAGOS_ALFREDO.fmt(ac.monto) + ' → ' + (p ? PAGOS_ALFREDO.lineaEstado(p, hoyLA()) : ('préstamo ' + ac.num));
+  });
+}
+
+/* El flujo de Alfredo: foto del comprobante y/o monto en texto. */
+function flujoPagosAlfredo(form) {
+  var from = form.From || '';
+  var body = form.Body || '';
+  var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
+  var urls = [];
+  for (var i = 0; i < numMedia; i++) {
+    if (form['MediaUrl' + i]) urls.push({ url: form['MediaUrl' + i], tipo: form['MediaContentType' + i] || '' });
+  }
+  var claveFrom = claveRemitente(from);
+  var RUTA_EST = '/pagosAlfredoEstado/' + claveFrom;
+  var RUTA_FOTOS_PEND = '/fotosPagosPendientes/' + claveFrom;
+  var telefono = String(from || '').replace('whatsapp:', '');
+
+  try {
+    leerPrestamosAlfredo(function (lista) {
+      if (!lista.length) {
+        enviarRespuesta(from, 'Por el momento no tengo préstamos registrados para anotar el pago. Avísale a Rodimiro, por favor.');
+        enviarRespuesta(AVISO_DUENO, '⚠️ Un mensaje de pago llegó al apartado de Alfredo (desde ' + telefono + '), pero /vl/prestamos no devolvió préstamos de Alfredo.');
+        return;
+      }
+      if (urls.length) {
+        var descargadas = new Array(urls.length), q = urls.length;
+        urls.forEach(function (f, idx) {
+          descargarFoto(f.url, f.tipo, function (d) {
+            descargadas[idx] = d ? d.dataUrl : null;
+            if (--q === 0) conFotos(descargadas.filter(function (d) { return !!d; }));
+          });
+        });
+      } else conTexto();
+
+      function conFotos(fotosData) {
+        var monto = PAGOS_ALFREDO.extraerMonto(body);
+        if (monto !== null) { decidirYRegistrar(monto, PAGOS_ALFREDO.extraerNumPrestamo(body, lista.length), fotosData); return; }
+        /* Foto sin monto: se estaciona el comprobante y se pide el monto */
+        if (!fotosData.length) { enviarRespuesta(from, 'No pude descargar tu foto. Intenta de nuevo, por favor.'); return; }
+        var quedan = fotosData.length;
+        fotosData.forEach(function (data) {
+          fb('POST', RUTA_FOTOS_PEND, { data: data, ts: Date.now(), from: from }, function () {
+            if (--quedan === 0) {
+              fb('PATCH', RUTA_EST, { esperandoMonto: true, ts: Date.now() }, function () {});
+              enviarRespuesta(from, '📸 Recibí tu comprobante. ¿De cuánto fue el pago? Escríbeme el monto, ejemplo: 5000');
+            }
+          });
+        });
+      }
+
+      function conTexto() {
+        fb('GET', RUTA_EST, null, function (eE, sE, est) {
+          est = est || {};
+          var monto = PAGOS_ALFREDO.extraerMonto(body);
+          var numSolo = PAGOS_ALFREDO.extraerNumPrestamo(body, lista.length);
+          /* Respuesta al «¿para cuál préstamo?» (solo el número) */
+          if (est.esperandoPrestamo && est.monto && numSolo && monto === null) {
+            tomarFotosPendientes(function (fotosData) { decidirYRegistrar(est.monto, numSolo, fotosData); });
+            return;
+          }
+          if (monto !== null) {
+            tomarFotosPendientes(function (fotosData) { decidirYRegistrar(monto, numSolo, fotosData); });
+            return;
+          }
+          if (PAGOS_ALFREDO.esTextoPago(body) || est.esperandoMonto) {
+            enviarRespuesta(from, '¿De cuánto fue el pago? Escríbeme el monto, ejemplo: PAGO 5000 (y la foto del comprobante).');
+            return;
+          }
+          enviarRespuesta(from, 'Hola 👋 Para registrar tu pago mándame la foto del comprobante y el monto, ejemplo: PAGO 5000. Yo lo anoto y le aviso a Rodimiro.');
+        });
+      }
+
+      function tomarFotosPendientes(cb) {
+        fb('GET', RUTA_FOTOS_PEND, null, function (eF, sF, pend) {
+          var fotosData = [];
+          if (!eF && pend) Object.keys(pend).forEach(function (k) { if (pend[k] && pend[k].data) fotosData.push(pend[k].data); });
+          if (fotosData.length) fb('DELETE', RUTA_FOTOS_PEND, null, function () {});
+          cb(fotosData);
+        });
+      }
+
+      function decidirYRegistrar(monto, numExplicito, fotosData) {
+        var dec = PAGOS_ALFREDO.decidir(lista, monto, numExplicito);
+        if (dec.error) { enviarRespuesta(from, '⚠️ No pude registrar el pago: ' + dec.error + '. Avísale a Rodimiro, por favor.'); return; }
+        if (dec.preguntar) {
+          /* La foto (si traía) queda estacionada hasta que confirme el préstamo */
+          if (fotosData && fotosData.length) {
+            fotosData.forEach(function (data) { fb('POST', RUTA_FOTOS_PEND, { data: data, ts: Date.now(), from: from }, function () {}); });
+          }
+          fb('PATCH', RUTA_EST, { esperandoPrestamo: true, monto: monto, ts: Date.now() }, function () {});
+          var lineas = lista.filter(function (p) { return !p.completo; }).map(function (p) {
+            return p.num + ' · ' + PAGOS_ALFREDO.describir(p);
+          });
+          enviarRespuesta(from, '¿Para cuál préstamo es el pago de ' + PAGOS_ALFREDO.fmt(monto) + '?\n' + lineas.join('\n') + '\nRespóndeme con el número (1, 2 o 3).');
+          return;
+        }
+        fb('DELETE', RUTA_EST, null, function () {});
+        registrarPagosAlfredo(lista, dec.acciones, fotosData, telefono, function (listaNueva) {
+          var lineas = lineasDeAcciones(dec.acciones, listaNueva);
+          enviarRespuesta(from, '✅ Pago registrado:\n' + lineas.join('\n') + '\n¡Gracias!');
+          fb('GET', '/vl/config/lumpers', null, function (eL, sL, lump) {
+            var registrado = !!(!eL && lump && lump[from]);
+            var aviso = '💰 Alfredo registró un pago por el bot:\n' + lineas.join('\n') + '\nLo mandó desde ' + telefono + '.';
+            if (!registrado) aviso += ' ⚠️ Ese número aún no tiene nombre registrado en el bot; confirma que sea Alfredo.';
+            enviarRespuesta(AVISO_DUENO, aviso);
+          });
+        });
+      }
+    });
+  } catch (e) {
+    console.log('Error en flujo de pagos de Alfredo: ' + e.message);
+  }
+}
+
+/* Estado de los préstamos de Alfredo (comando del dueño: «ALFREDO») */
+function enviarEstadoAlfredo() {
+  leerPrestamosAlfredo(function (lista) {
+    if (!lista.length) { enviarRespuesta(AVISO_DUENO, '⚠️ No encontré préstamos de Alfredo en el sistema.'); return; }
+    var hoy = hoyLA();
+    var lineas = lista.map(function (p) { return '• ' + PAGOS_ALFREDO.lineaEstado(p, hoy); });
+    var totalPrestado = 0, totalPagado = 0;
+    lista.forEach(function (p) { totalPrestado += p.monto; totalPagado += p.totalPagado; });
+    enviarRespuesta(AVISO_DUENO, '📋 Préstamos de Alfredo (prestado ' + PAGOS_ALFREDO.fmt(totalPrestado) + ' · pagado ' + PAGOS_ALFREDO.fmt(totalPagado) + '):\n' + lineas.join('\n'));
+  });
+}
+
+/* Registro manual del dueño: «PAGO ALFREDO 5000» o «PAGO ALFREDO 2 6000» */
+function comandoPagoAlfredoDueno(texto) {
+  leerPrestamosAlfredo(function (lista) {
+    if (!lista.length) { enviarRespuesta(AVISO_DUENO, '⚠️ No encontré préstamos de Alfredo en el sistema.'); return; }
+    var resto = String(texto || '').replace(/^\s*pago\s+alfredo\s*/i, '');
+    var monto = PAGOS_ALFREDO.extraerMonto(resto);
+    var numExp = PAGOS_ALFREDO.extraerNumPrestamo(resto, lista.length);
+    if (monto === null) { enviarRespuesta(AVISO_DUENO, '⚠️ No entendí el monto. Escríbelo así: PAGO ALFREDO 5000 (o PAGO ALFREDO 2 6000 indicando el préstamo).'); return; }
+    var dec = PAGOS_ALFREDO.decidir(lista, monto, numExp);
+    if (dec.error) { enviarRespuesta(AVISO_DUENO, '⚠️ No registré el pago: ' + dec.error + '.'); return; }
+    if (dec.preguntar) {
+      var lineas = lista.filter(function (p) { return !p.completo; }).map(function (p) { return p.num + ' · ' + PAGOS_ALFREDO.describir(p); });
+      enviarRespuesta(AVISO_DUENO, '⚠️ El pago de ' + PAGOS_ALFREDO.fmt(monto) + ' no cae solo en un préstamo. Indica cuál: PAGO ALFREDO <nº> ' + monto + '\n' + lineas.join('\n'));
+      return;
+    }
+    registrarPagosAlfredo(lista, dec.acciones, [], 'Rodimiro (dueño)', function (listaNueva) {
+      enviarRespuesta(AVISO_DUENO, '✅ Pago de Alfredo registrado por ti:\n' + lineasDeAcciones(dec.acciones, listaNueva).join('\n'));
+    });
+  });
+}
+
 /* ---------- Reporte de contenedor VACÍO para WeCharmer ----------
    Pedido por Rodimiro el 2026-12-14: el mismo bot recibe las fotos
    del contenedor ya vacío, lee el número DESDE LA FOTO (el mismo
@@ -456,21 +685,29 @@ function procesarMensaje(form) {
   var from = form.From || '';
   var body = form.Body || '';
   if (!from) { procesarMensajeNormal(form); return; }
-  try {
-    if (esTextoVacio(body)) { flujoVacio(form); return; }
-    /* Sin la palabra «vacío»: solo se desvía si el remitente está
-       en plena tanda de vacío (modo activo hace poco) y el mensaje
-       trae fotos o un número de contenedor; un texto suelto («ok»,
-       la puerta, etc.) sigue su camino normal. */
-    var numMedia0 = parseInt(form.NumMedia || '0', 10) || 0;
-    if (!numMedia0 && !extraerContenedor(body)) { procesarMensajeNormal(form); return; }
-    fb('GET', '/vaciosWeCharmerEstado/' + claveRemitente(from), null, function (eE, sE, est) {
-      if (!eE && est && est.activo && (Date.now() - (est.desde || 0)) < VENTANA_MODO_VACIO) { flujoVacio(form); return; }
+  /* Primero: el apartado de pagos de Alfredo (su propio flujo;
+     jamás pasa por contenedores ni por vacíos). */
+  esRemitenteAlfredo(form, function (esAlf) {
+    if (esAlf) { flujoPagosAlfredo(form); return; }
+    seguirFlujoNormal();
+  });
+  function seguirFlujoNormal() {
+    try {
+      if (esTextoVacio(body)) { flujoVacio(form); return; }
+      /* Sin la palabra «vacío»: solo se desvía si el remitente está
+         en plena tanda de vacío (modo activo hace poco) y el mensaje
+         trae fotos o un número de contenedor; un texto suelto («ok»,
+         la puerta, etc.) sigue su camino normal. */
+      var numMedia0 = parseInt(form.NumMedia || '0', 10) || 0;
+      if (!numMedia0 && !extraerContenedor(body)) { procesarMensajeNormal(form); return; }
+      fb('GET', '/vaciosWeCharmerEstado/' + claveRemitente(from), null, function (eE, sE, est) {
+        if (!eE && est && est.activo && (Date.now() - (est.desde || 0)) < VENTANA_MODO_VACIO) { flujoVacio(form); return; }
+        procesarMensajeNormal(form);
+      });
+    } catch (e) {
+      console.log('Error revisando modo vacío: ' + e.message);
       procesarMensajeNormal(form);
-    });
-  } catch (e) {
-    console.log('Error revisando modo vacío: ' + e.message);
-    procesarMensajeNormal(form);
+    }
   }
 }
 
@@ -737,6 +974,8 @@ function procesarMensajeNormal(form) {
     if (cmdMario === 'reporte mario' || cmdMario === 'enviar reporte' || cmdMario === 'reporte para mario') { enviarReporteMario(); return; }
     if (cmdMario === 'aviso mario') { enviarAvisoMario(); return; }
     if (cmdMario === 'aviso equipo') { enviarAvisoEquipo(); return; }
+    if (cmdMario === 'alfredo') { enviarEstadoAlfredo(); return; }
+    if (cmdMario.indexOf('pago alfredo') === 0) { comandoPagoAlfredoDueno(body); return; }
     procesarMensajeInterno(form); return;
   }
   var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
