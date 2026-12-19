@@ -232,6 +232,26 @@ var AVISOS_CB = require('./credibase-avisos').crear({
 });
 AVISOS_CB.iniciar();
 
+/* Solicitud de crédito de CREDIBASE por WhatsApp (2026-12-19):
+   si un número que NO es del equipo escribe «hola» o «crédito»,
+   el bot le pide los datos paso a paso y la solicitud llega
+   sola a CREDIBASE. El equipo (dueño, Mario y lumpers) nunca
+   entra a este flujo. */
+function ultimos10Tel(t) { var d = String(t || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+function esEquipoCredibase(from, cb) {
+  var d = ultimos10Tel(from);
+  if (!d) { cb(false); return; }
+  if (from === AVISO_DUENO || from === MARIO_WHATSAPP) { cb(true); return; }
+  fb('GET', '/vl/config/lumpers', null, function (e, s, lump) {
+    if (e || !lump) { cb(false); return; }
+    cb(Object.keys(lump).some(function (k) { return ultimos10Tel(k) === d; }));
+  });
+}
+var SOLICITUD_CB = require('./credibase-solicitud').crear({
+  peticion: peticion, enviarRespuesta: enviarRespuesta, descargarFoto: descargarFoto,
+  avisoDueno: AVISO_DUENO, esEquipo: esEquipoCredibase
+});
+
 /* ---------- Lógica principal ---------- */
 
 /* ---------- Registro de nombre la primera vez ----------
@@ -699,7 +719,17 @@ function procesarMensaje(form) {
     try {
       AVISOS_CB.atenderCliente(form, function (esCliente) {
         if (esCliente) return;
-        seguirFlujoNormal();
+        /* Después: la solicitud de crédito de CREDIBASE por
+           WhatsApp («hola»/«crédito» de un número ajeno). */
+        try {
+          SOLICITUD_CB.atender(form, function (manejado) {
+            if (manejado) return;
+            seguirFlujoNormal();
+          });
+        } catch (e) {
+          console.log('Error en solicitud CREDIBASE: ' + e.message);
+          seguirFlujoNormal();
+        }
       });
     } catch (e) {
       console.log('Error en avisos CREDIBASE: ' + e.message);
