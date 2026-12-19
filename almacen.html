@@ -90,6 +90,11 @@
   <button onclick="buscar()" id="tBuscar">Buscar</button>
 </div>
 
+<div class="busca">
+  <input id="qLoc" placeholder="Locación: R11-03-31 o A05-23" autocomplete="off">
+  <button onclick="buscarLoc()" id="tBuscarLoc">Ir a locación</button>
+</div>
+
 <div id="escenaWrap">
   <canvas id="scene"></canvas>
   <div id="err3d"></div>
@@ -4825,7 +4830,7 @@ var FOL_POR_LOC = {};
 var T = {
   es: { titulo: 'Sistema de Almacén', sub: 'Simulación tipo WeCharmer con rastreo de folios por caja',
     loc: 'Locaciones con stock', pzs: 'Piezas en almacén', frz: 'Piezas congeladas', fol: 'Folios registrados', caj: 'Cajas guardadas',
-    propT: '📋 La propuesta: rastreo de folios por caja', buscar: 'Buscar', ph: 'Busca SKU, folio o locación…',
+    propT: '📋 La propuesta: rastreo de folios por caja', buscar: 'Buscar', ph: 'Busca SKU, folio o locación…', buscarLoc: 'Ir a locación', phLoc: 'Locación: R11-03-31 o A05-23',
     prop: ['Al imprimir el RV, el sistema genera un folio único por caja (con QR) y lo imprime en etiquetas 4×6: un RV de 40 cajas = 40 folios.',
       'Se pega un folio en cada caja.', 'Al guardar la caja, se escanea la locación y el folio: la caja queda registrada en su locación.',
       'Si una caja se mueve o se extravía, al buscar su folio el sistema dice a qué locación pertenece y guarda el historial de movimientos.',
@@ -4847,7 +4852,7 @@ var T = {
     pausa: 'Pausa', seguir: 'Seguir', sig: 'Siguiente parada', salir: 'Salir del recorrido', nivel: 'Nivel', mas: 'más' },
   zh: { titulo: '仓库系统', sub: 'WeCharmer 类模拟系统 · 按箱跟踪箱号（folio）',
     loc: '有库存的库位', pzs: '仓库件数', frz: '冻结件数', fol: '已登记箱号', caj: '已存箱数',
-    propT: '📋 提案：按箱跟踪箱号（folio）', buscar: '搜索', ph: '搜索 SKU、箱号或库位…',
+    propT: '📋 提案：按箱跟踪箱号（folio）', buscar: '搜索', ph: '搜索 SKU、箱号或库位…', buscarLoc: '前往库位', phLoc: '库位：R11-03-31 或 A05-23',
     prop: ['打印 RV 时，系统为每箱生成唯一箱号（带二维码）并打印 4×6 标签：40 箱的 RV = 40 个箱号。',
       '每箱贴一个箱号。', '存箱时扫描库位和箱号：该箱即登记到其库位。',
       '如果箱子被移动或丢失，搜索箱号即可知道它属于哪个库位，并保存移动历史。',
@@ -5002,6 +5007,33 @@ function buscar() {
 }
 document.getElementById('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') buscar(); });
 
+/* Buscador de locación: acepta con o sin ceros y con o sin guiones (R11-3-31, R110331, A5-23) y vuela directo a la locación */
+function buscarLoc() {
+  var raw = document.getElementById('qLoc').value.trim().toUpperCase().replace(/\s+/g, '');
+  if (!raw) return;
+  function pad(n, w) { var s = '' + (+n); while (s.length < w) s = '0' + s; return s; }
+  var m = /^R(\d{1,2})-(\d{1,2})-(\d{1,3})$/.exec(raw) || /^R(\d{2})(\d{2})(\d{2,3})$/.exec(raw);
+  if (m) {
+    var clave = 'R' + pad(m[1], 2) + '-' + pad(m[2], 2) + '-' + pad(m[3], 2);
+    if (LOCS[clave]) mostrarLoc(clave);
+    volarALoc(clave);
+    return;
+  }
+  var m2 = /^R(\d{1,2})-(\d{1,2})$/.exec(raw);
+  if (m2) { volarALoc('R' + (+m2[1]) + '-' + (+m2[2])); return; }
+  var a = /^A(\d{1,2})-(\d{1,2})$/.exec(raw) || /^A(\d{2})(\d{2})$/.exec(raw);
+  if (a) {
+    var claveA = 'A' + pad(a[1], 2) + '-' + pad(a[2], 2);
+    var rk = GRID['A' + (+a[1]) + '|' + (+a[2])];
+    if (rk) mostrarLoc(rk); else if (LOCS[claveA]) mostrarLoc(claveA);
+    volarALoc(claveA);
+    return;
+  }
+  document.getElementById('q').value = document.getElementById('qLoc').value;
+  buscar();
+}
+document.getElementById('qLoc').addEventListener('keydown', function (e) { if (e.key === 'Enter') buscarLoc(); });
+
 function fijarIdioma(idi) {
   IDIOMA = idi;
   document.getElementById('btnES').className = idi === 'es' ? 'on' : '';
@@ -5017,6 +5049,8 @@ function fijarIdioma(idi) {
   document.getElementById('propLista').innerHTML = L('prop').map(function (x) { return '<li>' + x + '</li>'; }).join('');
   document.getElementById('tBuscar').textContent = L('buscar');
   document.getElementById('q').placeholder = L('ph');
+  document.getElementById('tBuscarLoc').textContent = L('buscarLoc');
+  document.getElementById('qLoc').placeholder = L('phLoc');
   document.getElementById('tLey1').textContent = L('ley1');
   document.getElementById('tLey2').textContent = L('ley2');
   document.getElementById('tLey3').textContent = L('ley3');
