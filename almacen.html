@@ -5098,10 +5098,9 @@ fijarIdioma('es');
     flatBand(520, 14.83, 0, -196.6, 0x0f2740, 0.04);
     flatBand(520, 14.83, 0, 222.75, 0x0f2740, 0.04);
     var SCAN_Z = 252.6;
-    [['FEDEX', 93, 0x54487a], ['UPS', 66, 0x8a6d2f], ['ONTRAC', 53, 0x3f6b4f], ['', 53, 0x44586c]].reduce(function (acc, z) {
-      flatBand(z[1], 40, acc + z[1] / 2 - 260, SCAN_Z, z[2], 0.05);
-      return acc + z[1];
-    }, 0);
+    /* Zonas de escaneo centradas en las lineas del piso (Rodimiro, 2026-12-18): FedEx en A01-A02, UPS en A03-A04, OnTrac en A05-A06. */
+    function scanBand(r1, color) { var cx = SEC_X + (lineX(r1) + lineX(r1 + 1)) / 2; flatBand(PAIR_W, 40, cx, SCAN_Z, color, 0.05); return cx; }
+    var CX_FEDEX = scanBand(0, 0x54487a), CX_UPS = scanBand(2, 0x8a6d2f), CX_ONTRAC = scanBand(4, 0x3f6b4f);
     flatBand(34, 30, -243, -252, 0x223f5c, 0.05);
 
     var section = new THREE.Group(); section.position.set(SEC_X, 0, SEC_Z); scene.add(section);
@@ -5246,7 +5245,7 @@ fijarIdioma('es');
       var lab = makeLabel('A' + String(li + 1).padStart(2, '0'), { fontSize: 60, scale: 15, bg: 'rgba(10,26,41,.85)', fg: '#ffc94d' });
       lab.position.set(SEC_X + lineX(li), 11, SEC_Z + posZ(0) + 10); labels.add(lab);
     }
-    [['FEDEX', -167], ['UPS', -48], ['ONTRAC', 32]].forEach(function (z) {
+    [['FEDEX', CX_FEDEX], ['UPS', CX_UPS], ['ONTRAC', CX_ONTRAC]].forEach(function (z) {
       var s = makeLabel(z[0], { fontSize: 54, scale: 19, bg: 'rgba(10,26,41,.85)', fg: '#fff' });
       s.position.set(z[1], 10, SCAN_Z); labels.add(s);
     });
