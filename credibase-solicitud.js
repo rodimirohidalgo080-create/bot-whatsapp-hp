@@ -33,7 +33,7 @@ function dinero(n, mon) {
 }
 function esDisparador(texto) {
   var t = norm(texto);
-  return /\bhola\b/.test(t) || /\bcredito\b/.test(t) || /\bprestamo\b/.test(t);
+  return /\bhola\b/.test(t) || /\bhello\b/.test(t) || /\bbuenas\b/.test(t) || /\bcredito\b/.test(t) || /\bprestamo\b/.test(t) || /\bloan\b/.test(t);
 }
 function extraerMonto(texto) {
   var t = norm(texto).replace(/[$,]/g, '');
