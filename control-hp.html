@@ -500,6 +500,18 @@
       .pdash-tabla .num { text-align: right; }
       .pdash-lider td { color: #f5b921; }
       .pdash-uno { background: #f0a500; color: #0d2438; font-size: .68rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+      .pdash-hora-num { font-size: 2.1rem; font-weight: 800; color: #fff; line-height: 1; }
+      .pdash-hora-graf { position: relative; height: 150px; margin-top: 12px; border-bottom: 1px solid rgba(255,255,255,.25); }
+      .pdash-hora-linea { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255,255,255,.10); }
+      .pdash-hora-eje { position: absolute; right: 0; font-size: 10px; color: #7d93a8; transform: translateY(-50%); }
+      .pdash-hora-barras { position: absolute; left: 0; right: 22px; top: 0; bottom: 0; display: flex; align-items: flex-end; gap: 2px; }
+      .pdash-hora-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+      .pdash-hora-seg-c { background: #4da3ff; }
+      .pdash-hora-seg-g { background: #ffc94d; }
+      .pdash-hora-horas { display: flex; justify-content: space-between; font-size: 10.5px; color: #7d93a8; margin-top: 5px; padding-right: 22px; }
+      .pdash-hora-pie { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
+      .pdash-hora-cat-nom { font-size: .9rem; font-weight: 600; }
+      .pdash-hora-cat-num { font-size: 1.05rem; font-weight: 700; color: #eef4fa; }
 
       /* ================= FINANZAS EN TABLERO OSCURO ================= */
       .pdash-fechas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -4147,6 +4159,41 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           kpi(totG, L('CARGAS', 'LOADS', '装车')) +
           kpi(L('Puerta ', 'Door ', '门 ') + esc(lista[0].puerta), L('PUERTA LÍDER', 'TOP DOOR', '领先码头门') + ' · ' + lista[0].total) +
           '</div>';
+        /* Trabajo por hora (estilo Screen Time): para ver a qué hora hay más trabajo.
+           La hora sale de creadoCuando, el momento en que el movimiento quedó registrado. */
+        var porHora = [], totHoraC = 0, totHoraG = 0, maxHora = 0, picoHora = -1;
+        for (var ph0 = 0; ph0 < 24; ph0++) porHora.push({ c: 0, g: 0 });
+        for (var idH in todos) {
+          var rH = todos[idH];
+          if (rH.fecha < desde || rH.fecha > hoyS) continue;
+          var horaH = parseInt((rH.creadoCuando || '').substring(11, 13), 10);
+          if (!(horaH >= 0 && horaH <= 23)) continue;
+          if (rH.operacion === 'Carga') { porHora[horaH].g++; totHoraG++; } else { porHora[horaH].c++; totHoraC++; }
+        }
+        for (var ph1 = 0; ph1 < 24; ph1++) { var tH1 = porHora[ph1].c + porHora[ph1].g; if (tH1 > maxHora) { maxHora = tH1; picoHora = ph1; } }
+        function horaTxt(h24) { var h12 = h24 % 12; if (h12 === 0) h12 = 12; return h12 + ' ' + (h24 < 12 ? 'a.m.' : 'p.m.'); }
+        if (maxHora > 0) {
+          var barrasH = '';
+          for (var hb = 0; hb < 24; hb++) {
+            var dHb = porHora[hb], tHb = dHb.c + dHb.g;
+            var altPct = tHb > 0 ? Math.max(tHb / maxHora * 100, 2) : 0;
+            barrasH += '<div class="pdash-hora-col"><div style="display:flex;flex-direction:column;justify-content:flex-end;height:' + altPct + '%">';
+            if (dHb.g > 0) barrasH += '<div class="pdash-hora-seg-g" style="height:' + (dHb.g / tHb * 100) + '%;border-radius:2px 2px 0 0"></div>';
+            if (dHb.c > 0) barrasH += '<div class="pdash-hora-seg-c" style="height:' + (dHb.c / tHb * 100) + '%' + (dHb.g > 0 ? '' : ';border-radius:2px 2px 0 0') + '"></div>';
+            barrasH += '</div></div>';
+          }
+          h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + L('Trabajo por hora', 'Work by hour', '每小时工作量') + '</span></div>' +
+            '<div style="display:flex;align-items:baseline;gap:10px"><div class="pdash-hora-num">' + (totHoraC + totHoraG) + '</div><div style="font-size:.85rem;color:#a9c2d8">' + L('movimientos', 'movements', '条') + ' · ' + nombres[prodPeriodo] + '</div></div>' +
+            '<div class="pdash-hora-graf"><div class="pdash-hora-linea" style="top:0"></div><div class="pdash-hora-linea" style="top:50%"></div>' +
+            '<div class="pdash-hora-eje" style="top:0">' + maxHora + '</div><div class="pdash-hora-eje" style="top:50%">' + Math.round(maxHora / 2) + '</div><div class="pdash-hora-eje" style="top:100%">0</div>' +
+            '<div class="pdash-hora-barras">' + barrasH + '</div></div>' +
+            '<div class="pdash-hora-horas"><span>12 a.m.</span><span>6 a.m.</span><span>12 p.m.</span><span>6 p.m.</span><span>11 p.m.</span></div>' +
+            '<div class="pdash-hora-pie">' +
+            '<div><div class="pdash-hora-cat-nom" style="color:#4da3ff">' + L('Contenedores', 'Containers', '集装箱') + '</div><div class="pdash-hora-cat-num">' + totHoraC + '</div></div>' +
+            '<div><div class="pdash-hora-cat-nom" style="color:#ffc94d">' + L('Cargas', 'Loads', '装车') + '</div><div class="pdash-hora-cat-num">' + totHoraG + '</div></div>' +
+            '<div><div class="pdash-hora-cat-nom" style="color:#f0764d">' + L('Hora pico', 'Peak hour', '高峰时段') + '</div><div class="pdash-hora-cat-num">' + (picoHora >= 0 ? horaTxt(picoHora) : '—') + '</div></div>' +
+            '</div></div>';
+        }
         /* Tendencia por día: líneas suaves estilo WeCharmer */
         var serieDias = [], maxT = 0;
         for (var td = 0; td < trendDias; td++) {
