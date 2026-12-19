@@ -1,0 +1,284 @@
+/* ============================================================
+   credibase-solicitud.js — Solicitud de crédito por WhatsApp
+   Pedido por Rodimiro el 2026-12-19: que el bot haga lo mismo
+   que la página de clientes de CREDIBASE. Si alguien le escribe
+   «hola» o «crédito», el bot le va pidiendo la información
+   paso a paso (nombre, teléfono, identificación, domicilio,
+   referencia, referido, cuánto necesita y las 3 fotos: ID,
+   comprobante y selfie) y al completar, la solicitud se envía
+   sola al sistema CREDIBASE (base aparte, /solicitudes) y se
+   le avisa al dueño.
+   - El estado de la plática vive en la base de CREDIBASE
+     (/estadosBot/<últimos 10 dígitos del número>).
+   - NO se activa para el dueño, ni para Mario, ni para el
+     equipo de H&P (lumpers): ellos siguen su flujo normal
+     (eso lo decide server.js con esEquipo).
+   ============================================================ */
+'use strict';
+
+var CB_BASE = 'https://sistema-de-prestamos-ae72b-default-rtdb.firebaseio.com';
+var CB_KEY = 'AIzaSyC9i7tSIjeqAC1GY-ImYyqTqYP5BTkkolg';
+var VENTANA_ESTADO = 24 * 60 * 60 * 1000;
+
+function digitos(t) { return String(t || '').replace(/\D/g, ''); }
+function ultimos10(t) { var d = digitos(t); return d.length > 10 ? d.slice(-10) : d; }
+function norm(t) {
+  var s = String(t || '').toLowerCase();
+  try { s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+  return s.trim();
+}
+function dinero(n, mon) {
+  var v = Math.round((Number(n) || 0) * 100) / 100;
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ' + (mon || 'MXN');
+}
+function esDisparador(texto) {
+  var t = norm(texto);
+  return /\bhola\b/.test(t) || /\bcredito\b/.test(t) || /\bprestamo\b/.test(t);
+}
+function extraerMonto(texto) {
+  var t = norm(texto).replace(/[$,]/g, '');
+  var m = t.match(/(\d+(?:\.\d+)?)\s*mil\b/);
+  if (m) return Math.round(parseFloat(m[1]) * 1000);
+  m = t.match(/\d+(?:\.\d+)?/);
+  if (m) return Math.round(parseFloat(m[0]));
+  return null;
+}
+
+/* Reduce la foto a máx. 1000px JPEG (como la página). Si algo
+   falla, regresa null y el llamador usa la foto original. */
+function reducirFoto(buffer, cb) {
+  try {
+    var Jimp = require('jimp').Jimp;
+    Jimp.read(buffer).then(function (img) {
+      try {
+        if (img.bitmap && (img.bitmap.width > 1000 || img.bitmap.height > 1000)) {
+          if (img.scaleToFit) img.scaleToFit({ w: 1000, h: 1000 });
+        }
+        if (img.quality) { try { img.quality(82); } catch (e) {} }
+      } catch (e) {}
+      var r = img.getBase64('image/jpeg');
+      if (r && typeof r.then === 'function') r.then(function (b64) { cb(b64); }).catch(function () { cb(null); });
+      else cb(null);
+    }).catch(function () { cb(null); });
+  } catch (e) { cb(null); }
+}
+
+function crear(deps) {
+  var peticion = deps.peticion;
+  var enviarRespuesta = deps.enviarRespuesta;
+  var descargarFoto = deps.descargarFoto;
+  var avisoDueno = deps.avisoDueno || '';
+  var esEquipo = deps.esEquipo || function (from, cb) { cb(false); };
+  var _tok = null, _tokExp = 0;
+
+  function asegurarToken(cb) {
+    if (_tok && Date.now() < _tokExp) { cb(_tok); return; }
+    var cuerpo = JSON.stringify({ returnSecureToken: true });
+    peticion('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + CB_KEY, {
+      metodo: 'POST', headers: { 'Content-Type': 'application/json' }, cuerpo: cuerpo
+    }, function (err, status, buf) {
+      var j = null; try { j = JSON.parse(buf.toString('utf8')); } catch (e) {}
+      if (!err && j && j.idToken) {
+        _tok = j.idToken;
+        _tokExp = Date.now() + ((parseInt(j.expiresIn, 10) || 3600) - 120) * 1000;
+        cb(_tok);
+      } else cb(null);
+    });
+  }
+
+  function cbFb(metodo, ruta, cuerpo, cb) {
+    asegurarToken(function (tok) {
+      if (!tok) { cb(new Error('sin token CREDIBASE')); return; }
+      var headers = {}, payload = null;
+      if (cuerpo !== null && cuerpo !== undefined) { payload = JSON.stringify(cuerpo); headers['Content-Type'] = 'application/json'; }
+      peticion(CB_BASE + ruta + '.json?auth=' + encodeURIComponent(tok), { metodo: metodo, headers: headers, cuerpo: payload }, function (err, status, buf) {
+        if (err) { cb(err); return; }
+        var json = null; try { json = JSON.parse(buf.toString('utf8')); } catch (e) {}
+        cb(null, status, json);
+      });
+    });
+  }
+
+  function leerEstado(clave, cb) { cbFb('GET', '/estadosBot/' + clave, null, function (e, s, j) { cb(!e && j ? j : null); }); }
+  function guardarEstado(clave, est, cb) { est.ts = Date.now(); cbFb('PUT', '/estadosBot/' + clave, est, function () { if (cb) cb(); }); }
+  function borrarEstado(clave, cb) { cbFb('DELETE', '/estadosBot/' + clave, null, function () { if (cb) cb(); }); }
+
+  var PREGUNTAS_FOTO = {
+    fotoId: 'Ahora necesito una foto de tu identificación (INE, licencia o pasaporte), que se vea clara.',
+    fotoComprobante: 'Ahora una foto de tu comprobante de domicilio (recibo de luz, agua o teléfono).',
+    fotoSelfie: 'Por último, mándame una selfie: una foto de tu cara con la cámara de frente.'
+  };
+  var SIGUIENTE_FOTO = { fotoId: 'fotoComprobante', fotoComprobante: 'fotoSelfie', fotoSelfie: 'confirmar' };
+
+  function resumen(d) {
+    return 'Este es el resumen de tu solicitud:\n' +
+      '• Nombre: ' + d.nombre + '\n' +
+      '• Teléfono: ' + d.telefono + '\n' +
+      '• Identificación: ' + d.identificacion + '\n' +
+      '• Domicilio: ' + d.domicilio + '\n' +
+      '• Referencia: ' + d.referencia + '\n' +
+      '• Te refirió: ' + (d.referidoPor || 'Nadie') + '\n' +
+      '• Cantidad que pides: ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '\n\n' +
+      '¿Está todo correcto? Contesta SÍ para enviar tu solicitud, o NO para empezar de nuevo.';
+  }
+
+  function enviarSolicitud(from, clave, est) {
+    var d = est.datos;
+    var sol = {
+      nombre: d.nombre, telefono: d.telefono, identificacion: d.identificacion,
+      domicilio: d.domicilio, referencia: d.referencia, referidoPor: d.referidoPor || '',
+      montoSolicitado: d.montoSolicitado, monedaSolicitada: d.monedaSolicitada,
+      fotoId: d.fotoId, fotoComprobante: d.fotoComprobante, fotoSelfie: d.fotoSelfie,
+      fecha: new Date().toISOString(), estado: 'pendiente', notificacion: 'pendiente', origen: 'whatsapp'
+    };
+    cbFb('POST', '/solicitudes', sol, function (e) {
+      if (e) {
+        enviarRespuesta(from, 'Hubo un problema al enviar tu solicitud. Contesta SÍ en un momento para intentarlo de nuevo, por favor.');
+        return;
+      }
+      borrarEstado(clave, function () {
+        enviarRespuesta(from, '✅ ¡Listo, ' + String(d.nombre).split(' ')[0] + '! Tu solicitud de crédito quedó enviada. Los dueños la revisan en menos de 24 horas y te avisamos por este mismo WhatsApp.');
+        if (avisoDueno) enviarRespuesta(avisoDueno, '📋 Nueva solicitud de crédito por WhatsApp: ' + d.nombre + ' pide ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '. Ya está en CREDIBASE, en Solicitudes.');
+      });
+    });
+  }
+
+  function pasoFoto(from, clave, est, urls) {
+    var paso = est.paso;
+    if (!urls.length) { enviarRespuesta(from, PREGUNTAS_FOTO[paso] + '\n(Mándala como foto en este chat, por favor.)'); return; }
+    descargarFoto(urls[0].url, urls[0].tipo, function (foto) {
+      if (!foto) { enviarRespuesta(from, 'No pude descargar tu foto. Mándala de nuevo, por favor.'); return; }
+      reducirFoto(foto.buffer, function (reducida) {
+        est.datos[paso] = reducida || foto.dataUrl;
+        var sig = SIGUIENTE_FOTO[paso];
+        est.paso = sig;
+        guardarEstado(clave, est, function () {
+          if (sig === 'confirmar') enviarRespuesta(from, resumen(est.datos));
+          else enviarRespuesta(from, 'Recibida 👍\n' + PREGUNTAS_FOTO[sig]);
+        });
+      });
+    });
+  }
+
+  function seguirPaso(from, clave, est, body, urls) {
+    var t = norm(body);
+    var d = est.datos;
+    function avanzar(paso, mensaje) {
+      est.paso = paso;
+      guardarEstado(clave, est, function () { if (mensaje) enviarRespuesta(from, mensaje); });
+    }
+    switch (est.paso) {
+      case 'nombre': {
+        var nombre = String(body || '').trim();
+        if (nombre.length < 3) { enviarRespuesta(from, '¿Cuál es tu nombre completo?'); return; }
+        d.nombre = nombre;
+        avanzar('telefono', 'Gracias, ' + nombre.split(' ')[0] + '. ¿Tu número de teléfono es el ' + d.telefonoWhats + ' de este WhatsApp? Contesta SÍ, o escribe el número correcto.');
+        return;
+      }
+      case 'telefono': {
+        if (t === 'si') { d.telefono = d.telefonoWhats; }
+        else {
+          var digs = digitos(body);
+          if (digs.length < 10) { enviarRespuesta(from, 'Necesito un número de teléfono válido de 10 dígitos. ¿Cuál es tu número?'); return; }
+          d.telefono = digs;
+        }
+        avanzar('identificacion', '¿Cuál es el número de tu identificación? (el de tu INE, licencia o pasaporte)');
+        return;
+      }
+      case 'identificacion': {
+        var idn = String(body || '').trim();
+        if (idn.length < 4) { enviarRespuesta(from, '¿Cuál es el número de tu identificación?'); return; }
+        d.identificacion = idn;
+        avanzar('domicilio', '¿Cuál es tu domicilio completo? (calle, número, colonia y ciudad)');
+        return;
+      }
+      case 'domicilio': {
+        var dom = String(body || '').trim();
+        if (dom.length < 8) { enviarRespuesta(from, '¿Cuál es tu domicilio completo? (calle, número, colonia y ciudad)'); return; }
+        d.domicilio = dom;
+        avanzar('referencia', 'Dame una referencia personal: el nombre y teléfono de alguien que te conozca.');
+        return;
+      }
+      case 'referencia': {
+        var ref = String(body || '').trim();
+        if (ref.length < 5) { enviarRespuesta(from, 'Dame una referencia personal: nombre y teléfono de alguien que te conozca.'); return; }
+        d.referencia = ref;
+        avanzar('referido', '¿Quién te recomendó con nosotros? Si nadie te recomendó, escribe NADIE.');
+        return;
+      }
+      case 'referido': {
+        var ref2 = String(body || '').trim();
+        d.referidoPor = (t === 'nadie' || t === 'ninguno') ? '' : ref2;
+        avanzar('monto', '¿Cuánto dinero necesitas?');
+        return;
+      }
+      case 'monto': {
+        var monto = extraerMonto(body);
+        if (!monto || monto <= 0) { enviarRespuesta(from, '¿Cuánto dinero necesitas? Escríbeme la cantidad, por ejemplo: 20000 o 20 mil.'); return; }
+        d.montoSolicitado = monto;
+        avanzar('moneda', '¿La cantidad es en pesos o en dólares? Contesta PESOS o DÓLARES.');
+        return;
+      }
+      case 'moneda': {
+        if (/dolar|usd/.test(t)) d.monedaSolicitada = 'USD';
+        else if (/peso|mxn/.test(t)) d.monedaSolicitada = 'MXN';
+        else { enviarRespuesta(from, 'Contesta PESOS o DÓLARES, por favor.'); return; }
+        avanzar('fotoId', 'Perfecto. Ahora te voy a pedir 3 fotos, una por una.\n' + PREGUNTAS_FOTO.fotoId);
+        return;
+      }
+      case 'fotoId': case 'fotoComprobante': case 'fotoSelfie':
+        pasoFoto(from, clave, est, urls);
+        return;
+      case 'confirmar': {
+        if (t === 'si') { enviarSolicitud(from, clave, est); return; }
+        if (t === 'no') {
+          borrarEstado(clave, function () { enviarRespuesta(from, 'Sin problema, borré tus datos. Si quieres empezar de nuevo, escribe HOLA.'); });
+          return;
+        }
+        enviarRespuesta(from, 'Contesta SÍ para enviar tu solicitud, o NO para empezar de nuevo.');
+        return;
+      }
+      default:
+        borrarEstado(clave, function () {});
+        return;
+    }
+  }
+
+  /* Punto de entrada: hecho(true) si el mensaje es de este flujo. */
+  function atender(form, hecho) {
+    var from = form.From || '';
+    var body = form.Body || '';
+    var clave = ultimos10(from);
+    if (!clave || clave.length < 10) { hecho(false); return; }
+    var numMedia = parseInt(form.NumMedia || '0', 10) || 0;
+    var urls = [];
+    for (var i = 0; i < numMedia; i++) {
+      if (form['MediaUrl' + i]) urls.push({ url: form['MediaUrl' + i], tipo: form['MediaContentType' + i] || '' });
+    }
+    leerEstado(clave, function (est) {
+      if (est && (Date.now() - (est.ts || 0)) > VENTANA_ESTADO) est = null;
+      if (est) {
+        var t = norm(body);
+        if (t === 'cancelar') {
+          borrarEstado(clave, function () { enviarRespuesta(from, 'Solicitud cancelada. Cuando quieras empezar de nuevo, escribe HOLA.'); });
+          hecho(true); return;
+        }
+        try { seguirPaso(from, clave, est, body, urls); } catch (e) { console.log('[CREDIBASE solicitud] Error en paso: ' + e.message); }
+        hecho(true); return;
+      }
+      if (!esDisparador(body)) { hecho(false); return; }
+      esEquipo(from, function (equipo) {
+        if (equipo) { hecho(false); return; }
+        var nuevo = { paso: 'nombre', datos: { telefonoWhats: digitos(from) }, ts: Date.now() };
+        guardarEstado(clave, nuevo, function () {
+          enviarRespuesta(from, 'Hola, bienvenido a CREDIBASE. Te ayudo con tu solicitud de crédito: te voy a pedir tus datos uno por uno y al final tu solicitud se envía sola con los dueños. Si quieres cancelar en cualquier momento, escribe CANCELAR.\n\nPrimero: ¿cuál es tu nombre completo?');
+        });
+        hecho(true);
+      });
+    });
+  }
+
+  return { atender: atender, _esDisparador: esDisparador, _extraerMonto: extraerMonto };
+}
+
+module.exports = { crear: crear };
