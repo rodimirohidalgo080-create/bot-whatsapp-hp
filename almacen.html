@@ -5155,9 +5155,15 @@ fijarIdioma('es');
 
     /* --- RACKS: cada locación su cuadro (30 líneas × 5 niveles × 99 posiciones) --- */
     var CORTES = { 27: 1, 28: 1, 29: 1, 52: 1, 53: 1, 54: 1, 76: 1, 77: 1, 78: 1 };
+    /* Parejas de rackas segun Rodimiro (2026-12-18): 1-14 de dos en dos; 15-30 en parejas, pero la 19 y la 30 van SOLAS (una sola linea). */
+    var GRUPOS_DER = [ [15, 16], [17, 18], [19], [20, 21], [22, 23], [24, 25], [26, 27], [28, 29], [30] ];
+    var CENTRO_DER_0 = 138.08 + 4.75, PASO_DER = 14.0525;
+    var POS_DER = {};
+    GRUPOS_DER.forEach(function (g, gi) { g.forEach(function (ln, k) { POS_DER[ln] = [gi, g.length === 1 ? 0 : (k === 0 ? -2.45 : 2.45)]; }); });
+    function centroDer(gi) { return CENTRO_DER_0 + gi * PASO_DER; }
     function rackX(linea) {
       if (linea <= 14) { var pr = Math.floor((linea - 1) / 2); var centro = -227.5 + 4.75 + pr * 15.195; return centro + (linea % 2 === 1 ? -2.45 : 2.45); }
-      var pr2 = Math.floor((linea - 15) / 2); var centro2 = 138.08 + 4.75 + pr2 * 16.06; return centro2 + (linea % 2 === 1 ? -2.45 : 2.45);
+      var pd = POS_DER[linea]; return centroDer(pd[0]) + pd[1];
     }
     /* El corte 52–54 de los racks (su pasillo de enmedio) queda centrado EXACTO sobre el pasillo central del piso (entre las posiciones 25 y 26). */
     function rackZ(pos) { return SEC_Z + (pos - 53) * (404.5 / 99); }
@@ -5189,14 +5195,14 @@ fijarIdioma('es');
     });
     /* Estructura del rack: largueros naranjas en el frente de cada línea y nivel + postes de acero */
     (function () {
-      var centros = [];
-      for (var bq = 0; bq < 7; bq++) centros.push(-227.5 + 4.75 + bq * 15.195);
-      for (var bq2 = 0; bq2 < 8; bq2++) centros.push(138.08 + 4.75 + bq2 * 16.06);
+      var grupos = [];
+      for (var bq = 0; bq < 7; bq++) grupos.push({ c: -227.5 + 4.75 + bq * 15.195, offs: [-2.45, 2.45] });
+      GRUPOS_DER.forEach(function (g, gi) { grupos.push({ c: centroDer(gi), offs: g.length === 1 ? [0] : [-2.45, 2.45] }); });
       var beams = [];
-      centros.forEach(function (cx) {
-        [-2.45, 2.45].forEach(function (off) {
-          var frente = cx + off + (off > 0 ? 2.2 : -2.2);
-          for (var nv = 0; nv <= 5; nv++) beams.push([frente, 0.35 + nv * 3.4]);
+      grupos.forEach(function (gr) {
+        gr.offs.forEach(function (off) {
+          var frentes = off === 0 ? [gr.c - 2.2, gr.c + 2.2] : [gr.c + off + (off > 0 ? 2.2 : -2.2)];
+          frentes.forEach(function (frente) { for (var nv = 0; nv <= 5; nv++) beams.push([frente, 0.35 + nv * 3.4]); });
         });
       });
       var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.65 }), beams.length);
@@ -5206,8 +5212,8 @@ fijarIdioma('es');
       });
       scene.add(beamMesh);
       var postes = [];
-      centros.forEach(function (cx) {
-        [-4.6, 4.6].forEach(function (ox) { [-190, -95, 0, 95, 190].forEach(function (oz) { postes.push([cx + ox, SEC_Z - 12.26 + oz]); }); });
+      grupos.forEach(function (gr) {
+        [-4.6, 4.6].forEach(function (ox) { [-190, -95, 0, 95, 190].forEach(function (oz) { postes.push([gr.c + ox, SEC_Z - 12.26 + oz]); }); });
       });
       var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 17.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7 }), postes.length);
       postes.forEach(function (pt, ix) {
@@ -5216,10 +5222,10 @@ fijarIdioma('es');
       });
       scene.add(postMesh);
       var frontales = [];
-      centros.forEach(function (cx) {
-        [-2.45, 2.45].forEach(function (off) {
-          var fx = cx + off + (off > 0 ? 2.2 : -2.2);
-          for (var pz = 5; pz <= 97; pz += 8) frontales.push([fx, SEC_Z + (pz - 53) * (404.5 / 99)]);
+      grupos.forEach(function (gr) {
+        gr.offs.forEach(function (off) {
+          var frentes = off === 0 ? [gr.c - 2.2, gr.c + 2.2] : [gr.c + off + (off > 0 ? 2.2 : -2.2)];
+          frentes.forEach(function (fx) { for (var pz = 5; pz <= 97; pz += 8) frontales.push([fx, SEC_Z + (pz - 53) * (404.5 / 99)]); });
         });
       });
       var frontMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 17.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7 }), frontales.length);
@@ -5232,7 +5238,7 @@ fijarIdioma('es');
     /* Vigas superiores de cada par de racks */
     var beamMat = new THREE.MeshStandardMaterial({ color: 0x33506e, roughness: 0.8 });
     for (var b = 0; b < 7; b++) { var bm = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm.position.set(-227.5 + 4.75 + b * 15.195, 17.5, SEC_Z - 12.26); scene.add(bm); }
-    for (var b2 = 0; b2 < 8; b2++) { var bm2 = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm2.position.set(138.08 + 4.75 + b2 * 16.06, 17.5, SEC_Z - 12.26); scene.add(bm2); }
+    GRUPOS_DER.forEach(function (g, gi) { var bm2 = new THREE.Mesh(new THREE.BoxGeometry(g.length === 1 ? 4.9 : 9.9, 0.6, 404.5), beamMat); bm2.position.set(centroDer(gi), 17.5, SEC_Z - 12.26); scene.add(bm2); });
 
     /* Etiquetas chicas: líneas A (del lado del escáner) y escaneo */
     var labels = new THREE.Group(); scene.add(labels);
