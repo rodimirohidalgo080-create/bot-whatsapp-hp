@@ -66,6 +66,15 @@ function reducirFoto(buffer, cb) {
 function crear(deps) {
   var peticion = deps.peticion;
   var enviarRespuesta = deps.enviarRespuesta;
+  /* Si server.js pasa enviarRespuestaCB, TODOS los mensajes de
+     este flujo salen por ahí (desde el número propio de
+     CREDIBASE cuando esté configurado). Sin ese dep, se usa
+     enviarRespuesta de siempre: comportamiento idéntico. */
+  var enviarRespuestaCB = deps.enviarRespuestaCB || null;
+  function responder(to, texto) {
+    if (enviarRespuestaCB) enviarRespuestaCB(to, texto);
+    else enviarRespuesta(to, texto);
+  }
   var descargarFoto = deps.descargarFoto;
   var avisoDueno = deps.avisoDueno || '';
   var esEquipo = deps.esEquipo || function (from, cb) { cb(false); };
@@ -133,28 +142,28 @@ function crear(deps) {
     };
     cbFb('POST', '/solicitudes', sol, function (e) {
       if (e) {
-        enviarRespuesta(from, 'Hubo un problema al enviar tu solicitud. Contesta SÍ en un momento para intentarlo de nuevo, por favor.');
+        responder(from, 'Hubo un problema al enviar tu solicitud. Contesta SÍ en un momento para intentarlo de nuevo, por favor.');
         return;
       }
       borrarEstado(clave, function () {
-        enviarRespuesta(from, '✅ ¡Listo, ' + String(d.nombre).split(' ')[0] + '! Tu solicitud de crédito quedó enviada. Los dueños la revisan en menos de 24 horas y te avisamos por este mismo WhatsApp.');
-        if (avisoDueno) enviarRespuesta(avisoDueno, '📋 Nueva solicitud de crédito por WhatsApp: ' + d.nombre + ' pide ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '. Ya está en CREDIBASE, en Solicitudes.');
+        responder(from, '✅ ¡Listo, ' + String(d.nombre).split(' ')[0] + '! Tu solicitud de crédito quedó enviada. Los dueños la revisan en menos de 24 horas y te avisamos por este mismo WhatsApp.');
+        if (avisoDueno) responder(avisoDueno, '📋 Nueva solicitud de crédito por WhatsApp: ' + d.nombre + ' pide ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '. Ya está en CREDIBASE, en Solicitudes.');
       });
     });
   }
 
   function pasoFoto(from, clave, est, urls) {
     var paso = est.paso;
-    if (!urls.length) { enviarRespuesta(from, PREGUNTAS_FOTO[paso] + '\n(Mándala como foto en este chat, por favor.)'); return; }
+    if (!urls.length) { responder(from, PREGUNTAS_FOTO[paso] + '\n(Mándala como foto en este chat, por favor.)'); return; }
     descargarFoto(urls[0].url, urls[0].tipo, function (foto) {
-      if (!foto) { enviarRespuesta(from, 'No pude descargar tu foto. Mándala de nuevo, por favor.'); return; }
+      if (!foto) { responder(from, 'No pude descargar tu foto. Mándala de nuevo, por favor.'); return; }
       reducirFoto(foto.buffer, function (reducida) {
         est.datos[paso] = reducida || foto.dataUrl;
         var sig = SIGUIENTE_FOTO[paso];
         est.paso = sig;
         guardarEstado(clave, est, function () {
-          if (sig === 'confirmar') enviarRespuesta(from, resumen(est.datos));
-          else enviarRespuesta(from, 'Recibida 👍\n' + PREGUNTAS_FOTO[sig]);
+          if (sig === 'confirmar') responder(from, resumen(est.datos));
+          else responder(from, 'Recibida 👍\n' + PREGUNTAS_FOTO[sig]);
         });
       });
     });
@@ -165,12 +174,12 @@ function crear(deps) {
     var d = est.datos;
     function avanzar(paso, mensaje) {
       est.paso = paso;
-      guardarEstado(clave, est, function () { if (mensaje) enviarRespuesta(from, mensaje); });
+      guardarEstado(clave, est, function () { if (mensaje) responder(from, mensaje); });
     }
     switch (est.paso) {
       case 'nombre': {
         var nombre = String(body || '').trim();
-        if (nombre.length < 3) { enviarRespuesta(from, '¿Cuál es tu nombre completo?'); return; }
+        if (nombre.length < 3) { responder(from, '¿Cuál es tu nombre completo?'); return; }
         d.nombre = nombre;
         avanzar('telefono', 'Gracias, ' + nombre.split(' ')[0] + '. ¿Tu número de teléfono es el ' + d.telefonoWhats + ' de este WhatsApp? Contesta SÍ, o escribe el número correcto.');
         return;
@@ -179,7 +188,7 @@ function crear(deps) {
         if (t === 'si') { d.telefono = d.telefonoWhats; }
         else {
           var digs = digitos(body);
-          if (digs.length < 10) { enviarRespuesta(from, 'Necesito un número de teléfono válido de 10 dígitos. ¿Cuál es tu número?'); return; }
+          if (digs.length < 10) { responder(from, 'Necesito un número de teléfono válido de 10 dígitos. ¿Cuál es tu número?'); return; }
           d.telefono = digs;
         }
         avanzar('identificacion', '¿Cuál es el número de tu identificación? (el de tu INE, licencia o pasaporte)');
@@ -187,21 +196,21 @@ function crear(deps) {
       }
       case 'identificacion': {
         var idn = String(body || '').trim();
-        if (idn.length < 4) { enviarRespuesta(from, '¿Cuál es el número de tu identificación?'); return; }
+        if (idn.length < 4) { responder(from, '¿Cuál es el número de tu identificación?'); return; }
         d.identificacion = idn;
         avanzar('domicilio', '¿Cuál es tu domicilio completo? (calle, número, colonia y ciudad)');
         return;
       }
       case 'domicilio': {
         var dom = String(body || '').trim();
-        if (dom.length < 8) { enviarRespuesta(from, '¿Cuál es tu domicilio completo? (calle, número, colonia y ciudad)'); return; }
+        if (dom.length < 8) { responder(from, '¿Cuál es tu domicilio completo? (calle, número, colonia y ciudad)'); return; }
         d.domicilio = dom;
         avanzar('referencia', 'Dame una referencia personal: el nombre y teléfono de alguien que te conozca.');
         return;
       }
       case 'referencia': {
         var ref = String(body || '').trim();
-        if (ref.length < 5) { enviarRespuesta(from, 'Dame una referencia personal: nombre y teléfono de alguien que te conozca.'); return; }
+        if (ref.length < 5) { responder(from, 'Dame una referencia personal: nombre y teléfono de alguien que te conozca.'); return; }
         d.referencia = ref;
         avanzar('referido', '¿Quién te recomendó con nosotros? Si nadie te recomendó, escribe NADIE.');
         return;
@@ -214,7 +223,7 @@ function crear(deps) {
       }
       case 'monto': {
         var monto = extraerMonto(body);
-        if (!monto || monto <= 0) { enviarRespuesta(from, '¿Cuánto dinero necesitas? Escríbeme la cantidad, por ejemplo: 20000 o 20 mil.'); return; }
+        if (!monto || monto <= 0) { responder(from, '¿Cuánto dinero necesitas? Escríbeme la cantidad, por ejemplo: 20000 o 20 mil.'); return; }
         d.montoSolicitado = monto;
         avanzar('moneda', '¿La cantidad es en pesos o en dólares? Contesta PESOS o DÓLARES.');
         return;
@@ -222,7 +231,7 @@ function crear(deps) {
       case 'moneda': {
         if (/dolar|usd/.test(t)) d.monedaSolicitada = 'USD';
         else if (/peso|mxn/.test(t)) d.monedaSolicitada = 'MXN';
-        else { enviarRespuesta(from, 'Contesta PESOS o DÓLARES, por favor.'); return; }
+        else { responder(from, 'Contesta PESOS o DÓLARES, por favor.'); return; }
         avanzar('fotoId', 'Perfecto. Ahora te voy a pedir 3 fotos, una por una.\n' + PREGUNTAS_FOTO.fotoId);
         return;
       }
@@ -232,10 +241,10 @@ function crear(deps) {
       case 'confirmar': {
         if (t === 'si') { enviarSolicitud(from, clave, est); return; }
         if (t === 'no') {
-          borrarEstado(clave, function () { enviarRespuesta(from, 'Sin problema, borré tus datos. Si quieres empezar de nuevo, escribe HOLA.'); });
+          borrarEstado(clave, function () { responder(from, 'Sin problema, borré tus datos. Si quieres empezar de nuevo, escribe HOLA.'); });
           return;
         }
-        enviarRespuesta(from, 'Contesta SÍ para enviar tu solicitud, o NO para empezar de nuevo.');
+        responder(from, 'Contesta SÍ para enviar tu solicitud, o NO para empezar de nuevo.');
         return;
       }
       default:
@@ -260,7 +269,7 @@ function crear(deps) {
       if (est) {
         var t = norm(body);
         if (t === 'cancelar') {
-          borrarEstado(clave, function () { enviarRespuesta(from, 'Solicitud cancelada. Cuando quieras empezar de nuevo, escribe HOLA.'); });
+          borrarEstado(clave, function () { responder(from, 'Solicitud cancelada. Cuando quieras empezar de nuevo, escribe HOLA.'); });
           hecho(true); return;
         }
         try { seguirPaso(from, clave, est, body, urls); } catch (e) { console.log('[CREDIBASE solicitud] Error en paso: ' + e.message); }
@@ -271,7 +280,7 @@ function crear(deps) {
         if (equipo) { hecho(false); return; }
         var nuevo = { paso: 'nombre', datos: { telefonoWhats: digitos(from) }, ts: Date.now() };
         guardarEstado(clave, nuevo, function () {
-          enviarRespuesta(from, 'Hola, bienvenido a CREDIBASE. Te ayudo con tu solicitud de crédito: te voy a pedir tus datos uno por uno y al final tu solicitud se envía sola con los dueños. Si quieres cancelar en cualquier momento, escribe CANCELAR.\n\nPrimero: ¿cuál es tu nombre completo?');
+          responder(from, 'Hola, bienvenido a CREDIBASE. Te ayudo con tu solicitud de crédito: te voy a pedir tus datos uno por uno y al final tu solicitud se envía sola con los dueños. Si quieres cancelar en cualquier momento, escribe CANCELAR.\n\nPrimero: ¿cuál es tu nombre completo?');
         });
         hecho(true);
       });

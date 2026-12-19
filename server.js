@@ -232,6 +232,39 @@ var AVISOS_CB = require('./credibase-avisos').crear({
 });
 AVISOS_CB.iniciar();
 
+/* ---------- Envíos de CREDIBASE desde su número propio ----------
+   CREDIBASE tendrá su propio número de Twilio (solo para
+   créditos). El número vive en la base de CREDIBASE, en
+   /config/bot, campo «numero» («whatsapp:+1XXXXXXXXXX»).
+   Mientras ese campo no exista o esté vacío, los mensajes de
+   CREDIBASE salen por enviarRespuesta, DESDE el número de H&P,
+   exactamente como siempre. Cuando el número exista, salen
+   desde él y ya no se copian al registro de H&P. */
+function mandarWhatsDesde(desde, to, mensaje) {
+  if (!TWILIO_SID || !TWILIO_TOKEN) {
+    console.log('[sin credenciales Twilio] Respuesta CREDIBASE para ' + to + ': ' + mensaje);
+    return;
+  }
+  var cuerpo = new URLSearchParams({ From: desde, To: to, Body: mensaje }).toString();
+  peticion('https://api.twilio.com/2010-04-01/Accounts/' + TWILIO_SID + '/Messages.json', {
+    metodo: 'POST',
+    headers: {
+      'Authorization': 'Basic ' + Buffer.from(TWILIO_SID + ':' + TWILIO_TOKEN).toString('base64'),
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Content-Length': Buffer.byteLength(cuerpo)
+    },
+    cuerpo: cuerpo
+  }, function (err, status) {
+    if (err || status >= 300) console.log('Error mandando mensaje CREDIBASE a ' + to + ': ' + (err ? err.message : 'HTTP ' + status));
+  });
+}
+function enviarRespuestaCredibase(to, mensaje) {
+  AVISOS_CB.numeroBot(function (numBot) {
+    if (!numBot) { enviarRespuesta(to, mensaje); return; }
+    mandarWhatsDesde(numBot, to, mensaje);
+  });
+}
+
 /* Solicitud de crédito de CREDIBASE por WhatsApp (2026-12-19):
    si un número que NO es del equipo escribe «hola» o «crédito»,
    el bot le pide los datos paso a paso y la solicitud llega
@@ -248,9 +281,19 @@ function esEquipoCredibase(from, cb) {
   });
 }
 var SOLICITUD_CB = require('./credibase-solicitud').crear({
-  peticion: peticion, enviarRespuesta: enviarRespuesta, descargarFoto: descargarFoto,
+  peticion: peticion, enviarRespuesta: enviarRespuesta, enviarRespuestaCB: enviarRespuestaCredibase,
+  descargarFoto: descargarFoto,
   avisoDueno: AVISO_DUENO, esEquipo: esEquipoCredibase
 });
+
+/* Ruta exclusiva del número nuevo de CREDIBASE (POST
+   /webhook-credibase): los mensajes de ese número SOLO pasan
+   por los módulos de CREDIBASE (avisos y solicitud), jamás
+   por los flujos de H&P. */
+var RUTA_CB = require('./credibase-ruta').crear({ avisos: AVISOS_CB, solicitud: SOLICITUD_CB });
+function procesarMensajeCredibase(form) {
+  RUTA_CB.atender(form, function () {});
+}
 
 /* ---------- Lógica principal ---------- */
 
@@ -1771,7 +1814,11 @@ var servidor = http.createServer(function (req, res) {
     return;
   }
 
-  if (req.method === 'POST' && ruta === '/webhook') {
+  /* /webhook = número de H&P (flujo completo de siempre).
+     /webhook-credibase = número nuevo SOLO de CREDIBASE: el
+     mensaje va únicamente a procesarMensajeCredibase. */
+  if (req.method === 'POST' && (ruta === '/webhook' || ruta === '/webhook-credibase')) {
+    var esCredibase = ruta === '/webhook-credibase';
     var chunks = [];
     var totalBytes = 0;
     req.on('data', function (c) {
@@ -1789,7 +1836,10 @@ var servidor = http.createServer(function (req, res) {
       res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8' });
       res.end('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
       setImmediate(function () {
-        try { procesarMensaje(form); }
+        try {
+          if (esCredibase) procesarMensajeCredibase(form);
+          else procesarMensaje(form);
+        }
         catch (e) { console.log('Error procesando mensaje: ' + e.message); }
       });
     });

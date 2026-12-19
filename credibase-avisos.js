@@ -11,6 +11,11 @@
    - La cola es el campo «notificacion» de cada solicitud:
      pendiente → enviada | error.
    - Revisa la cola al arrancar y cada 5 minutos.
+   - Número propio: si en la base de CREDIBASE existe
+     /config/bot con campo «numero» («whatsapp:+1XXXXXXXXXX»),
+     los avisos salen DESDE ese número (el bot dedicado de
+     CREDIBASE). Si no existe o está vacío, salen desde el
+     número de H&P de siempre (deps.twilioFrom), sin cambios.
    ============================================================ */
 'use strict';
 
@@ -64,16 +69,37 @@ function crear(deps) {
     });
   }
 
+  /* Número propio del bot de CREDIBASE: se lee de /config/bot
+     (campo «numero») en la base de CREDIBASE, con caché de 60 s.
+     cb('whatsapp:+1...') si está configurado y es válido;
+     cb(null) si no hay número (todo sigue como antes). */
+  var _botCache, _botCacheTs = 0;
+  function numeroBot(cb) {
+    if (_botCache !== undefined && (Date.now() - _botCacheTs) < 60000) { cb(_botCache); return; }
+    cbFb('GET', '/config/bot', null, function (e, s, cfg) {
+      var num = null;
+      if (!e && cfg && typeof cfg.numero === 'string') {
+        var limpio = cfg.numero.replace(/\s+/g, '');
+        if (limpio && limpio.indexOf('whatsapp:') !== 0 && limpio.charAt(0) === '+') limpio = 'whatsapp:' + limpio;
+        if (/^whatsapp:\+\d{7,15}$/.test(limpio)) num = limpio;
+      }
+      _botCache = num; _botCacheTs = Date.now();
+      cb(num);
+    });
+  }
+
   function enviarWhats(toWhats, texto, cb) {
     if (!SID || !TOKEN) { console.log('[CREDIBASE sin Twilio] Para ' + toWhats + ': ' + texto); if (cb) cb(false); return; }
-    var cuerpo = new URLSearchParams({ From: FROM, To: toWhats, Body: texto }).toString();
-    peticion('https://api.twilio.com/2010-04-01/Accounts/' + SID + '/Messages.json', {
-      metodo: 'POST',
-      headers: { 'Authorization': 'Basic ' + Buffer.from(SID + ':' + TOKEN).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(cuerpo) },
-      cuerpo: cuerpo
-    }, function (err, status) {
-      if (err || status >= 300) console.log('[CREDIBASE] Error mandando aviso a ' + toWhats + ': ' + (err ? err.message : 'HTTP ' + status));
-      if (cb) cb(!err && status < 300);
+    numeroBot(function (numBot) {
+      var cuerpo = new URLSearchParams({ From: numBot || FROM, To: toWhats, Body: texto }).toString();
+      peticion('https://api.twilio.com/2010-04-01/Accounts/' + SID + '/Messages.json', {
+        metodo: 'POST',
+        headers: { 'Authorization': 'Basic ' + Buffer.from(SID + ':' + TOKEN).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(cuerpo) },
+        cuerpo: cuerpo
+      }, function (err, status) {
+        if (err || status >= 300) console.log('[CREDIBASE] Error mandando aviso a ' + toWhats + ': ' + (err ? err.message : 'HTTP ' + status));
+        if (cb) cb(!err && status < 300);
+      });
     });
   }
 
@@ -176,7 +202,7 @@ function crear(deps) {
     }
   }
 
-  return { procesarAvisos: procesarAvisos, atenderCliente: atenderCliente, iniciar: iniciar, _mismoNumero: mismoNumero, _aWhats: aWhats };
+  return { procesarAvisos: procesarAvisos, atenderCliente: atenderCliente, iniciar: iniciar, numeroBot: numeroBot, _mismoNumero: mismoNumero, _aWhats: aWhats };
 }
 
 module.exports = { crear: crear };
