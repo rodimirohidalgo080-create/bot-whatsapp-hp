@@ -227,6 +227,10 @@ function enviarRespuesta(from, mensaje) {
 var leerNumeroDeFoto = require('./ocr-foto').leerNumeroDeFoto;
 var extraerCargaTexto = require('./ocr-carga').extraerCargaTexto;
 var PAGOS_ALFREDO = require('./pagos-alfredo');
+var AVISOS_CB = require('./credibase-avisos').crear({
+  peticion: peticion, twilioSid: TWILIO_SID, twilioToken: TWILIO_TOKEN, twilioFrom: TWILIO_FROM
+});
+AVISOS_CB.iniciar();
 
 /* ---------- Lógica principal ---------- */
 
@@ -689,7 +693,18 @@ function procesarMensaje(form) {
      jamás pasa por contenedores ni por vacíos). */
   esRemitenteAlfredo(form, function (esAlf) {
     if (esAlf) { flujoPagosAlfredo(form); return; }
-    seguirFlujoNormal();
+    /* Después: clientes de CREDIBASE (base aparte). Si el número es
+       de un cliente o aplicante, se le atiende su aviso/estado y el
+       mensaje no entra a los flujos de H&P. */
+    try {
+      AVISOS_CB.atenderCliente(form, function (esCliente) {
+        if (esCliente) return;
+        seguirFlujoNormal();
+      });
+    } catch (e) {
+      console.log('Error en avisos CREDIBASE: ' + e.message);
+      seguirFlujoNormal();
+    }
   });
   function seguirFlujoNormal() {
     try {
