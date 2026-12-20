@@ -232,6 +232,14 @@ var AVISOS_CB = require('./credibase-avisos').crear({
 });
 AVISOS_CB.iniciar();
 
+/* Avisos a los DUEÑOS de CREDIBASE (solicitudes, decisiones y
+   pagos) por el número propio de CREDIBASE. enviarRespuesta-
+   Credibase está declarada más abajo (function hoisted). */
+var NOTIF_CB = require('./credibase-notificaciones').crear({
+  peticion: peticion, enviarRespuestaCB: enviarRespuestaCredibase
+});
+NOTIF_CB.iniciar();
+
 /* ---------- Envíos de CREDIBASE desde su número propio ----------
    CREDIBASE tendrá su propio número de Twilio (solo para
    créditos). El número vive en la base de CREDIBASE, en
