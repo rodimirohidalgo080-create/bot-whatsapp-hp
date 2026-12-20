@@ -10,9 +10,13 @@
    le avisa al dueño.
    - El estado de la plática vive en la base de CREDIBASE
      (/estadosBot/<últimos 10 dígitos del número>).
-   - NO se activa para el dueño, ni para Mario, ni para el
-     equipo de H&P (lumpers): ellos siguen su flujo normal
-     (eso lo decide server.js con esEquipo).
+   - NO se activa para los DUEÑOS de CREDIBASE: sus números
+     se leen de /config/avisos en la propia base de CREDIBASE
+     (más el avisoDueno que pasa server.js). A un dueño se le
+     saluda una sola vez y jamás se le piden datos de cliente
+     (bug 2026-12-19: a Alfredo, dueño, le pidió su INE).
+     Tampoco se activa para Mario ni para el equipo de H&P
+     (lumpers): eso lo decide server.js con esEquipo.
    ============================================================ */
 'use strict';
 
@@ -106,6 +110,50 @@ function crear(deps) {
         cb(null, status, json);
       });
     });
+  }
+
+  function mismoNumero(a, b) { var x = ultimos10(a), y = ultimos10(b); return x.length >= 10 && x === y; }
+
+  /* ---------- Dueños de CREDIBASE ----------
+     Los números de los dueños viven en la base de CREDIBASE,
+     en /config/avisos ({rody: 'whatsapp:+1…', alfredo:
+     'whatsapp:+52…'}): son los mismos a los que les llegan
+     las notificaciones de solicitudes, aprobaciones y pagos.
+     Un dueño que escribe «hola» solo quiere abrir su ventana
+     de avisos, NO pedir un crédito. La lectura va con caché
+     de 60 s, como el número del bot en credibase-avisos.js. */
+  var _avisosCache, _avisosCacheTs = 0;
+  function leerAvisos(cb) {
+    if (_avisosCache !== undefined && (Date.now() - _avisosCacheTs) < 60000) { cb(_avisosCache); return; }
+    cbFb('GET', '/config/avisos', null, function (e, s, cfg) {
+      _avisosCache = (!e && cfg && typeof cfg === 'object') ? cfg : {};
+      _avisosCacheTs = Date.now();
+      cb(_avisosCache);
+    });
+  }
+  /* cb({nombre}) si el remitente es dueño de CREDIBASE;
+     cb(null) si no lo es. Compara por últimos 10 dígitos.
+     También cuenta el número del dueño principal (deps
+     avisoDueno = AVISO_DUENO en server.js) por si /config/
+     avisos no lo trajera. El nombre sale de la clave de
+     /config/avisos («rody», «alfredo») capitalizada. */
+  function esDueno(from, cb) {
+    leerAvisos(function (cfg) {
+      var hallado = null;
+      Object.keys(cfg || {}).forEach(function (k) {
+        if (!hallado && cfg[k] && mismoNumero(from, cfg[k])) {
+          var n = String(k || '').trim();
+          hallado = { nombre: n ? n.charAt(0).toUpperCase() + n.slice(1) : '' };
+        }
+      });
+      if (hallado) { cb(hallado); return; }
+      if (avisoDueno && mismoNumero(from, avisoDueno)) { cb({ nombre: '' }); return; }
+      cb(null);
+    });
+  }
+  var _saludoDueno = {};
+  function mensajeDueno(nombre) {
+    return 'Hola' + (nombre ? ' ' + nombre : '') + ', este es el bot de CREDIBASE. Por aquí te van a llegar las notificaciones de solicitudes, aprobaciones y pagos. Los clientes que quieran un crédito me escriben por este mismo número.';
   }
 
   function leerEstado(clave, cb) { cbFb('GET', '/estadosBot/' + clave, null, function (e, s, j) { cb(!e && j ? j : null); }); }
@@ -264,30 +312,55 @@ function crear(deps) {
     for (var i = 0; i < numMedia; i++) {
       if (form['MediaUrl' + i]) urls.push({ url: form['MediaUrl' + i], tipo: form['MediaContentType' + i] || '' });
     }
-    leerEstado(clave, function (est) {
-      if (est && (Date.now() - (est.ts || 0)) > VENTANA_ESTADO) est = null;
-      if (est) {
-        var t = norm(body);
-        if (t === 'cancelar') {
-          borrarEstado(clave, function () { responder(from, 'Solicitud cancelada. Cuando quieras empezar de nuevo, escribe HOLA.'); });
+    esDueno(from, function (dueno) {
+      if (dueno) {
+        /* Un dueño NUNCA entra al flujo de solicitud de
+           clientes. Si traía un estado atrapado (la solicitud
+           ya le había arrancado), se borra. Si escribió un
+           disparador («hola», «crédito»…) o traía estado, se
+           le saluda UNA sola vez por conversación y el mensaje
+           queda atendido aquí. Un texto suelto que no es
+           disparador ni continuación NO se desvía, para que
+           en el número de H&P el dueño siga con sus comandos
+           normales. */
+        leerEstado(clave, function (est) {
+          if (est) borrarEstado(clave, function () {});
+          if (est || esDisparador(body)) {
+            if (!_saludoDueno[clave]) {
+              _saludoDueno[clave] = true;
+              responder(from, mensajeDueno(dueno.nombre));
+            }
+            hecho(true); return;
+          }
+          hecho(false);
+        });
+        return;
+      }
+      leerEstado(clave, function (est) {
+        if (est && (Date.now() - (est.ts || 0)) > VENTANA_ESTADO) est = null;
+        if (est) {
+          var t = norm(body);
+          if (t === 'cancelar') {
+            borrarEstado(clave, function () { responder(from, 'Solicitud cancelada. Cuando quieras empezar de nuevo, escribe HOLA.'); });
+            hecho(true); return;
+          }
+          try { seguirPaso(from, clave, est, body, urls); } catch (e) { console.log('[CREDIBASE solicitud] Error en paso: ' + e.message); }
           hecho(true); return;
         }
-        try { seguirPaso(from, clave, est, body, urls); } catch (e) { console.log('[CREDIBASE solicitud] Error en paso: ' + e.message); }
-        hecho(true); return;
-      }
-      if (!esDisparador(body)) { hecho(false); return; }
-      esEquipo(from, function (equipo) {
-        if (equipo) { hecho(false); return; }
-        var nuevo = { paso: 'nombre', datos: { telefonoWhats: digitos(from) }, ts: Date.now() };
-        guardarEstado(clave, nuevo, function () {
-          responder(from, 'Hola, bienvenido a CREDIBASE. Te ayudo con tu solicitud de crédito: te voy a pedir tus datos uno por uno y al final tu solicitud se envía sola con los dueños. Si quieres cancelar en cualquier momento, escribe CANCELAR.\n\nPrimero: ¿cuál es tu nombre completo?');
+        if (!esDisparador(body)) { hecho(false); return; }
+        esEquipo(from, function (equipo) {
+          if (equipo) { hecho(false); return; }
+          var nuevo = { paso: 'nombre', datos: { telefonoWhats: digitos(from) }, ts: Date.now() };
+          guardarEstado(clave, nuevo, function () {
+            responder(from, 'Hola, bienvenido a CREDIBASE. Te ayudo con tu solicitud de crédito: te voy a pedir tus datos uno por uno y al final tu solicitud se envía sola con los dueños. Si quieres cancelar en cualquier momento, escribe CANCELAR.\n\nPrimero: ¿cuál es tu nombre completo?');
+          });
+          hecho(true);
         });
-        hecho(true);
       });
     });
   }
 
-  return { atender: atender, _esDisparador: esDisparador, _extraerMonto: extraerMonto };
+  return { atender: atender, _esDisparador: esDisparador, _extraerMonto: extraerMonto, _esDueno: esDueno, _mensajeDueno: mensajeDueno };
 }
 
 module.exports = { crear: crear };
