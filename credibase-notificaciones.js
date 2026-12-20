@@ -8,6 +8,10 @@
    aprueba un crédito (préstamo nuevo cuyo creadoPor es una
    cuenta con rol 'operador' en /config/usuarios). Si el
    préstamo lo creó un dueño, no se avisa por esta vía.
+   Ampliación (2026-12-19): también avisa cuando un CLIENTE
+   reporta un pago en efectivo pendiente de confirmar
+   (clave nueva en /reportesPago con estado 'pendiente'),
+   para que los dueños entren a confirmarlo.
    - Lee SOLO la base de CREDIBASE (proyecto aparte); no toca
      ningún flujo de H&P.
    - Destinatarios: /config/avisos de la base CREDIBASE
@@ -86,10 +90,11 @@ function crear(deps) {
   }
 
   /* Arma el estado completo a partir de los datos actuales. */
-  function construirEstado(sols, sps, prestamos) {
-    var est = { solicitudes: {}, solicitudesPrestamo: {}, pagos: {}, prestamos: {} };
+  function construirEstado(sols, sps, prestamos, reportes) {
+    var est = { solicitudes: {}, solicitudesPrestamo: {}, pagos: {}, prestamos: {}, reportesPago: {} };
     Object.keys(sols || {}).forEach(function (id) { est.solicitudes[id] = (sols[id] && sols[id].estado) || ''; });
     Object.keys(sps || {}).forEach(function (id) { est.solicitudesPrestamo[id] = (sps[id] && sps[id].estado) || ''; });
+    Object.keys(reportes || {}).forEach(function (id) { est.reportesPago[id] = true; });
     Object.keys(prestamos || {}).forEach(function (pid) {
       est.prestamos[pid] = true;
       var pagos = (prestamos[pid] && prestamos[pid].pagos) || {};
@@ -112,10 +117,12 @@ function crear(deps) {
               prestamos = (!e3 && prestamos) || {};
               cbFb('GET', '/personas', null, function (e4, s4, personas) {
                 personas = (!e4 && personas) || {};
+              cbFb('GET', '/reportesPago', null, function (eR, sR, reportes) {
+                reportes = (!eR && reportes) || {};
                cbFb('GET', '/config/usuarios', null, function (eU, sU, usuarios) {
                 usuarios = (!eU && usuarios) || {};
                 try {
-                  var nuevoEstado = construirEstado(sols, sps, prestamos);
+                  var nuevoEstado = construirEstado(sols, sps, prestamos, reportes);
                   /* Primera corrida de la historia: solo línea base. */
                   if (!previo || !Object.keys(previo).length) {
                     cbFb('PATCH', '/avisosEstado', nuevoEstado, function () { fin(0); });
@@ -189,6 +196,23 @@ function crear(deps) {
                     });
                   }
 
+                  /* e) Reportes de pago en efectivo de CLIENTES pendientes de
+                     confirmar (portal de clientes → /reportesPago). Solo
+                     avisan las claves NUEVAS con estado 'pendiente': un
+                     reporte que ya nació 'confirmado' o 'rechazado' no
+                     avisa. Si el estado previo no traía reportesPago
+                     (versión anterior del módulo), esta corrida solo lo
+                     registra como línea base, sin avisar. */
+                  var antesReportes = previo.reportesPago || null;
+                  if (antesReportes) {
+                    Object.keys(reportes).forEach(function (id) {
+                      if (antesReportes[id]) return;
+                      var rp = reportes[id] || {};
+                      if (rp.estado !== 'pendiente') return;
+                      textos.push('💵 Pago en efectivo por confirmar: ' + nombreDe(personas, rp.personaId) + ' reportó ' + montoMoneda(rp.monto, rp.moneda) + ' de su crédito. Entra a CREDIBASE para confirmarlo.');
+                    });
+                  }
+
                   /* Destinatarios de ESTE ciclo */
                   cbFb('GET', '/config/avisos', null, function (e5, s5, cfg) {
                     var destinos = [];
@@ -212,6 +236,7 @@ function crear(deps) {
                   fin(0);
                 }
                });
+              });
               });
             });
           });
