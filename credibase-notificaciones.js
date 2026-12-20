@@ -4,6 +4,10 @@
    Alfredo (y a Rodimiro) de TODO lo que pasa en CREDIBASE:
    solicitudes nuevas, aprobaciones/rechazos, solicitudes de
    préstamo de clientes y pagos registrados.
+   Ampliación (2026-12-19): también avisa cuando un OPERADOR
+   aprueba un crédito (préstamo nuevo cuyo creadoPor es una
+   cuenta con rol 'operador' en /config/usuarios). Si el
+   préstamo lo creó un dueño, no se avisa por esta vía.
    - Lee SOLO la base de CREDIBASE (proyecto aparte); no toca
      ningún flujo de H&P.
    - Destinatarios: /config/avisos de la base CREDIBASE
@@ -77,13 +81,17 @@ function crear(deps) {
     var p = personas && personaId ? personas[personaId] : null;
     return (p && p.nombre) || 'un cliente';
   }
+  function normNombre(s) {
+    return String(s == null ? '' : s).trim().toLowerCase();
+  }
 
   /* Arma el estado completo a partir de los datos actuales. */
   function construirEstado(sols, sps, prestamos) {
-    var est = { solicitudes: {}, solicitudesPrestamo: {}, pagos: {} };
+    var est = { solicitudes: {}, solicitudesPrestamo: {}, pagos: {}, prestamos: {} };
     Object.keys(sols || {}).forEach(function (id) { est.solicitudes[id] = (sols[id] && sols[id].estado) || ''; });
     Object.keys(sps || {}).forEach(function (id) { est.solicitudesPrestamo[id] = (sps[id] && sps[id].estado) || ''; });
     Object.keys(prestamos || {}).forEach(function (pid) {
+      est.prestamos[pid] = true;
       var pagos = (prestamos[pid] && prestamos[pid].pagos) || {};
       Object.keys(pagos).forEach(function (pgid) { est.pagos[pid + '_' + pgid] = true; });
     });
@@ -104,6 +112,8 @@ function crear(deps) {
               prestamos = (!e3 && prestamos) || {};
               cbFb('GET', '/personas', null, function (e4, s4, personas) {
                 personas = (!e4 && personas) || {};
+               cbFb('GET', '/config/usuarios', null, function (eU, sU, usuarios) {
+                usuarios = (!eU && usuarios) || {};
                 try {
                   var nuevoEstado = construirEstado(sols, sps, prestamos);
                   /* Primera corrida de la historia: solo línea base. */
@@ -150,6 +160,35 @@ function crear(deps) {
                     });
                   });
 
+                  /* d) Préstamos NUEVOS aprobados por un OPERADOR → aviso a los dueños.
+                     El rol se cruza por nombre contra /config/usuarios: si el
+                     creadoPor coincide con un dueño, no se avisa; si coincide con
+                     un operador — o no coincide con ningún dueño — se avisa como
+                     aprobación de operador. Si el estado previo no traía la lista
+                     de préstamos (estado de la versión anterior), esta corrida
+                     solo la registra como línea base, sin avisar. */
+                  var antesPrestamos = previo.prestamos || null;
+                  if (antesPrestamos) {
+                    var nombresDuenos = {};
+                    Object.keys(usuarios).forEach(function (k) {
+                      var u = usuarios[k] || {};
+                      if ((u.rol || 'dueno') === 'operador') return;
+                      [u.nombre, u.usuario].forEach(function (c) {
+                        var n = normNombre(c);
+                        if (n) nombresDuenos[n] = true;
+                      });
+                    });
+                    Object.keys(prestamos).forEach(function (pid) {
+                      if (antesPrestamos[pid]) return;
+                      var pr = prestamos[pid] || {};
+                      var quien = String(pr.creadoPor || '').trim();
+                      if (!quien) return;
+                      if (nombresDuenos[normNombre(quien)]) return; /* lo creó un dueño */
+                      var detallePagos = pr.numPagos ? (', ' + pr.numPagos + ' pagos' + (pr.frecuencia ? ' ' + pr.frecuencia : '')) : '';
+                      textos.push('🟢 Crédito aprobado por el operador ' + quien + ': cliente ' + nombreDe(personas, pr.personaId) + ', ' + montoMoneda(pr.monto, pr.moneda) + ', total a devolver ' + dinero(pr.totalDevolver) + detallePagos + '.');
+                    });
+                  }
+
                   /* Destinatarios de ESTE ciclo */
                   cbFb('GET', '/config/avisos', null, function (e5, s5, cfg) {
                     var destinos = [];
@@ -172,6 +211,7 @@ function crear(deps) {
                   console.log('[CREDIBASE-NOTIF] Error en el ciclo: ' + errCiclo.message);
                   fin(0);
                 }
+               });
               });
             });
           });
