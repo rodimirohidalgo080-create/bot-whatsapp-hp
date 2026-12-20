@@ -48,6 +48,20 @@ function extraerMonto(texto) {
   return null;
 }
 
+/* Tipo de crédito (pedido de Rodimiro 2026-12-19): el cliente
+   elige SEMANAL o EXPRÉS (16 pagos diarios). El exprés tiene
+   tope: $5,000 MXN o $250 USD (equivalente simple). */
+var TOPE_EXPRES = { MXN: 5000, USD: 250 };
+var PREGUNTA_TIPO = '¿Qué tipo de crédito quieres?\n' +
+  '1) Semanal — pagos cada semana (25% de interés)\n' +
+  '2) Exprés — 16 pagos diarios (8% de interés, máximo $5,000)\n' +
+  'Contesta 1 o 2.';
+function parseTipoCredito(t) {
+  if (/\bexpres\b/.test(t) || /(^|\D)2(\D|$)/.test(t)) return 'expres';
+  if (/\bsemanal\b/.test(t) || /(^|\D)1(\D|$)/.test(t)) return 'semanal';
+  return null;
+}
+
 /* Reduce la foto a máx. 1000px JPEG (como la página). Si algo
    falla, regresa null y el llamador usa la foto original. */
 function reducirFoto(buffer, cb) {
@@ -175,7 +189,8 @@ function crear(deps) {
       '• Domicilio: ' + d.domicilio + '\n' +
       '• Referencia: ' + d.referencia + '\n' +
       '• Te refirió: ' + (d.referidoPor || 'Nadie') + '\n' +
-      '• Cantidad que pides: ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '\n\n' +
+      '• Cantidad que pides: ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '\n' +
+      '• Tipo de crédito: ' + (d.tipoCredito === 'expres' ? 'Exprés (16 pagos diarios)' : 'Semanal') + '\n\n' +
       '¿Está todo correcto? Contesta SÍ para enviar tu solicitud, o NO para empezar de nuevo.';
   }
 
@@ -185,6 +200,7 @@ function crear(deps) {
       nombre: d.nombre, telefono: d.telefono, identificacion: d.identificacion,
       domicilio: d.domicilio, referencia: d.referencia, referidoPor: d.referidoPor || '',
       montoSolicitado: d.montoSolicitado, monedaSolicitada: d.monedaSolicitada,
+      tipoCredito: d.tipoCredito || 'semanal',
       fotoId: d.fotoId, fotoComprobante: d.fotoComprobante, fotoSelfie: d.fotoSelfie,
       fecha: new Date().toISOString(), estado: 'pendiente', notificacion: 'pendiente', origen: 'whatsapp'
     };
@@ -195,7 +211,7 @@ function crear(deps) {
       }
       borrarEstado(clave, function () {
         responder(from, '✅ ¡Listo, ' + String(d.nombre).split(' ')[0] + '! Tu solicitud de crédito quedó enviada. Los dueños la revisan en menos de 24 horas y te avisamos por este mismo WhatsApp.');
-        if (avisoDueno) responder(avisoDueno, '📋 Nueva solicitud de crédito por WhatsApp: ' + d.nombre + ' pide ' + dinero(d.montoSolicitado, d.monedaSolicitada) + '. Ya está en CREDIBASE, en Solicitudes.');
+        if (avisoDueno) responder(avisoDueno, '📋 Nueva solicitud de crédito por WhatsApp: ' + d.nombre + ' pide ' + dinero(d.montoSolicitado, d.monedaSolicitada) + ' (crédito ' + (d.tipoCredito === 'expres' ? 'exprés, 16 pagos diarios' : 'semanal') + '). Ya está en CREDIBASE, en Solicitudes.');
       });
     });
   }
@@ -280,6 +296,45 @@ function crear(deps) {
         if (/dolar|usd/.test(t)) d.monedaSolicitada = 'USD';
         else if (/peso|mxn/.test(t)) d.monedaSolicitada = 'MXN';
         else { responder(from, 'Contesta PESOS o DÓLARES, por favor.'); return; }
+        avanzar('tipoCredito', PREGUNTA_TIPO);
+        return;
+      }
+      case 'tipoCredito': {
+        var tipo = parseTipoCredito(t);
+        if (!tipo) {
+          d.tipoIntentos = (d.tipoIntentos || 0) + 1;
+          guardarEstado(clave, est, function () {
+            responder(from, 'No te entendí. Contesta 1 para Semanal (pagos cada semana) o 2 para Exprés (16 pagos diarios).');
+          });
+          return;
+        }
+        if (tipo === 'expres') {
+          var tope = TOPE_EXPRES[d.monedaSolicitada] || TOPE_EXPRES.MXN;
+          if ((d.montoSolicitado || 0) > tope) {
+            /* El monto no cabe en el exprés: se avisa el tope
+               y se vuelve a preguntar el monto, sin avanzar. */
+            avanzar('montoExpres', d.monedaSolicitada === 'USD'
+              ? '⚠️ El crédito Exprés es de máximo $5,000 MXN, que en dólares son $250 USD. ¿Cuánto dinero necesitas? (máximo $250)'
+              : '⚠️ El crédito Exprés es de máximo $5,000 MXN. ¿Cuánto dinero necesitas? (máximo $5,000)');
+            return;
+          }
+        }
+        d.tipoCredito = tipo;
+        avanzar('fotoId', 'Perfecto. Ahora te voy a pedir 3 fotos, una por una.\n' + PREGUNTAS_FOTO.fotoId);
+        return;
+      }
+      case 'montoExpres': {
+        var montoE = extraerMonto(body);
+        if (!montoE || montoE <= 0) { responder(from, '¿Cuánto dinero necesitas? Escríbeme la cantidad, por ejemplo: 4000 o 4 mil.'); return; }
+        var topeE = TOPE_EXPRES[d.monedaSolicitada] || TOPE_EXPRES.MXN;
+        if (montoE > topeE) {
+          responder(from, d.monedaSolicitada === 'USD'
+            ? '⚠️ El crédito Exprés es de máximo $250 USD. Escríbeme una cantidad de $250 USD o menos.'
+            : '⚠️ El crédito Exprés es de máximo $5,000 MXN. Escríbeme una cantidad de $5,000 o menos.');
+          return;
+        }
+        d.montoSolicitado = montoE;
+        d.tipoCredito = 'expres';
         avanzar('fotoId', 'Perfecto. Ahora te voy a pedir 3 fotos, una por una.\n' + PREGUNTAS_FOTO.fotoId);
         return;
       }
@@ -360,7 +415,7 @@ function crear(deps) {
     });
   }
 
-  return { atender: atender, _esDisparador: esDisparador, _extraerMonto: extraerMonto, _esDueno: esDueno, _mensajeDueno: mensajeDueno };
+  return { atender: atender, _esDisparador: esDisparador, _extraerMonto: extraerMonto, _parseTipoCredito: parseTipoCredito, _esDueno: esDueno, _mensajeDueno: mensajeDueno };
 }
 
 module.exports = { crear: crear };
