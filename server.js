@@ -1684,6 +1684,17 @@ try {
   console.log('No se pudo leer almacen.html: ' + e.message);
 }
 
+/* La herramienta «Combinar Niveles 2 y 3» se sirve en /combinar (pedida
+   por Rodimiro el 2026-12-21): escanear locación por locación en el PDA
+   para combinar los SKU repetidos de niveles 2 y 3, con lo congelado
+   marcado ❄ NO TOCAR y avance guardado en el aparato. */
+var PAGINA_COMBINAR = null;
+try {
+  PAGINA_COMBINAR = fs.readFileSync(path.join(__dirname, 'combinar.html'));
+} catch (e) {
+  console.log('No se pudo leer combinar.html: ' + e.message);
+}
+
 
 /* Sirve una página HTML comprimida con gzip cuando el navegador lo
    acepta (2026-12-17): la página de control pesa ~1 MB y con señal
@@ -1768,6 +1779,16 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página del sistema de almacén no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/combinar' || ruta === '/combinar.html')) {
+    if (PAGINA_COMBINAR) {
+      enviarPagina(req, res, PAGINA_COMBINAR);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de combinar no disponible');
     }
     return;
   }
