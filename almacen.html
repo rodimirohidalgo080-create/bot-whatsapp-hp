@@ -5400,7 +5400,9 @@ fijarIdioma('es');
         return c+(pd[1]<0?-7.0:(pd[1]>0?7.0:7.0));
       }
       function rackPt(L,N,P){var ax=aisleXrack(L);return{x:ax,ax:ax,y:rackY(N),z:rackZ(P),level:N};}
-      function floorPt(A,P){var r=A-1;var gx=(r%2===0)?SEC_X+lineX(r)-13.5:SEC_X+lineX(r)+13.5;
+      function floorPt(A,P){var r=A-1;var b=Math.floor(r/2);
+        // pasillo real del piso: entre parejas de líneas, nunca entre locaciones de la pareja
+        var gx=(r%2===0)?(b===0?SEC_X+lineX(r)-16.5:SEC_X+gapCenterX(b-1)):SEC_X+gapCenterX(b);
         return{x:gx,ax:gx,y:1.2,z:SEC_Z+posZ(P-1),level:1};}
       var CROSS_Z=rackZ(53); // pasillo central, corte 52-54
       var END_Z_S=rackZ(1)-16, END_Z_N=rackZ(99)+16;
