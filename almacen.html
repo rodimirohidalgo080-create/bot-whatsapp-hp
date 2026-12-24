@@ -5868,7 +5868,7 @@ fijarIdioma('es');
           p.card.onclick=function(){sel.value=i;mostrar(i);soloRastreado(p);};});
         mostrar(0);
       })();
-      window.__pickerTick=function(dt){dt=dt*velRastreo;if(dt<=0)return;
+      window.__pickerTick=function(dt){window.__camHecha=false;dt=dt*velRastreo;if(dt<=0)return;
         datos.forEach(function(p){
           if(p.pause>0)p.pause-=dt;
           else{
@@ -5901,10 +5901,17 @@ fijarIdioma('es');
           p.card.querySelector('[data-nivel]').textContent=lv>1?('⬆ Nivel '+lv+' · cherry picker'):'Nivel 1 · piso';
           p.card.querySelector('[data-par]').textContent=(cur+1)+' de '+p.stops.length;
           p.card.querySelector('[data-sig]').textContent=p.stops[cur+1]?p.stops[cur+1].loc:'Última parada';
-          if(window.__camModo&&window.__camModo!=='libre'&&p.node.visible){
-            var pp=p.node.position;
-            if(window.__camModo==='dron')volarA(pp.x,pp.z,230,cam.az+dt*.12,0.62);
-            else volarA(pp.x,pp.z,42,p.node.rotation.y+Math.PI,1.28);
+          if(window.__camModo&&window.__camModo!=='libre'&&p.node.visible&&!window.__camHecha){
+            window.__camHecha=true;
+            var pp=p.node.position,ry=p.node.rotation.y;
+            if(window.__camModo==='dron'){
+              var azD=performance.now()*0.00012;
+              camera.position.set(pp.x+Math.sin(azD)*150,120,pp.z+Math.cos(azD)*150);
+              camera.lookAt(pp.x,4,pp.z);
+            }else{
+              camera.position.set(pp.x-Math.sin(ry)*10,13,pp.z-Math.cos(ry)*10);
+              camera.lookAt(pp.x+Math.sin(ry)*70,5,pp.z+Math.cos(ry)*70);
+            }
           }
           if(p.palet&&cur===p.stops.length-1&&p.pause>0){
             var k=Math.max(0,Math.min(1,(4.2-p.pause)/4.2));
