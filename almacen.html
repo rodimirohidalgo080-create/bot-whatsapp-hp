@@ -5801,6 +5801,7 @@ fijarIdioma('es');
         document.getElementById('fFecha').onchange=filtrar;
         filtrar();
         function soloRastreado(selP){
+          window.__demoCamSel=(selP&&selP.node)?selP:null;
           datos.forEach(function(q){
             var vis=!!selP&&q===selP;
             if(q.node)q.node.visible=vis;
@@ -5911,19 +5912,30 @@ fijarIdioma('es');
           document.getElementById('extraInfo').innerHTML='🗺 <b>'+pk+'</b>: '+suyas.length+' PL · '+pedidos+' pedidos · '+paradas+' paradas en el día';
         };
 
-        // ===== 1) DRON · 2) PRIMERA PERSONA · 5) BEEP · 6) ZOOM A PARADA =====
+        // ===== CÁMARA: LIBRE · DRON · TERCERA PERSONA · PRIMERA PERSONA (sigue al picker EN VIVO) =====
         window.__camModo='libre';window.__beep=false;window.__zoomParada=true;
         var camBox=document.createElement('div');
-        camBox.style.cssText='margin-top:8px;display:flex;gap:5px;flex-wrap:wrap';
-        camBox.innerHTML=[['libre','🎥 Libre'],['dron','🚁 Dron'],['primera','👁 Primera persona']]
-          .map(function(m){return '<button data-cam="'+m[0]+'" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid #2b4d6b;background:'+(m[0]==='libre'?'#f0a500':'#102f49')+';color:'+(m[0]==='libre'?'#0d2438':'#fff')+';cursor:pointer;font-weight:bold;font-size:11px">'+m[1]+'</button>';}).join('')
-          +'<button id="btnBeep" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold;font-size:11px">🔇 Beep</button>'
-          +'<button id="btnZoomParada" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold;font-size:11px">🔍 Zoom parada</button>';
-        extra.appendChild(camBox);
+        camBox.id='camBox';
+        camBox.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:56px;z-index:24;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:7px 9px;color:#eef3f7;font-family:Arial,sans-serif;text-align:center;max-width:96%';
+        camBox.innerHTML='<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;align-items:center">'
+          +'<b style="color:#ffc94d;font-size:12px">📷 Cámara:</b>'
+          +[['libre','🎥 Libre'],['dron','🚁 Dron'],['tercera','🎮 Tercera persona'],['primera','👁 Primera persona']]
+          .map(function(m){return '<button data-cam="'+m[0]+'" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:'+(m[0]==='libre'?'#f0a500':'#102f49')+';color:'+(m[0]==='libre'?'#0d2438':'#fff')+';cursor:pointer;font-weight:bold;font-size:12px">'+m[1]+'</button>';}).join('')
+          +'<button id="btnBeep" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold;font-size:12px">🔇 Beep</button>'
+          +'<button id="btnZoomParada" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold;font-size:12px">🔍 Zoom parada</button>'
+          +'</div><div id="camEstado" style="margin-top:4px;font-size:12px;color:#9fc3dd;min-height:15px"></div>';
+        wrap.appendChild(camBox);
+        window.__camEstado=function(txt){
+          var el=document.getElementById('camEstado');
+          if(el&&el.textContent!==txt)el.textContent=txt;
+        };
         camBox.querySelectorAll('button[data-cam]').forEach(function(b){b.onclick=function(){
           window.__camModo=b.getAttribute('data-cam');
           camBox.querySelectorAll('button[data-cam]').forEach(function(x){x.style.background='#102f49';x.style.color='#fff';});
           b.style.background='#f0a500';b.style.color='#0d2438';
+          if(window.__camModo==='libre')window.__camEstado('');
+          else if(!(window.__vivosCam&&window.__vivosCam()))
+            window.__camEstado('⚠ Nadie picando ahorita — cámara libre hasta que entre un picker en curso');
         };});
         document.getElementById('btnBeep').onclick=function(){
           window.__beep=!window.__beep;
@@ -6033,6 +6045,13 @@ fijarIdioma('es');
             if(vivos[k].card)vivos[k].card.style.display=vis?'':'none';
           });
         }
+        // La cámara (dron/tercera/primera) sigue al vivo seleccionado o al primero en curso
+        window.__vivosCam=function(){
+          if(filtroLive&&vivos[filtroLive]&&vivos[filtroLive].node.visible)return vivos[filtroLive];
+          var ks=Object.keys(vivos).sort();
+          for(var i=0;i<ks.length;i++)if(vivos[ks[i]].node.visible)return vivos[ks[i]];
+          return null;
+        };
         function procesar(d){
           ocultarDemo();
           if(!d||!d.pls){box.style.borderColor='#2b4d6b';box.textContent='⚪ En vivo: esperando primera lectura del colector… (los de ayer no se muestran)';return;}
@@ -6054,6 +6073,7 @@ fijarIdioma('es');
             var css=colorDe(p.empresa||p.canal);
             var v=vivos[key];
             if(!v){v=vivos[key]=crearNodo(p,css);}
+            v.nombre=p.recolector||'Sin recolector';v.plKey=key;
             var paradas=arr(p.paradas),pend=arr(p.pendientes);
             var piezas=paradas.reduce(function(s,x){return s+(+x.cantidad||0);},0);
             pintarPalet(v,piezas||paradas.length);
@@ -6077,7 +6097,7 @@ fijarIdioma('es');
               v.card.style.cssText='pointer-events:auto;background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+css+';border-radius:12px;padding:9px 11px;color:#eef3f7;font-size:12px;line-height:1.5;min-width:190px;cursor:pointer';
               v.card.onclick=(function(k){return function(){
                 filtroLive=(filtroLive===k?null:k);aplicarFiltro();
-                if(filtroLive&&window.volarA)window.volarA(vivos[k].node.position.x,vivos[k].node.position.z,240);
+                if(filtroLive&&window.__camModo==='libre'&&window.volarA)window.volarA(vivos[k].node.position.x,vivos[k].node.position.z,240);
               };})(key);
               liveHud.appendChild(v.card);
             }
@@ -6131,7 +6151,7 @@ fijarIdioma('es');
           });
         },50);
       })();
-      window.__pickerTick=function(dt){window.__camHecha=false;dt=dt*velRastreo;if(dt<=0)return;
+      window.__pickerTick=function(dt){window.__camHecha=false;dt=dt*velRastreo;if(dt<0)dt=0; // la cámara sigue aunque el recorrido esté en pausa
         datos.forEach(function(p){
           if(p.pause>0)p.pause-=dt;
           else{
@@ -6164,18 +6184,6 @@ fijarIdioma('es');
           p.card.querySelector('[data-nivel]').textContent=lv>1?('⬆ Nivel '+lv+' · cherry picker'):'Nivel 1 · piso';
           p.card.querySelector('[data-par]').textContent=(cur+1)+' de '+p.stops.length;
           p.card.querySelector('[data-sig]').textContent=p.stops[cur+1]?p.stops[cur+1].loc:'Última parada';
-          if(window.__camModo&&window.__camModo!=='libre'&&p.node.visible&&!window.__camHecha){
-            window.__camHecha=true;
-            var pp=p.node.position,ry=p.node.rotation.y;
-            if(window.__camModo==='dron'){
-              var azD=performance.now()*0.00012;
-              camera.position.set(pp.x+Math.sin(azD)*150,120,pp.z+Math.cos(azD)*150);
-              camera.lookAt(pp.x,4,pp.z);
-            }else{
-              camera.position.set(pp.x-Math.sin(ry)*10,13,pp.z-Math.cos(ry)*10);
-              camera.lookAt(pp.x+Math.sin(ry)*70,5,pp.z+Math.cos(ry)*70);
-            }
-          }
           if(p.palet&&cur===p.stops.length-1&&p.pause>0){
             var k=Math.max(0,Math.min(1,(4.2-p.pause)/4.2));
             var kk=k*k*(3-2*k);
@@ -6184,6 +6192,33 @@ fijarIdioma('es');
             p.palet.rotation.y=kk*.1;
           }
         });
+        // Cámara dron/tercera/primera: sigue al picker EN VIVO (seleccionado o primero en curso)
+        if(window.__camModo&&window.__camModo!=='libre'){
+          var obj=(window.__vivosCam?window.__vivosCam():null)
+            ||((window.__demoCamSel&&window.__demoCamSel.node.visible)?window.__demoCamSel:null);
+          if(!obj){
+            if(window.__camEstado)window.__camEstado('⚠ Nadie picando ahorita — cámara libre hasta que entre un picker en curso');
+          }else{
+            var pp=obj.node.position,ry=obj.node.rotation.y;
+            var lift=obj.plat?obj.plat.position.y:0;
+            var fx=Math.sin(ry),fz=Math.cos(ry);
+            if(window.__camModo==='dron'){
+              var azD=performance.now()*0.00012;
+              camera.position.set(pp.x+Math.sin(azD)*150,125,pp.z+Math.cos(azD)*150);
+              camera.lookAt(pp.x,4,pp.z);
+            }else if(window.__camModo==='tercera'){
+              camera.position.set(pp.x-fx*58,36+lift,pp.z-fz*58);
+              camera.lookAt(pp.x+fx*26,6+lift,pp.z+fz*26);
+            }else{ // primera persona, desde el picker
+              camera.position.set(pp.x-fx*9,12+lift,pp.z-fz*9);
+              camera.lookAt(pp.x+fx*75,5+lift,pp.z+fz*75);
+            }
+            if(window.__camEstado){
+              var ico=window.__camModo==='dron'?'🚁':(window.__camModo==='tercera'?'🎮':'👁');
+              window.__camEstado(ico+' Siguiendo a '+(obj.nombre||obj.n||'picker')+((obj.plKey||obj.pl)?' · '+(obj.plKey||obj.pl):''));
+            }
+          }
+        }
       };
     })();
 
