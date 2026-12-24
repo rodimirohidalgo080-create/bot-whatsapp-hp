@@ -5303,25 +5303,28 @@ fijarIdioma('es');
       var izq = [], der = [];
       for (var bq = 0; bq < 7; bq++) izq.push({ c: -227.5 + 4.75 + bq * 15.195, half: 4.5 });
       GRUPOS_DER.forEach(function (g, gi) { der.push({ c: centroDer(gi), half: g.length === 1 ? 2.05 : 4.5 }); });
-      [izq, der].forEach(function (lado) {
+      [izq, der].forEach(function (lado, li) {
         // pasillo perimetral exterior de cada bloque
         pasilloLargo(lado[0].c - lado[0].half - 3.1, 5.8);
-        // pasillos entre parejas/grupos
+        // pasillos entre parejas/grupos (en el derecho, el último es entre R29 y R30)
         for (var i = 0; i < lado.length - 1; i++) {
           var a = lado[i].c + lado[i].half, b = lado[i + 1].c - lado[i + 1].half;
           pasilloLargo((a + b) / 2, Math.max(3.6, b - a - 0.3));
         }
-        pasilloLargo(lado[lado.length - 1].c + lado[lado.length - 1].half + 3.1, 5.8);
+        // R30 va pegada a la pared derecha: NO hay pasillo a su derecha (Rodimiro, 2026-12-24)
+        if (li === 0) pasilloLargo(lado[lado.length - 1].c + lado[lado.length - 1].half + 3.1, 5.8);
       });
       // Cortes transversales reales + extremos, solo sobre las zonas de racks
       var anchoCorte = 3 * (404.5 / 99);
+      // El lado derecho termina en el borde de R30 (centroDer(8)+2.05): nada de piso/pasillo entre R30 y la pared
+      var xDerFin = centroDer(8) + 2.05;
       [rackZ(28), rackZ(53), rackZ(77)].forEach(function (cz) {
         pasilloCruce(cz, anchoCorte, -233.6, -120.8);
-        pasilloCruce(cz, anchoCorte, 132.8, 260.4);
+        pasilloCruce(cz, anchoCorte, 132.8, xDerFin);
       });
       [rackZ(1) - 16, rackZ(99) + 16].forEach(function (cz) {
         pasilloCruce(cz, 15, -233.6, -120.8);
-        pasilloCruce(cz, 15, 132.8, 260.4);
+        pasilloCruce(cz, 15, 132.8, xDerFin);
       });
       function instanciar(lista, color, op) {
         var mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1),
@@ -5461,7 +5464,9 @@ fijarIdioma('es');
         if(L<=14){var pr=Math.floor((L-1)/2);var centro=-227.5+4.75+pr*15.195;
           return centro+(L%2===1?-7.6:7.6);}
         var pd=POS_DER[L];var c=centroDer(pd[0]);
-        return c+(pd[1]<0?-7.0:(pd[1]>0?7.0:7.0));
+        // R30 pegada a la pared derecha: su pasillo es entre R29 y R30 (izquierda), nunca entre R30 y la pared
+        if(L===30)return c-7.0;
+        return c+(pd[1]<0?-7.0:7.0);
       }
       function rackPt(L,N,P){var ax=aisleXrack(L);return{x:ax,ax:ax,y:rackY(N),z:rackZ(P),level:N};}
       function floorPt(A,P){var r=A-1;var b=Math.floor(r/2);
