@@ -5727,6 +5727,103 @@ fijarIdioma('es');
         btnTodos.style.cssText='margin-top:6px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold';
         btnTodos.onclick=function(){soloRastreado(null);limpiarMarcadores();};
         selPL.appendChild(btnTodos);
+
+        // ===== 1) REPLAY DEL DÍA · 3) MAPA DE CALOR · 6) DÍA COMPLETO =====
+        var extra=document.createElement('div');
+        extra.style.cssText='margin-top:10px;border-top:1px solid #2b4d6b;padding-top:8px';
+        extra.innerHTML='<b style="color:#ffc94d">Replay del día</b>'
+          +'<div style="display:flex;gap:5px;align-items:center;margin-top:6px">'
+          +'<button id="btnReplay" style="padding:6px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold">▶</button>'
+          +'<input id="replayDia" type="range" min="360" max="1350" value="360" style="flex:1">'
+          +'<b id="relojDia" style="min-width:52px;text-align:right">06:00</b></div>'
+          +'<div style="display:flex;gap:5px;margin-top:7px">'
+          +'<button id="btnCalor" style="flex:1;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">🔥 Mapa de calor</button>'
+          +'<button id="btnDiaCompleto" style="flex:1;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">🗺 Día completo</button></div>'
+          +'<div id="extraInfo" style="margin-top:6px;color:#9fc3dd"></div>';
+        selPL.appendChild(extra);
+        function ptDeLoc(loc){
+          var mR=/^R(\d+)-(\d+)-(\d+)$/.exec(loc),mR2=/^R(\d+)-(\d+)$/.exec(loc),mA=/^A(\d+)-(\d+)$/.exec(loc);
+          return mR?rackPt(+mR[1],+mR[2],+mR[3]):(mR2?rackPt(+mR2[1],1,+mR2[2]):(mA?floorPt(+mA[1],+mA[2]):null));
+        }
+        var replayTimer=null;
+        function pintarReplay(min){
+          limpiarMarcadores();soloRastreado('__ninguno__');
+          var hh=String(Math.floor(min/60)).padStart(2,'0'),mm=String(min%60).padStart(2,'0');
+          document.getElementById('relojDia').textContent=hh+':'+mm;
+          var activos=0,escaneos=0;
+          PASADAS.forEach(function(r){
+            var ult=null;
+            r.st.forEach(function(st){
+              var t=+st[1].slice(0,2)*60+ +st[1].slice(3,5);
+              if(t<=min){ult=st;escaneos++;}
+            });
+            if(!ult)return;
+            var fin=+r.fi.slice(0,2)*60+ +r.fi.slice(3,5);
+            if(min>fin+15)return;
+            var pt=ptDeLoc(ult[0]);if(!pt)return;activos++;
+            var m=new THREE.Mesh(new THREE.SphereGeometry(2.6,18,14),
+              new THREE.MeshStandardMaterial({color:0xf0a500,emissive:0x9a6200}));
+            m.position.set(pt.x,Math.max(2.6,pt.y),pt.z);scene.add(m);marcadores.push(m);
+            var lab=makeLabel(r.pk,{fontSize:44,scale:8,bg:'rgba(10,26,41,.88)',fg:'#fff'});
+            lab.position.set(pt.x,Math.max(2.6,pt.y)+6,pt.z);scene.add(lab);marcadores.push(lab);
+          });
+          document.getElementById('extraInfo').textContent='🕐 '+hh+':'+mm+' · '+activos+' pickers en ruta · '+escaneos+' escaneos hasta esa hora';
+        }
+        var slider=document.getElementById('replayDia');
+        slider.oninput=function(){pintarReplay(+slider.value);};
+        document.getElementById('btnReplay').onclick=function(){
+          var btn=this;
+          if(replayTimer){clearInterval(replayTimer);replayTimer=null;btn.textContent='▶';return;}
+          btn.textContent='⏸';
+          replayTimer=setInterval(function(){
+            var v=+slider.value+5;
+            if(v>1350){v=360;}
+            slider.value=v;pintarReplay(v);
+          },220);
+        };
+        document.getElementById('btnCalor').onclick=function(){
+          limpiarMarcadores();soloRastreado('__ninguno__');
+          var cuenta={};
+          PASADAS.forEach(function(r){r.st.forEach(function(st){cuenta[st[0]]=(cuenta[st[0]]||0)+1;});});
+          var locs=Object.keys(cuenta).sort(function(a,b){return cuenta[b]-cuenta[a];});
+          var max=cuenta[locs[0]]||1;
+          locs.forEach(function(loc){
+            var pt=ptDeLoc(loc);if(!pt)return;
+            var k=cuenta[loc]/max;
+            var color=k>.66?0xe5534b:(k>.33?0xf0a500:0x2f7fd0);
+            var m=new THREE.Mesh(new THREE.SphereGeometry(1.4+k*3.4,16,12),
+              new THREE.MeshStandardMaterial({color:color,emissive:color,transparent:true,opacity:.75}));
+            m.position.set(pt.x,Math.max(2.4,pt.y),pt.z);scene.add(m);marcadores.push(m);
+          });
+          document.getElementById('extraInfo').innerHTML='🔥 '+locs.length+' locaciones visitadas hoy. Más calientes: '
+            +locs.slice(0,5).map(function(l){return '<b>'+l+'</b> x'+cuenta[l];}).join(' · ');
+        };
+        document.getElementById('btnDiaCompleto').onclick=function(){
+          var pk=fPicker.value;
+          if(!pk){document.getElementById('extraInfo').textContent='Elige primero un picker en el filtro de arriba 👆';return;}
+          limpiarMarcadores();soloRastreado('__ninguno__');
+          var suyas=PASADAS.filter(function(r){return r.pk===pk;});
+          var paradas=0,pedidos=0;
+          suyas.forEach(function(r,ri){
+            pedidos+=r.pd;paradas+=r.st.length;
+            var v3=[];
+            r.st.forEach(function(st,i){
+              var pt=ptDeLoc(st[0]);if(!pt)return;
+              if(i>0){var prev=ptDeLoc(r.st[i-1][0]);
+                if(prev)v3.push(new THREE.Vector3(prev.ax,2.2,prev.z),new THREE.Vector3(prev.ax,2.2,pt.z),new THREE.Vector3(pt.ax,2.2,pt.z));}
+              v3.push(new THREE.Vector3(pt.x,Math.max(2.2,pt.y),pt.z));
+              var m=new THREE.Mesh(new THREE.SphereGeometry(1.7,14,10),
+                new THREE.MeshStandardMaterial({color:0xf0a500,emissive:0x9a6200}));
+              m.position.set(pt.x,Math.max(2.2,pt.y),pt.z);scene.add(m);marcadores.push(m);
+            });
+            if(v3.length>1){
+              var linea=new THREE.Line(new THREE.BufferGeometry().setFromPoints(v3),
+                new THREE.LineBasicMaterial({color:0xffc94d,transparent:true,opacity:.85}));
+              scene.add(linea);marcadores.push(linea);
+            }
+          });
+          document.getElementById('extraInfo').innerHTML='🗺 <b>'+pk+'</b>: '+suyas.length+' PL · '+pedidos+' pedidos · '+paradas+' paradas en el día';
+        };
         sel.onchange=function(){mostrar(+sel.value);soloRastreado(datos[+sel.value]);};
         datos.forEach(function(p,i){p.card.style.cursor='pointer';
           p.card.onclick=function(){sel.value=i;mostrar(i);soloRastreado(p);};});
