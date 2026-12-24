@@ -5269,7 +5269,7 @@ fijarIdioma('es');
       scene.add(frontMesh);
     })();
     /* Vigas superiores de cada par de racks */
-    var beamMat = new THREE.MeshStandardMaterial({ color: 0x33506e, roughness: 0.8 });
+    var beamMat = new THREE.MeshStandardMaterial({ color: 0x33506e, roughness: 0.8, transparent: true, opacity: 0.18, depthWrite: false });
     for (var b = 0; b < 7; b++) { var bm = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm.position.set(-227.5 + 4.75 + b * 15.195, 17.5, SEC_Z - 12.26); scene.add(bm); }
     GRUPOS_DER.forEach(function (g, gi) { var bm2 = new THREE.Mesh(new THREE.BoxGeometry(g.length === 1 ? 4.9 : 9.9, 0.6, 404.5), beamMat); bm2.position.set(centroDer(gi), 17.5, SEC_Z - 12.26); scene.add(bm2); });
 
