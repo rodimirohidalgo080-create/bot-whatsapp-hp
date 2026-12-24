@@ -141,6 +141,110 @@ window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo
   .prod-fila.primero { border-color: #f0a500; background: linear-gradient(90deg, rgba(90,64,8,.85), rgba(10,28,46,.92) 60%); box-shadow: 0 10px 30px rgba(240,165,0,.3); }
   .prod-vel b { font-size: 40px; }
   .prod-barra { height: 10px; }
+
+  /* ===== Producción perrona 2026-12-24 ===== */
+  #prodBox { background: radial-gradient(1000px 520px at 85% -10%, rgba(240,165,0,.22), transparent 55%), radial-gradient(900px 600px at 0% 110%, rgba(35,95,160,.35), transparent 60%), linear-gradient(180deg,#0b1e33,#050e1a); }
+  .prod-wrap { max-width:1500px; margin:0 auto; animation:prodIn .5s ease both; }
+  @keyframes prodIn { from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;} }
+  .prod-head { justify-content:space-between; align-items:flex-end; margin-bottom:18px; }
+  .prod-head h2 { font-size:clamp(32px,4.5vw,54px); line-height:1.05; text-shadow:0 4px 24px rgba(0,0,0,.5); }
+  .prod-sub { color:#9db8cf; font-size:15px; margin-top:6px; }
+  .prod-act-chip { background:rgba(8,22,38,.85); border:1px solid rgba(240,165,0,.55); color:#ffd97a; border-radius:999px; padding:8px 16px; font-weight:700; font-size:14px; box-shadow:0 6px 20px rgba(0,0,0,.4); white-space:nowrap; }
+  .prod-totales { grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; }
+  .prod-total { position:relative; overflow:hidden; text-align:left; padding:22px 22px 18px; }
+  .prod-total::after { content:''; position:absolute; inset:auto -30% -70% 40%; height:120px; background:radial-gradient(closest-side, rgba(240,165,0,.35), transparent); pointer-events:none; }
+  .prod-total .ico { font-size:26px; filter:drop-shadow(0 3px 8px rgba(240,165,0,.5)); }
+  .prod-total b { font-size:clamp(44px,5vw,64px); }
+  .prod-total span { font-size:13px; }
+  .prod-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; margin-bottom:16px; }
+  .prod-card { background:linear-gradient(160deg, rgba(23,52,80,.92), rgba(6,18,32,.95)); border:1px solid rgba(240,165,0,.35); border-radius:18px; padding:20px; box-shadow:0 14px 36px rgba(0,0,0,.45); }
+  .prod-card h3 { font-size:20px; color:#fff; margin-bottom:16px; }
+  .prod-card h3 .oro { color:#ffc94d; }
+  /* Podio */
+  .podio { display:flex; align-items:flex-end; justify-content:center; gap:14px; padding-top:10px; }
+  .podio-lugar { flex:1; max-width:240px; text-align:center; animation:podioUp .7s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes podioUp { from{opacity:0; transform:translateY(46px) scale(.94);} to{opacity:1; transform:none;} }
+  .podio .avatar { width:74px; height:74px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:27px; font-weight:900; color:#141414; border:3px solid rgba(255,255,255,.75); box-shadow:0 10px 26px rgba(0,0,0,.55); }
+  .podio-lugar.p1 .avatar { width:92px; height:92px; font-size:34px; box-shadow:0 0 0 5px rgba(240,165,0,.35), 0 14px 34px rgba(240,165,0,.45); }
+  .podio-nombre { font-size:19px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .podio-vel { font-size:34px; font-weight:900; color:#ffc94d; line-height:1.15; }
+  .podio-vel small { font-size:13px; color:#9db8cf; font-weight:700; }
+  .podio-det { color:#9db8cf; font-size:13px; margin-bottom:12px; }
+  .podio-mejor { display:inline-block; background:linear-gradient(180deg,#ffd97a,#f0a500); color:#141414; font-weight:900; font-size:12px; border-radius:999px; padding:3px 12px; margin-bottom:10px; }
+  .escalon { border-radius:14px 14px 0 0; display:flex; align-items:flex-start; justify-content:center; padding-top:12px; font-size:40px; font-weight:900; color:rgba(10,20,32,.75); }
+  .p1 .escalon { height:132px; background:linear-gradient(180deg,#ffe08a,#f0a500 55%,#9a6a00); box-shadow:0 -6px 30px rgba(240,165,0,.45); }
+  .p2 .escalon { height:96px; background:linear-gradient(180deg,#f2f5f8,#aeb9c4 55%,#6e7c89); }
+  .p3 .escalon { height:72px; background:linear-gradient(180deg,#f0b27a,#c47b3a 55%,#7c4a1e); }
+  /* Dona reparto */
+  .dona-flex { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .dona-leyenda { flex:1; min-width:180px; display:grid; gap:9px; }
+  .dona-item { display:flex; align-items:center; gap:10px; font-size:15px; color:#dbe7f1; }
+  .dona-item i { width:15px; height:15px; border-radius:4px; flex:none; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+  .dona-item b { margin-left:auto; color:#ffc94d; font-size:17px; }
+  /* Ranking */
+  .prod-fila { grid-template-columns:48px 58px 1fr auto; animation:prodIn .55s ease both; }
+  .avatar-sm { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:19px; color:#141414; border:2px solid rgba(255,255,255,.65); box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  .prod-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .chip { background:rgba(5,16,28,.8); border:1px solid rgba(120,170,220,.35); color:#c9d8e4; border-radius:999px; padding:3px 11px; font-size:12.5px; font-weight:700; }
+  .chip b { color:#ffc94d; }
+  .chip.pos { border-color:rgba(90,200,130,.6); color:#9fe8bb; }
+  .chip.neg { border-color:rgba(240,165,0,.55); color:#ffd97a; }
+  .prod-barra i { transition:width 1s cubic-bezier(.2,.9,.3,1); }
+  /* Gráficas */
+  .graf { display:grid; gap:14px; }
+  .graf-fila { display:grid; grid-template-columns:130px 1fr 92px; gap:12px; align-items:center; font-size:14px; }
+  .graf-nombre { color:#dbe7f1; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .graf-track { height:22px; background:rgba(5,16,28,.85); border:1px solid rgba(120,170,220,.25); border-radius:8px; overflow:hidden; }
+  .graf-bar { height:100%; border-radius:8px; transition:width 1s cubic-bezier(.2,.9,.3,1); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .graf-val { text-align:right; font-weight:900; color:#ffc94d; font-size:16px; }
+  .graf-doble { display:grid; gap:5px; }
+  .graf-doble .graf-track { height:13px; }
+  .graf-leyenda { display:flex; gap:18px; color:#9db8cf; font-size:13px; margin-bottom:12px; }
+  .graf-leyenda i { display:inline-block; width:14px; height:14px; border-radius:4px; margin-right:6px; vertical-align:-2px; }
+  @media (max-width:1000px){ .prod-grid{grid-template-columns:1fr;} }
+  @media (max-width:760px){
+    .prod-fila{grid-template-columns:34px 44px 1fr auto; gap:10px;}
+    .avatar-sm{width:42px;height:42px;font-size:16px;}
+    .podio{gap:8px;} .podio .avatar{width:56px;height:56px;font-size:21px;} .podio-lugar.p1 .avatar{width:70px;height:70px;font-size:26px;}
+    .podio-nombre{font-size:15px;} .podio-vel{font-size:25px;} .escalon{font-size:30px;}
+    .p1 .escalon{height:104px;} .p2 .escalon{height:78px;} .p3 .escalon{height:58px;}
+    .graf-fila{grid-template-columns:92px 1fr 74px;}
+  }
+
+
+  /* ===== Paridad herramienta Producción de Hoy 2026-12-24 ===== */
+  .prod-btn { background:linear-gradient(180deg,#ffd97a,#f0a500); color:#141414; border:1px solid #ffd97a; border-radius:999px; padding:8px 16px; font-weight:900; cursor:pointer; box-shadow:0 6px 20px rgba(240,165,0,.35); }
+  .prod-btn.ghost { background:rgba(8,22,38,.85); color:#ffd97a; border-color:rgba(240,165,0,.55); box-shadow:none; }
+  .prod-btn.on { background:linear-gradient(180deg,#ffd97a,#f0a500); color:#141414; }
+  .prod-nota { color:#9db8cf; font-size:13.5px; margin-top:10px; line-height:1.45; }
+  .vol-track { position:relative; height:26px; background:rgba(5,16,28,.85); border:1px solid rgba(120,170,220,.25); border-radius:9px; }
+  .vol-bar { height:100%; border-radius:9px; transition:width 1s cubic-bezier(.2,.9,.3,1); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .vol-marca { position:absolute; top:-5px; width:4px; height:36px; background:#ffd97a; border-radius:3px; box-shadow:0 0 10px rgba(255,201,77,.9); }
+  .vol-marca::after { content:'◆'; position:absolute; top:-17px; left:-6px; color:#ffd97a; font-size:13px; }
+  .gauge-flex { display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .gauge-num { font-size:56px; font-weight:900; color:#ffc94d; line-height:1; margin-top:-64px; text-shadow:0 3px 18px rgba(240,165,0,.4); }
+  .ritmo-track { position:relative; height:24px; background:rgba(5,16,28,.85); border:1px solid rgba(120,170,220,.25); border-radius:9px; overflow:visible; }
+  .ritmo-bar { height:100%; border-radius:9px; transition:width 1s cubic-bezier(.2,.9,.3,1); }
+  .ritmo-100 { position:absolute; top:-6px; bottom:-6px; width:3px; background:#fff; border-radius:3px; box-shadow:0 0 10px rgba(255,255,255,.8); }
+  .seg { display:inline-flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .seg button { background:rgba(8,22,38,.85); color:#c9d8e4; border:1px solid rgba(120,170,220,.4); border-radius:999px; padding:7px 15px; font-weight:800; cursor:pointer; }
+  .seg button.on { background:linear-gradient(180deg,#ffd97a,#f0a500); color:#141414; border-color:#ffd97a; }
+  .pos-grid { display:flex; align-items:flex-end; gap:16px; min-height:210px; padding-top:18px; overflow-x:auto; }
+  .pos-col { flex:1; min-width:86px; text-align:center; }
+  .pos-barras { display:flex; align-items:flex-end; justify-content:center; gap:6px; height:160px; border-bottom:2px solid rgba(120,170,220,.4); }
+  .pos-bar { width:30px; border-radius:7px 7px 0 0; transition:height 1s cubic-bezier(.2,.9,.3,1); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .pos-nombre { margin-top:9px; font-weight:800; color:#fff; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pos-val { color:#9db8cf; font-size:12.5px; }
+  .prod-tabla-wrap { overflow-x:auto; }
+  table.prod-tabla { width:100%; border-collapse:collapse; font-size:16px; min-width:560px; }
+  table.prod-tabla th { text-align:right; color:#9db8cf; font-size:12.5px; text-transform:uppercase; letter-spacing:.6px; padding:10px 12px; border-bottom:2px solid rgba(240,165,0,.5); }
+  table.prod-tabla th:first-child { text-align:left; }
+  table.prod-tabla td { text-align:right; padding:12px; border-bottom:1px solid rgba(120,170,220,.18); color:#e8eff5; font-weight:700; }
+  table.prod-tabla td:first-child { text-align:left; }
+  table.prod-tabla tr.total td { border-top:2px solid rgba(240,165,0,.6); border-bottom:none; color:#ffc94d; font-size:18px; }
+  .td-tiempo { display:block; color:#9db8cf; font-size:12.5px; font-weight:600; margin-top:2px; }
+  .dona-centro { max-width:150px; }
+
   footer { color: #7e99b0; }
 </style>
 </head>
@@ -4966,7 +5070,7 @@ var T = {
       'El pasillo central cruza de R14 a R15 entre las posiciones 25 y 26.', 'Racks R01–R30: cada locación en 3D, verde con material, roja con problemas, transparente vacía.',
       'Área de escaneo en Envíos: FedEx, UPS y OnTrac.'],
     pausa: 'Pausa', seguir: 'Seguir', sig: 'Siguiente parada', salir: 'Salir del recorrido', nivel: 'Nivel', mas: 'más',
-    tabAlm: '📦 Almacén', tabVivo: '🟢 Almacén en Vivo', tabProd: '📊 Producción de Hoy', prodOrdenes:'Órdenes', prodProductos:'Productos', prodPickers:'Pickers', prodVelEquipo:'Velocidad equipo prod/min', prodVel:'prod/min', prodActivo:'activo', prodActualizado:'Actualizado', prodViejo:'⚠ dato de hace {m} min', prodSinDatos:'Sin producción registrada hoy todavía', prodCargando:'Cargando producción de hoy…', velRec: 'Velocidad del recorrido', pausaBtn: '⏸ Pausa',
+    tabAlm: '📦 Almacén', tabVivo: '🟢 Almacén en Vivo', tabProd: '📊 Producción de Hoy', prodOrdenes:'Órdenes', prodProductos:'Productos', prodPickers:'Pickers', prodVelEquipo:'Velocidad equipo prod/min', prodVel:'prod/min', prodActivo:'activo', prodActualizado:'Actualizado', prodViejo:'⚠ dato de hace {m} min', prodSinDatos:'Sin producción registrada hoy todavía', prodCargando:'Cargando producción de hoy…', prodPodio:'Podio del día', prodReparto:'Reparto de productos', prodRanking:'Ranking de eficiencia', prodGrafVel:'Velocidad por picker', prodGrafProdOrd:'Productos vs órdenes', prodDelTotal:'del total', prodVsPromedio:'vs promedio equipo', prodMejorDia:'Mejor del día', prodTiempoActivo:'Tiempo activo', prodSub:'Eficiencia de pickers en tiempo real', prodHigo:'Almacén HIGO · Solo hoy', prodActualizarAhora:'Actualizar ahora', prodAutoScroll:'Auto-scroll', prodVolumen:'Volumen por empleado', prodProdPorOrden:'Productos por orden', prodRitmo:'Ritmo contra el promedio', prodTiempoEmpleado:'Tiempo activo por empleado', prodPorPosicion:'Producción por posición', prodDetalle:'Detalle por empleado', prodEmpleado:'Empleado', prodTotal:'Total', prodOrdenarPor:'Ordenar por', prodPorVelocidad:'Velocidad', prodPorProductos:'Productos', prodPorOrdenes:'Órdenes', prodMayorParte:'La mayor parte la recoge', prodEquipoIgual:'100% = velocidad del equipo', prodRangoValido:'Tiempo válido', prodEjeCero:'Eje desde 0, sin recorte', prodNotaPpo:'Promedio de productos en cada orden; el arco se compara contra el mejor promedio por picker.', prodMejorPromedio:'Mejor promedio', prodMin:'min', velRec: 'Velocidad del recorrido', pausaBtn: '⏸ Pausa',
     paradaAnt: '⏮ Parada anterior', paradaSig: 'Parada siguiente ⏭', escaneo: 'Escaneo', paradaDe: 'Parada {a} de {b}',
     verRecPL: 'Ver recorrido por PL', pickerWord: '🦺 picker', nivelPiso: 'Nivel 1 · piso', paradasWord: 'Paradas', siguiente: 'Siguiente',
     plPasadas: 'PL pasadas', todosPickers: 'Todos los pickers', buscarPLph: 'Buscar PL… ej. PL26122400004',
@@ -5012,7 +5116,7 @@ var T = {
       '中央通道在 25 与 26 号之间，从 R14 穿到 R15。', '货架 R01–R30：每个库位都是 3D 方块，绿色有物料，红色有问题，透明为空。',
       '发货区扫描区：FedEx、UPS 和 OnTrac。'],
     pausa: '暂停', seguir: '继续', sig: '下一站', salir: '退出参观', nivel: '层', mas: '更多',
-    tabAlm: '📦 仓库', tabVivo: '🟢 仓库实时', tabProd: '📊 今日生产', prodOrdenes:'订单', prodProductos:'产品', prodPickers:'拣货员', prodVelEquipo:'团队速度 件/分钟', prodVel:'件/分钟', prodActivo:'活跃时间', prodActualizado:'更新于', prodViejo:'⚠ 数据已是 {m} 分钟前', prodSinDatos:'今天尚无生产记录', prodCargando:'正在加载今日生产…', velRec: '路线播放速度', pausaBtn: '⏸ 暂停',
+    tabAlm: '📦 仓库', tabVivo: '🟢 仓库实时', tabProd: '📊 今日生产', prodOrdenes:'订单', prodProductos:'产品', prodPickers:'拣货员', prodVelEquipo:'团队速度 件/分钟', prodVel:'件/分钟', prodActivo:'活跃时间', prodActualizado:'更新于', prodViejo:'⚠ 数据已是 {m} 分钟前', prodSinDatos:'今天尚无生产记录', prodCargando:'正在加载今日生产…', prodPodio:'今日领奖台', prodReparto:'产品占比', prodRanking:'效率排名', prodGrafVel:'每位拣货员速度', prodGrafProdOrd:'产品与订单对比', prodDelTotal:'占总量', prodVsPromedio:'与团队平均差', prodMejorDia:'今日最佳', prodTiempoActivo:'活跃时间', prodSub:'拣货员实时效率', prodHigo:'HIGO 仓库 · 仅今日', prodActualizarAhora:'立即刷新', prodAutoScroll:'自动滚动', prodVolumen:'每位员工工作量', prodProdPorOrden:'每单产品数', prodRitmo:'与平均速度对比', prodTiempoEmpleado:'每位员工活跃时间', prodPorPosicion:'按排名生产量', prodDetalle:'员工明细', prodEmpleado:'员工', prodTotal:'总计', prodOrdenarPor:'排序方式', prodPorVelocidad:'速度', prodPorProductos:'产品', prodPorOrdenes:'订单', prodMayorParte:'大部分由以下员工拣取', prodEquipoIgual:'100% = 团队速度', prodRangoValido:'有效时间范围', prodEjeCero:'坐标轴从 0 开始，未截断', prodNotaPpo:'每单平均产品数；圆弧与最佳员工平均值对比。', prodMejorPromedio:'最佳平均', prodMin:'分钟', velRec: '路线播放速度', pausaBtn: '⏸ 暂停',
     paradaAnt: '⏮ 上一站', paradaSig: '下一站 ⏭', escaneo: '扫描', paradaDe: '第 {a} / {b} 站',
     verRecPL: '按 PL 查看路线', pickerWord: '🦺 拣货员', nivelPiso: '第 1 层 · 地面', paradasWord: '停靠点', siguiente: '下一站',
     plPasadas: '历史 PL', todosPickers: '所有拣货员', buscarPLph: '搜索 PL… 例如 PL26122400004',
@@ -6697,46 +6801,202 @@ fijarIdioma('es');
   function hoyLA(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
   function horaLA(iso){ try{ return new Intl.DateTimeFormat('es-MX',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)); }catch(e){ return ''; } }
   function fmtTiempo(seg){ seg=Math.max(0,Math.round(seg||0)); var h=Math.floor(seg/3600), m=Math.round((seg%3600)/60); if(m===60){h++;m=0;} return h>0?(h+' h '+m+' min'):(m+' min'); }
+  var COLORES=['#f0a500','#4da3ff','#5ac882','#ff7a59','#b388ff','#ffd97a','#4dd0d8','#ff5c8a','#9ccc65','#f48fb1'];
+  function iniciales(nombre){ var p=String(nombre||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase(); }
   function render(){
     var box=document.getElementById('prodBox'); if(!box) return;
-    var zh=(typeof IDIOMA!=='undefined'&&IDIOMA==='zh');
     function t(k){ return (typeof L==='function'&&L(k))||k; }
     if(!datos){ box.innerHTML='<div class="prod-vacio">'+esc(t('prodCargando'))+'</div>'; return; }
     var pickers=(datos.pickers||[]).slice();
     if(datos.fecha!==hoyLA()||!pickers.length){
-      box.innerHTML='<div class="prod-head"><h2>'+esc(t('tabProd'))+'</h2></div><div class="prod-vacio">'+esc(t('prodSinDatos'))+'</div>';
+      box.innerHTML='<div class="prod-wrap"><div class="prod-head"><div><h2>'+esc(t('tabProd'))+'</h2><div class="prod-sub">'+esc(t('prodSub'))+'</div></div></div><div class="prod-vacio">'+esc(t('prodSinDatos'))+'</div></div>';
       return;
     }
     pickers.sort(function(a,b){ return (b.velocidad||0)-(a.velocidad||0); });
     var totSeg=pickers.reduce(function(s,p){return s+(p.tiempoSegundos||0);},0);
     var velEquipo=totSeg>0?(datos.totalProductos/(totSeg/60)):0;
     var maxVel=pickers.length?(pickers[0].velocidad||1):1;
+    var maxProd=Math.max.apply(null,pickers.map(function(p){return p.productos||0;}))||1;
+    var maxOrd=Math.max.apply(null,pickers.map(function(p){return p.ordenes||0;}))||1;
     var edadMin=datos.actualizado?Math.floor((Date.now()-new Date(datos.actualizado).getTime())/60000):null;
-    var h='<div class="prod-head"><h2>'+esc(t('tabProd'))+'</h2>'
-      +'<span class="prod-act">'+esc(datos.fecha)+' · '+esc(t('prodActualizado'))+' '+esc(horaLA(datos.actualizado))+'</span>'
+    var h='<div class="prod-wrap">';
+    var zh2=(typeof IDIOMA!=='undefined'&&IDIOMA==='zh');
+    var fechaLarga=datos.fecha;
+    try{ fechaLarga=new Intl.DateTimeFormat(zh2?'zh-CN':'es-MX',{timeZone:'America/Los_Angeles',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(datos.fecha+'T12:00:00')); }catch(e){}
+    h+='<div class="prod-head"><div><h2>'+esc(t('tabProd'))+'</h2><div class="prod-sub">'+esc(t('prodHigo'))+' · '+esc(fechaLarga)+'</div></div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="prod-act-chip">↻ '+esc(t('prodActualizado'))+' '+esc(horaLA(datos.actualizado))+'</span>'
       +(edadMin!==null&&edadMin>10?'<span class="prod-viejo">'+esc(t('prodViejo').split('{m}').join(edadMin))+'</span>':'')
-      +'</div>';
+      +'<button class="prod-btn" onclick="window.__cargarProduccion()">↻ '+esc(t('prodActualizarAhora'))+'</button>'
+      +'<button class="prod-btn ghost'+(window.__prodAuto?' on':'')+'" onclick="window.__prodAutoScroll()">'+esc(t('prodAutoScroll'))+'</button>'
+      +'</div></div>';
     h+='<div class="prod-totales">'
-      +'<div class="prod-total"><b>'+num(datos.totalOrdenes)+'</b><span>'+esc(t('prodOrdenes'))+'</span></div>'
-      +'<div class="prod-total"><b>'+num(datos.totalProductos)+'</b><span>'+esc(t('prodProductos'))+'</span></div>'
-      +'<div class="prod-total"><b>'+pickers.length+'</b><span>'+esc(t('prodPickers'))+'</span></div>'
-      +'<div class="prod-total"><b>'+velEquipo.toFixed(2)+'</b><span>'+esc(t('prodVelEquipo'))+'</span></div>'
+      +'<div class="prod-total"><div class="ico">📋</div><b>'+num(datos.totalOrdenes)+'</b><span>'+esc(t('prodOrdenes'))+'</span></div>'
+      +'<div class="prod-total"><div class="ico">📦</div><b>'+num(datos.totalProductos)+'</b><span>'+esc(t('prodProductos'))+'</span></div>'
+      +'<div class="prod-total"><div class="ico">👷</div><b>'+pickers.length+'</b><span>'+esc(t('prodPickers'))+'</span></div>'
+      +'<div class="prod-total"><div class="ico">⚡</div><b>'+velEquipo.toFixed(2)+'</b><span>'+esc(t('prodVelEquipo'))+'</span></div>'
       +'</div>';
+    /* Podio top 3 + dona de reparto */
+    var ordenPodio=[1,0,2].filter(function(i){return pickers[i];});
+    h+='<div class="prod-grid">';
+    h+='<div class="prod-card"><h3>🏆 <span class="oro">'+esc(t('prodPodio'))+'</span></h3><div class="podio">';
+    ordenPodio.forEach(function(idx){
+      var p=pickers[idx], lugar=idx+1;
+      h+='<div class="podio-lugar p'+lugar+'" style="animation-delay:'+(idx*0.13)+'s">'
+        +(lugar===1?'<div><span class="podio-mejor">★ '+esc(t('prodMejorDia'))+'</span></div>':'')
+        +'<div class="avatar" style="background:linear-gradient(160deg,'+COLORES[idx%COLORES.length]+',#8a5a00)">'+esc(iniciales(p.nombre))+'</div>'
+        +'<div class="podio-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="podio-vel">'+Number(p.velocidad||0).toFixed(2)+' <small>'+esc(t('prodVel'))+'</small></div>'
+        +'<div class="podio-det">'+num(p.productos)+' '+esc(t('prodProductos').toLowerCase())+' · '+num(p.ordenes)+' '+esc(t('prodOrdenes').toLowerCase())+'</div>'
+        +'<div class="escalon">'+lugar+'</div></div>';
+    });
+    h+='</div></div>';
+    /* Dona SVG reparto de productos */
+    var R=70, C=2*Math.PI*R, acc=0, segs='';
+    pickers.forEach(function(p,i){
+      var frac=datos.totalProductos>0?(p.productos||0)/datos.totalProductos:0;
+      var len=Math.max(0,frac*C-2);
+      segs+='<circle cx="90" cy="90" r="'+R+'" fill="none" stroke="'+COLORES[i%COLORES.length]+'" stroke-width="30" stroke-dasharray="'+len.toFixed(1)+' '+(C-len).toFixed(1)+'" stroke-dashoffset="'+(-acc*C).toFixed(1)+'" transform="rotate(-90 90 90)"/>';
+      acc+=frac;
+    });
+    h+='<div class="prod-card"><h3>🍩 <span class="oro">'+esc(t('prodReparto'))+'</span></h3><div class="dona-flex">'
+      +'<svg width="180" height="180" viewBox="0 0 180 180" role="img">'+segs
+      +'<text x="90" y="78" text-anchor="middle" fill="#9db8cf" font-size="11">'+esc(t('prodMayorParte'))+'</text>'
+      +'<text x="90" y="102" text-anchor="middle" fill="#ffc94d" font-size="19" font-weight="900">'+esc(pickers.slice().sort(function(a,b){return (b.productos||0)-(a.productos||0);})[0].nombre)+'</text>'
+      +'<text x="90" y="124" text-anchor="middle" fill="#fff" font-size="17" font-weight="800">'+(datos.totalProductos>0?(Math.max.apply(null,pickers.map(function(p){return p.productos||0;}))/datos.totalProductos*100).toFixed(1):'0.0')+'%</text></svg>'
+      +'<div class="dona-leyenda">';
+    pickers.forEach(function(p,i){
+      var pct=datos.totalProductos>0?((p.productos||0)/datos.totalProductos*100):0;
+      h+='<div class="dona-item"><i style="background:'+COLORES[i%COLORES.length]+'"></i>'+esc(p.nombre)+'<b>'+pct.toFixed(1)+'%</b></div>';
+    });
+    h+='</div></div></div></div>';
+    /* Ranking completo */
+    h+='<div class="prod-card" style="margin-bottom:16px"><h3>🏅 <span class="oro">'+esc(t('prodRanking'))+'</span></h3>';
     pickers.forEach(function(p,i){
       var pct=maxVel>0?Math.max(2,Math.round((p.velocidad||0)/maxVel*100)):0;
-      h+='<div class="prod-fila'+(i===0?' primero':'')+'">'
+      var pctTotal=datos.totalProductos>0?((p.productos||0)/datos.totalProductos*100):0;
+      var dif=(p.velocidad||0)-velEquipo;
+      h+='<div class="prod-fila'+(i===0?' primero':'')+'" style="animation-delay:'+(i*0.07)+'s">'
         +'<div class="prod-pos">'+(i+1)+'</div>'
+        +'<div class="avatar-sm" style="background:linear-gradient(160deg,'+COLORES[i%COLORES.length]+',#8a5a00)">'+esc(iniciales(p.nombre))+'</div>'
         +'<div><div class="prod-nombre">'+esc(p.nombre)+'</div>'
         +'<div class="prod-detalle">'+num(p.productos)+' '+esc(t('prodProductos').toLowerCase())+' · '+num(p.ordenes)+' '+esc(t('prodOrdenes').toLowerCase())+' · '+fmtTiempo(p.tiempoSegundos)+' '+esc(t('prodActivo'))+'</div>'
-        +'<div class="prod-barra"><i style="width:'+pct+'%"></i></div></div>'
+        +'<div class="prod-chips"><span class="chip"><b>'+pctTotal.toFixed(1)+'%</b> '+esc(t('prodDelTotal'))+'</span>'
+        +'<span class="chip '+(dif>=0?'pos':'neg')+'">'+(dif>=0?'+':'')+dif.toFixed(2)+' '+esc(t('prodVel'))+' '+esc(t('prodVsPromedio'))+'</span>'
+        +'<span class="chip">'+esc(t('prodTiempoActivo'))+': <b>'+fmtTiempo(p.tiempoSegundos)+'</b></span></div>'
+        +'<div class="prod-barra"><i style="width:'+pct+'%;background:linear-gradient(90deg,'+COLORES[i%COLORES.length]+',#ffc94d)"></i></div></div>'
         +'<div class="prod-vel"><b>'+Number(p.velocidad||0).toFixed(2)+'</b><span>'+esc(t('prodVel'))+'</span></div>'
         +'</div>';
     });
+    h+='</div>';
+    /* Gráficas */
+    h+='<div class="prod-grid">';
+    h+='<div class="prod-card"><h3>📊 <span class="oro">'+esc(t('prodGrafVel'))+'</span></h3><div class="graf">';
+    pickers.forEach(function(p,i){
+      var pct=maxVel>0?Math.max(2,(p.velocidad||0)/maxVel*100):0;
+      h+='<div class="graf-fila"><div class="graf-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="graf-track"><div class="graf-bar" style="width:'+pct.toFixed(1)+'%;background:linear-gradient(90deg,'+COLORES[i%COLORES.length]+',#ffc94d)"></div></div>'
+        +'<div class="graf-val">'+Number(p.velocidad||0).toFixed(2)+'</div></div>';
+    });
+    h+='</div></div>';
+    h+='<div class="prod-card"><h3>📈 <span class="oro">'+esc(t('prodGrafProdOrd'))+'</span></h3>'
+      +'<div class="graf-leyenda"><span><i style="background:#f0a500"></i>'+esc(t('prodProductos'))+'</span><span><i style="background:#4da3ff"></i>'+esc(t('prodOrdenes'))+'</span></div><div class="graf">';
+    pickers.forEach(function(p,i){
+      var pp=maxProd>0?Math.max(2,(p.productos||0)/maxProd*100):0;
+      var po=maxOrd>0?Math.max(2,(p.ordenes||0)/maxOrd*100):0;
+      h+='<div class="graf-fila"><div class="graf-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="graf-doble"><div class="graf-track"><div class="graf-bar" style="width:'+pp.toFixed(1)+'%;background:linear-gradient(90deg,#c47f00,#ffc94d)"></div></div>'
+        +'<div class="graf-track"><div class="graf-bar" style="width:'+po.toFixed(1)+'%;background:linear-gradient(90deg,#1d5fa8,#4da3ff)"></div></div></div>'
+        +'<div class="graf-val">'+num(p.productos)+' / '+num(p.ordenes)+'</div></div>';
+    });
+    h+='</div></div></div>';
+    /* ===== Paridad herramienta: mismos datos y fórmulas ===== */
+    var porVolumen=pickers.slice().sort(function(a,b){return (b.productos||0)-(a.productos||0);});
+    h+='<div class="prod-grid">';
+    h+='<div class="prod-card"><h3>📦 <span class="oro">'+esc(t('prodVolumen'))+'</span></h3>'
+      +'<div class="graf-leyenda"><span><i style="background:#f0a500"></i>'+esc(t('prodProductos'))+'</span><span style="color:#ffd97a">◆ '+esc(t('prodOrdenes'))+'</span></div><div class="graf">';
+    porVolumen.forEach(function(p,i){
+      var pp=maxProd>0?Math.max(2,(p.productos||0)/maxProd*100):0;
+      var po=maxOrd>0?Math.min(99,(p.ordenes||0)/maxOrd*100):0;
+      h+='<div class="graf-fila"><div class="graf-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="vol-track"><div class="vol-bar" style="width:'+pp.toFixed(1)+'%;background:linear-gradient(90deg,'+COLORES[pickers.indexOf(p)%COLORES.length]+',#ffc94d)"></div><div class="vol-marca" style="left:'+po.toFixed(1)+'%"></div></div>'
+        +'<div class="graf-val">'+num(p.productos)+' ◆'+num(p.ordenes)+'</div></div>';
+    });
+    h+='</div></div>';
+    var ppoEquipo=datos.totalOrdenes>0?datos.totalProductos/datos.totalOrdenes:0;
+    var ppoMejor=Math.max.apply(null,pickers.map(function(p){return p.ordenes>0?(p.productos||0)/p.ordenes:0;}))||1;
+    var fracG=Math.min(1,ppoEquipo/ppoMejor), ang=Math.PI*(1-fracG);
+    var gx=110+88*Math.cos(ang), gy=110-88*Math.sin(ang);
+    h+='<div class="prod-card"><h3>🎯 <span class="oro">'+esc(t('prodProdPorOrden'))+'</span></h3><div class="gauge-flex">'
+      +'<svg width="220" height="130" viewBox="0 0 220 130"><path d="M22 110 A88 88 0 0 1 198 110" fill="none" stroke="rgba(120,170,220,.25)" stroke-width="20" stroke-linecap="round"/>'
+      +'<path d="M22 110 A88 88 0 0 1 '+gx.toFixed(1)+' '+gy.toFixed(1)+'" fill="none" stroke="url(#gradOro)" stroke-width="20" stroke-linecap="round"/>'
+      +'<defs><linearGradient id="gradOro" x1="0" x2="1"><stop offset="0" stop-color="#c47f00"/><stop offset="1" stop-color="#ffd97a"/></linearGradient></defs></svg>'
+      +'<div class="gauge-num">'+ppoEquipo.toFixed(2)+'</div>'
+      +'<div class="prod-nota">'+esc(t('prodMejorPromedio'))+': <b style="color:#ffc94d">'+ppoMejor.toFixed(2)+'</b><br>'+esc(t('prodNotaPpo'))+'</div>'
+      +'</div></div></div>';
+    h+='<div class="prod-grid">';
+    h+='<div class="prod-card"><h3>🏃 <span class="oro">'+esc(t('prodRitmo'))+'</span></h3><div class="prod-nota" style="margin:0 0 14px">'+esc(t('prodEquipoIgual'))+' ('+velEquipo.toFixed(2)+' '+esc(t('prodVel'))+')</div><div class="graf">';
+    var maxRitmo=Math.max(120,Math.max.apply(null,pickers.map(function(p){return velEquipo>0?(p.velocidad||0)/velEquipo*100:0;})));
+    pickers.forEach(function(p,i){
+      var ritmo=velEquipo>0?(p.velocidad||0)/velEquipo*100:0;
+      h+='<div class="graf-fila"><div class="graf-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="ritmo-track"><div class="ritmo-bar" style="width:'+Math.min(100,ritmo/maxRitmo*100).toFixed(1)+'%;background:linear-gradient(90deg,'+COLORES[i%COLORES.length]+',#ffc94d)"></div><div class="ritmo-100" style="left:'+(100/maxRitmo*100).toFixed(1)+'%"></div></div>'
+        +'<div class="graf-val">'+ritmo.toFixed(0)+'%</div></div>';
+    });
+    h+='</div></div>';
+    var mins=pickers.map(function(p){return (p.tiempoSegundos||0)/60;});
+    var minMin=Math.min.apply(null,mins), maxMin=Math.max.apply(null,mins);
+    h+='<div class="prod-card"><h3>⏱️ <span class="oro">'+esc(t('prodTiempoEmpleado'))+'</span></h3><div class="graf">';
+    pickers.forEach(function(p,i){
+      var m=(p.tiempoSegundos||0)/60;
+      h+='<div class="graf-fila"><div class="graf-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="graf-track"><div class="graf-bar" style="width:'+(maxMin>0?Math.max(2,m/maxMin*100):0).toFixed(1)+'%;background:linear-gradient(90deg,#1d5fa8,#4da3ff)"></div></div>'
+        +'<div class="graf-val">'+Math.round(m)+' '+esc(t('prodMin'))+'</div></div>';
+    });
+    h+='</div><div class="prod-nota">'+esc(t('prodRangoValido'))+' '+Math.round(minMin)+'–'+Math.round(maxMin)+' '+esc(t('prodMin'))+' · '+esc(t('prodEjeCero'))+'</div></div></div>';
+    var orden=window.__prodOrden||'velocidad';
+    var porPos=pickers.slice().sort(function(a,b){return orden==='productos'?(b.productos||0)-(a.productos||0):(orden==='ordenes'?(b.ordenes||0)-(a.ordenes||0):(b.velocidad||0)-(a.velocidad||0));});
+    h+='<div class="prod-card" style="margin-bottom:16px"><h3>📊 <span class="oro">'+esc(t('prodPorPosicion'))+'</span></h3>'
+      +'<div class="seg"><span style="color:#9db8cf;font-weight:700;align-self:center">'+esc(t('prodOrdenarPor'))+':</span>'
+      +'<button class="'+(orden==='velocidad'?'on':'')+'" onclick="window.__prodOrdenar(\'velocidad\')">'+esc(t('prodPorVelocidad'))+'</button>'
+      +'<button class="'+(orden==='productos'?'on':'')+'" onclick="window.__prodOrdenar(\'productos\')">'+esc(t('prodPorProductos'))+'</button>'
+      +'<button class="'+(orden==='ordenes'?'on':'')+'" onclick="window.__prodOrdenar(\'ordenes\')">'+esc(t('prodPorOrdenes'))+'</button></div>'
+      +'<div class="graf-leyenda"><span><i style="background:#f0a500"></i>'+esc(t('prodProductos'))+'</span><span><i style="background:#4da3ff"></i>'+esc(t('prodOrdenes'))+'</span></div>'
+      +'<div class="pos-grid">';
+    porPos.forEach(function(p){
+      var hp=maxProd>0?Math.max(4,(p.productos||0)/maxProd*150):4;
+      var ho=maxOrd>0?Math.max(4,(p.ordenes||0)/maxOrd*150):4;
+      h+='<div class="pos-col"><div class="pos-barras"><div class="pos-bar" style="height:'+hp.toFixed(0)+'px;background:linear-gradient(180deg,#ffd97a,#c47f00)"></div><div class="pos-bar" style="height:'+ho.toFixed(0)+'px;background:linear-gradient(180deg,#7cc0ff,#1d5fa8)"></div></div>'
+        +'<div class="pos-nombre">'+esc(p.nombre)+'</div><div class="pos-val">'+num(p.productos)+' / '+num(p.ordenes)+' · '+Number(p.velocidad||0).toFixed(2)+'</div></div>';
+    });
+    h+='</div></div>';
+    h+='<div class="prod-card"><h3>👥 <span class="oro">'+esc(t('prodDetalle'))+'</span></h3><div class="prod-tabla-wrap"><table class="prod-tabla"><thead><tr><th>'+esc(t('prodEmpleado'))+'</th><th>'+esc(t('prodOrdenes'))+'</th><th>'+esc(t('prodProductos'))+'</th><th>'+esc(t('prodVel'))+'</th></tr></thead><tbody>';
+    pickers.forEach(function(p,i){
+      var emoji=i===0?' 🐇':(i===1?' 🦌':(i===pickers.length-1&&pickers.length>2?' 🐢':''));
+      h+='<tr><td>'+esc(p.nombre)+emoji+'<span class="td-tiempo">⏱ '+fmtTiempo(p.tiempoSegundos)+' '+esc(t('prodActivo'))+'</span></td><td>'+num(p.ordenes)+'</td><td>'+num(p.productos)+'</td><td style="color:#ffc94d">'+Number(p.velocidad||0).toFixed(2)+'</td></tr>';
+    });
+    h+='<tr class="total"><td>'+esc(t('prodTotal'))+'</td><td>'+num(datos.totalOrdenes)+'</td><td>'+num(datos.totalProductos)+'</td><td>'+velEquipo.toFixed(2)+'</td></tr>';
+    h+='</tbody></table></div></div>';
+    h+='</div>';
     box.innerHTML=h;
   }
   function cargar(){
     fetch(URLP).then(function(r){return r.json();}).then(function(d){ datos=d||{}; render(); }).catch(function(){ render(); });
   }
+  window.__prodOrdenar=function(o){ window.__prodOrden=o; render(); };
+  window.__prodAutoScroll=function(){
+    window.__prodAuto=!window.__prodAuto;
+    if(window.__prodAutoTimer){ clearInterval(window.__prodAutoTimer); window.__prodAutoTimer=null; }
+    if(window.__prodAuto){
+      var box=document.getElementById('prodBox'), dir=1;
+      window.__prodAutoTimer=setInterval(function(){
+        if(!box||document.body.className!=='seccion-produccion') return;
+        box.scrollTop+=dir*1.4;
+        if(box.scrollTop+box.clientHeight>=box.scrollHeight-4) dir=-1;
+        if(box.scrollTop<=0) dir=1;
+      },30);
+    }
+    render();
+  };
   window.__cargarProduccion=cargar;
   window.__idiomaProduccion=render;
   cargar();
