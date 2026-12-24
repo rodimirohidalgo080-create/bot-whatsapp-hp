@@ -34,8 +34,11 @@ button.des{background:#e67e22;color:#fff}
 .fila.hecha{color:#7ee2a8;text-decoration:line-through}
 .filtros{display:flex;gap:8px;margin-top:14px}
 .filtros button{font-size:16px;padding:10px;background:#1d3d57;color:#fff;margin:0}
+.idioma{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.idioma button{width:auto;font-size:15px;padding:7px 16px;margin:0;border-radius:999px;background:#1d3d57;color:#9db8cc;border:1px solid #33536f}
+.idioma button.on{background:#f0a500;color:#0d2438;border-color:#f0a500}
 </style></head><body>
-<header><h1>LISTA DE PICKING — COMBINAR NIVELES 2 Y 3</h1><div class="sub">380 locaciones · 139 SKU · Inventario 21 dic 2026</div></header>
+<header><h1>LISTA DE PICKING — COMBINAR NIVELES 2 Y 3</h1><div class="sub">380 locaciones · 139 SKU · Inventario 21 dic 2026</div><div class="idioma" id="idiomaSel"><button type="button" data-lang="es">Español</button><button type="button" data-lang="zh">中文</button></div></header>
 <main>
 <input id="scan" placeholder="ESCANEA LA LOCACIÓN" autocomplete="off">
 <div id="avance"></div><div class="barra"><div id="relleno"></div></div>
@@ -93,4 +96,140 @@ scan.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var loc=norm(s
   if(loc) mostrar(loc); else document.getElementById('msg').textContent='No entendí esa locación: '+scan.value;
   scan.value=''; scan.focus(); }});
 avance(); pintarLista(); scan.focus();
-</script></body></html>
+</script>
+<script>
+/* ===== Idioma Español / 中文 ===== */
+(function () {
+  var CLAVE = 'combinar_idioma';
+  var DICT = {"Lista de Picking — Combinar Niveles 2 y 3": "拣货清单 — 合并第 2 和第 3 层", "LISTA DE PICKING — COMBINAR NIVELES 2 Y 3": "拣货清单 — 合并第 2 和第 3 层", "380 locaciones · 139 SKU · Inventario 21 dic 2026": "380 个库位 · 139 个 SKU · 库存日期 2026年12月21日", "ESCANEA LA LOCACIÓN": "扫描库位", "Pendientes": "待完成", "Hechas": "已完成", "Todas": "全部", "DETALLES DE PICKING": "拣货详情", "LOCACIÓN (KuWei)": "库位 (KuWei)", "CÓDIGO DE PRODUCTO": "产品代码", "CANTIDAD A RECOGER": "需拣数量", "❄ CONGELADO NO TOCAR": "❄ 已冻结，勿动", "AQUÍ": "在这里", "❄ CONGELADO": "❄ 已冻结", "Desmarcar (no quedó)": "取消标记（未完成）", "✓ Ya combiné esta locación": "✓ 此库位已合并完成", "🎉 ¡Terminaste las 380 locaciones!": "🎉 380 个库位全部完成！", "Nada aquí": "这里没有内容"};
+  var PATRONES = [["^Avance: (\\d+) de (\\d+) locaciones$", "进度：$1 / $2 个库位"], ["^Esa locación no está en la lista de combinar: (.+)$", "该库位不在合并清单中：$1"], ["^No entendí esa locación: (.+)$", "无法识别该库位：$1"]];
+  var MESES = {};
+  var idioma = 'es';
+  try { idioma = localStorage.getItem(CLAVE) === 'zh' ? 'zh' : 'es'; } catch (e) {}
+  var origTexto = new WeakMap(), puestoTexto = new WeakMap();
+  var origAttr = new WeakMap(), puestoAttr = new WeakMap();
+  var tituloOrig = document.title;
+  var aplicando = false;
+
+  function traducir(s) {
+    if (!s) return s;
+    var m = s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    var core = m[2];
+    if (!core) return s;
+    if (Object.prototype.hasOwnProperty.call(DICT, core)) return m[1] + DICT[core] + m[3];
+    for (var i = 0; i < PATRONES.length; i++) {
+      var re = new RegExp(PATRONES[i][0]);
+      if (re.test(core)) return m[1] + core.replace(re, PATRONES[i][1]) + m[3];
+    }
+    var out = core;
+    for (var mes in MESES) {
+      out = out.replace(new RegExp('\\b' + mes + '\\b', 'g'), MESES[mes]);
+    }
+    return m[1] + out + m[3];
+  }
+
+  function esSaltable(nodo) {
+    var el = nodo.nodeType === 1 ? nodo : nodo.parentElement;
+    while (el) {
+      if (el.id === 'idiomaSel') return true;
+      var t = el.tagName;
+      if (t === 'SCRIPT' || t === 'STYLE') return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function aplicarTexto(nodo) {
+    if (esSaltable(nodo)) return;
+    var actual = nodo.nodeValue;
+    if (idioma === 'zh') {
+      if (!origTexto.has(nodo) || (actual !== puestoTexto.get(nodo) && actual !== origTexto.get(nodo))) {
+        origTexto.set(nodo, actual);
+      }
+      var nuevo = traducir(origTexto.get(nodo));
+      puestoTexto.set(nodo, nuevo);
+      if (actual !== nuevo) nodo.nodeValue = nuevo;
+    } else if (origTexto.has(nodo)) {
+      var orig = origTexto.get(nodo);
+      puestoTexto.set(nodo, orig);
+      if (actual !== orig) nodo.nodeValue = orig;
+    }
+  }
+
+  var ATTRS = ['placeholder', 'title', 'aria-label'];
+  function aplicarAttrs(el) {
+    if (esSaltable(el)) return;
+    ATTRS.forEach(function (a) {
+      if (!el.hasAttribute || !el.hasAttribute(a)) return;
+      var actual = el.getAttribute(a);
+      var origs = origAttr.get(el) || {}, puestos = puestoAttr.get(el) || {};
+      if (idioma === 'zh') {
+        if (!(a in origs) || (actual !== puestos[a] && actual !== origs[a])) origs[a] = actual;
+        var nuevo = traducir(origs[a]);
+        puestos[a] = nuevo;
+        origAttr.set(el, origs); puestoAttr.set(el, puestos);
+        if (actual !== nuevo) el.setAttribute(a, nuevo);
+      } else if (a in origs) {
+        puestos[a] = origs[a]; puestoAttr.set(el, puestos);
+        if (actual !== origs[a]) el.setAttribute(a, origs[a]);
+      }
+    });
+  }
+
+  function aplicarTodo(raiz) {
+    if (aplicando) return;
+    aplicando = true;
+    try {
+      raiz = raiz || document.body;
+      if (raiz.nodeType === 3) { aplicarTexto(raiz); return; }
+      if (raiz.nodeType !== 1) return;
+      aplicarAttrs(raiz);
+      var walker = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      var n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeType === 3) aplicarTexto(n); else aplicarAttrs(n);
+      }
+      document.title = idioma === 'zh' ? traducir(tituloOrig) : tituloOrig;
+    } finally { aplicando = false; }
+  }
+
+  function pintarSelector() {
+    document.querySelectorAll('#idiomaSel button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-lang') === idioma);
+    });
+  }
+
+  function setIdioma(l) {
+    idioma = l === 'zh' ? 'zh' : 'es';
+    try { localStorage.setItem(CLAVE, idioma); } catch (e) {}
+    document.documentElement.lang = idioma === 'zh' ? 'zh-CN' : 'es';
+    pintarSelector();
+    aplicarTodo(document.body);
+  }
+
+  document.querySelectorAll('#idiomaSel button').forEach(function (b) {
+    b.addEventListener('click', function () { setIdioma(b.getAttribute('data-lang')); });
+  });
+
+  var alertOrig = window.alert;
+  window.alert = function (msg) {
+    alertOrig.call(window, idioma === 'zh' ? traducir(String(msg)) : msg);
+  };
+
+  var obs = new MutationObserver(function (muts) {
+    if (aplicando) return;
+    muts.forEach(function (mu) {
+      if (mu.type === 'characterData') aplicarTodo(mu.target);
+      else if (mu.type === 'attributes') aplicarAttrs(mu.target);
+      else mu.addedNodes.forEach(function (n) { aplicarTodo(n); });
+    });
+  });
+  obs.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ATTRS
+  });
+
+  setIdioma(idioma);
+})();
+</script>
+</body></html>

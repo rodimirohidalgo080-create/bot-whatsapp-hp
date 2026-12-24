@@ -103,9 +103,11 @@ function cambiarSeccion(sec){
   document.getElementById('tabAlmacen').className=sec==='almacen'?'on':'';
   document.getElementById('tabVivo').className=sec==='vivo'?'on':'';
   var zh=document.getElementById('btnZH').classList.contains('on');
+  document.getElementById('tabAlmacen').textContent=zh?'📦 仓库':'📦 Almacén';
+  document.getElementById('tabVivo').textContent=zh?'🟢 仓库实时':'🟢 Almacén en Vivo';
   document.getElementById('tTitulo').textContent=sec==='vivo'?(zh?'仓库实时':'Almacén en Vivo'):(zh?'仓库':'Almacén');
   document.getElementById('tSub').textContent=sec==='vivo'
-    ?(zh?'仅拣货员实时跟踪 · 每 2 分钟更新':'Solo rastreo de pickers · se actualiza cada 2 minutos')
+    ?(zh?'仅拣货员实时跟踪 · 每 1 分钟更新':'Solo rastreo de pickers · se actualiza cada 1 minuto')
     :(zh?'库存与货架信息':'Inventario e información de rackas');
   if(window.__aplicarSeccion3D)window.__aplicarSeccion3D();
   window.dispatchEvent(new Event('resize'));
@@ -165,8 +167,8 @@ document.addEventListener('DOMContentLoaded',function(){cambiarSeccion(window.__
   <div id="tourBar">
     <span id="tourTxt"></span>
     <button onclick="tourPausa()" id="tourBtnPausa">Pausa</button>
-    <button onclick="tourSiguiente()">Siguiente parada</button>
-    <button onclick="tourSalir()">Salir del recorrido</button>
+    <button onclick="tourSiguiente()" id="tourBtnSig">Siguiente parada</button>
+    <button onclick="tourSalir()" id="tourBtnSalir">Salir del recorrido</button>
   </div>
 </div>
 
@@ -4890,7 +4892,31 @@ var T = {
     tourT: ['Vista general de la nave: Recibo al norte, Envíos al sur.', 'Líneas del piso: 550 locaciones en 11 líneas (A01–A11), numeradas desde el lado del escáner.',
       'El pasillo central cruza de R14 a R15 entre las posiciones 25 y 26.', 'Racks R01–R30: cada locación en 3D, verde con material, roja con problemas, transparente vacía.',
       'Área de escaneo en Envíos: FedEx, UPS y OnTrac.'],
-    pausa: 'Pausa', seguir: 'Seguir', sig: 'Siguiente parada', salir: 'Salir del recorrido', nivel: 'Nivel', mas: 'más' },
+    pausa: 'Pausa', seguir: 'Seguir', sig: 'Siguiente parada', salir: 'Salir del recorrido', nivel: 'Nivel', mas: 'más',
+    tabAlm: '📦 Almacén', tabVivo: '🟢 Almacén en Vivo', velRec: 'Velocidad del recorrido', pausaBtn: '⏸ Pausa',
+    paradaAnt: '⏮ Parada anterior', paradaSig: 'Parada siguiente ⏭', escaneo: 'Escaneo', paradaDe: 'Parada {a} de {b}',
+    verRecPL: 'Ver recorrido por PL', pickerWord: '🦺 picker', nivelPiso: 'Nivel 1 · piso', paradasWord: 'Paradas', siguiente: 'Siguiente',
+    plPasadas: 'PL pasadas', todosPickers: 'Todos los pickers', buscarPLph: 'Buscar PL… ej. PL26122400004',
+    pedidos: 'pedidos', productos: 'productos', creada: 'Creada', finalizada: 'Finalizada', entregaEn: '📦 Entrega en ',
+    plDelDia: '{n} PL del {f}', sinRecolectar: ' (ese día aún no se recolecta)', pedAbbr: 'ped', paradas: 'paradas',
+    yMas: '…y {n} más, filtra por picker o busca la PL', recorriendo: '▶ RECORRIENDO', verTodos: 'Ver todos los pickers',
+    replayDia: 'Replay del día', mapaCalor: '🔥 Mapa de calor', diaCompleto: '🗺 Día completo',
+    pickersEnRuta: '{n} pickers en ruta · {m} escaneos hasta esa hora',
+    locVisitadas: '🔥 {n} locaciones visitadas hoy. Más calientes: ', eligePicker: 'Elige primero un picker en el filtro de arriba 👆',
+    diaCompletoInfo: '{pl} PL · {pd} pedidos · {pa} paradas en el día',
+    camara: '📷 Cámara:', camLibre: '🎥 Libre', camDron: '🚁 Dron', camTercera: '🎮 Tercera persona', camPrimera: '👁 Primera persona',
+    zoomParada: '🔍 Zoom parada', nadiePicando: '⚠ Nadie picando ahorita — cámara libre hasta que entre un picker en curso',
+    siguiendoA: 'Siguiendo a ', enVivoEspera: '⚪ En vivo: esperando primera lectura del colector…',
+    enVivoEspera2: '⚪ En vivo: esperando primera lectura del colector… (los de ayer no se muestran)',
+    datosViejos: '⚠ Datos viejos · actualizado {h} (hace {m} min) · {n} PL en curso',
+    enVivoBanner: '🟢 En vivo · actualizado {h} · {n} PL en curso', nadiePicando2: ' — nadie picando ahorita',
+    sinRecolector: 'Sin recolector', cargaPzs: 'carga {n} pzs', sinEscaneoAun: '⚠ Sin escaneo aún', sinEscaneoLoc: 'Sin escaneo aún', pendientes: 'Pendientes: ',
+    recogidasPend: 'Paradas {a} recogidas · {b} pendientes', siguienteEst: 'Siguiente (estimada): ',
+    todasPLCurso: 'Todas las PL en curso ({n})',
+    enVivoError: '⚠ En vivo: no se pudo leer el colector, reintentando… (los de ayer no se muestran)',
+    nivelCherry: '⬆ Nivel {n} · cherry picker', ultimaParada: 'Última parada',
+    dejarOrden: '📦 Dejar orden en {c} ({z})', entregaEscaneo: 'entrega en escaneo', sinEscaneoCorto: 'sin escaneo',
+    err3d: 'No se pudo cargar la librería 3D. Recarga la página.' },
   zh: { titulo: '仓库系统', sub: 'WeCharmer 类模拟系统 · 按箱跟踪箱号（folio）',
     loc: '有库存的库位', pzs: '仓库件数', frz: '冻结件数', fol: '已登记箱号', caj: '已存箱数',
     propT: '📋 提案：按箱跟踪箱号（folio）', buscar: '搜索', ph: '搜索 SKU、箱号或库位…', buscarLoc: '前往库位', phLoc: '库位：R11-03-31 或 A05-23',
@@ -4912,7 +4938,31 @@ var T = {
     tourT: ['仓库总览：北边收货，南边发货。', '地面线：11 条线共 550 个库位（A01–A11），从扫描区一侧开始编号。',
       '中央通道在 25 与 26 号之间，从 R14 穿到 R15。', '货架 R01–R30：每个库位都是 3D 方块，绿色有物料，红色有问题，透明为空。',
       '发货区扫描区：FedEx、UPS 和 OnTrac。'],
-    pausa: '暂停', seguir: '继续', sig: '下一站', salir: '退出参观', nivel: '层', mas: '更多' }
+    pausa: '暂停', seguir: '继续', sig: '下一站', salir: '退出参观', nivel: '层', mas: '更多',
+    tabAlm: '📦 仓库', tabVivo: '🟢 仓库实时', velRec: '路线播放速度', pausaBtn: '⏸ 暂停',
+    paradaAnt: '⏮ 上一站', paradaSig: '下一站 ⏭', escaneo: '扫描', paradaDe: '第 {a} / {b} 站',
+    verRecPL: '按 PL 查看路线', pickerWord: '🦺 拣货员', nivelPiso: '第 1 层 · 地面', paradasWord: '停靠点', siguiente: '下一站',
+    plPasadas: '历史 PL', todosPickers: '所有拣货员', buscarPLph: '搜索 PL… 例如 PL26122400004',
+    pedidos: '个订单', productos: '件产品', creada: '创建时间', finalizada: '完成时间', entregaEn: '📦 交货至 ',
+    plDelDia: '{n} 张 PL · {f}', sinRecolectar: '（该日尚未采集）', pedAbbr: '单', paradas: '个停靠点',
+    yMas: '…还有 {n} 张，请按拣货员筛选或搜索 PL', recorriendo: '▶ 正在走路线', verTodos: '查看所有拣货员',
+    replayDia: '全天回放', mapaCalor: '🔥 热力图', diaCompleto: '🗺 全天路线',
+    pickersEnRuta: '{n} 名拣货员在路线上 · 截至该时间 {m} 次扫描',
+    locVisitadas: '🔥 今天访问了 {n} 个库位。最热门：', eligePicker: '请先在上方筛选里选择一名拣货员 👆',
+    diaCompletoInfo: '{pl} 张 PL · {pd} 个订单 · 全天 {pa} 个停靠点',
+    camara: '📷 摄像头：', camLibre: '🎥 自由', camDron: '🚁 无人机', camTercera: '🎮 第三人称', camPrimera: '👁 第一人称',
+    zoomParada: '🔍 停靠点放大', nadiePicando: '⚠ 目前没人在拣货 — 有拣货员开始前摄像头保持自由模式',
+    siguiendoA: '正在跟随 ', enVivoEspera: '⚪ 实时：等待采集器第一次读取…',
+    enVivoEspera2: '⚪ 实时：等待采集器第一次读取…（不显示昨天的）',
+    datosViejos: '⚠ 数据已过期 · 更新于 {h}（{m} 分钟前）· {n} 张 PL 正在拣货',
+    enVivoBanner: '🟢 实时 · 更新于 {h} · {n} 张 PL 正在拣货', nadiePicando2: ' — 目前没人在拣货',
+    sinRecolector: '无拣货员', cargaPzs: '已拣 {n} 件', sinEscaneoAun: '⚠ 尚无扫描', sinEscaneoLoc: '尚无扫描', pendientes: '待拣：',
+    recogidasPend: '已完成 {a} 个停靠点 · 待拣 {b} 个', siguienteEst: '下一站（估计）：',
+    todasPLCurso: '所有正在拣货的 PL（{n}）',
+    enVivoError: '⚠ 实时：无法读取采集器，正在重试…（不显示昨天的）',
+    nivelCherry: '⬆ 第 {n} 层 · 高空拣货车', ultimaParada: '最后一站',
+    dejarOrden: '📦 把订单放到 {c}（{z}）', entregaEscaneo: '在扫描区交货', sinEscaneoCorto: '无扫描',
+    err3d: '无法加载 3D 库。请刷新页面。' }
 };
 function L(k) { return T[IDIOMA][k]; }
 function num(n) { return (n || 0).toLocaleString('en-US'); }
@@ -5105,7 +5155,12 @@ function fijarIdioma(idi) {
   var sv = document.getElementById('selVista');
   for (var i = 0; i < sv.options.length; i++) sv.options[i].textContent = L('vistas')[i];
   panelT.textContent = L('panelT'); panelBody.innerHTML = L('panelB');
+  document.title = idi === 'zh' ? '仓库 — H&P' : 'Almacén — H&P';
+  var tbp = document.getElementById('tourBtnPausa'); if (tbp) tbp.textContent = L('pausa');
+  var tbs = document.getElementById('tourBtnSig'); if (tbs) tbs.textContent = L('sig');
+  var tbo = document.getElementById('tourBtnSalir'); if (tbo) tbo.textContent = L('salir');
   cerrarInfo();
+  if (window.__idiomaRastreo) window.__idiomaRastreo();
 }
 fijarIdioma('es');
 </script>
@@ -5115,7 +5170,7 @@ fijarIdioma('es');
   var tries = 0;
   function boot() {
     if (window.THREE) { start(); return; }
-    if (++tries > 300) { var e = document.getElementById('err3d'); e.style.display = 'block'; e.textContent = 'No se pudo cargar la librería 3D. Recarga la página.'; return; }
+    if (++tries > 300) { var e = document.getElementById('err3d'); e.style.display = 'block'; e.textContent = (typeof L==='function') ? L('err3d') : 'No se pudo cargar la librería 3D. Recarga la página.'; return; }
     setTimeout(boot, 60);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
@@ -5555,16 +5610,22 @@ fijarIdioma('es');
       hud.style.cssText='position:absolute;left:10px;bottom:10px;z-index:20;pointer-events:none;display:flex;gap:8px;flex-wrap:wrap;max-width:96%;font-family:Arial,sans-serif';
       wrap.style.position='relative';wrap.appendChild(hud);
       var velRastreo=1;
+      function tradCarga(t){return String(t||'').replace('pedidos',L('pedidos')).replace('productos',L('productos')).replace('sin escaneo',L('sinEscaneoCorto'));}
+      function locTxt(p,loc){
+        if(loc==='Sin escaneo aún')return L('sinEscaneoLoc');
+        if(loc==='__entrega__')return L('dejarOrden').replace('{c}',p.entComp||'').replace('{z}',p.entZona||'');
+        return loc;}
+      function horaTxt(h){return h==='entrega en escaneo'?L('entregaEscaneo'):h;}
       var velBox=document.createElement('div');velBox.id='velBox';
       velBox.style.cssText='position:absolute;left:10px;top:10px;z-index:21;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:9px 11px;color:#eef3f7;font-family:Arial,sans-serif;font-size:12px';
-      velBox.innerHTML='<b style="color:#ffc94d">Velocidad del recorrido</b><div style="display:flex;gap:5px;margin-top:6px">'
-        +[0,0.5,1,2,4,8].map(function(v){return '<button data-vel="'+v+'" style="padding:6px 10px;border-radius:8px;border:1px solid #2b4d6b;background:'+(v===1?'#f0a500':'#102f49')+';color:'+(v===1?'#0d2438':'#fff')+';cursor:pointer;font-weight:bold">'+(v===0?'⏸ Pausa':v+'×')+'</button>';}).join('')
+      velBox.innerHTML='<b id="tVelRec" style="color:#ffc94d">'+L('velRec')+'</b><div style="display:flex;gap:5px;margin-top:6px">'
+        +[0,0.5,1,2,4,8].map(function(v){return '<button data-vel="'+v+'" style="padding:6px 10px;border-radius:8px;border:1px solid #2b4d6b;background:'+(v===1?'#f0a500':'#102f49')+';color:'+(v===1?'#0d2438':'#fff')+';cursor:pointer;font-weight:bold">'+(v===0?L('pausaBtn'):v+'×')+'</button>';}).join('')
         +'</div>';
       wrap.appendChild(velBox);
       var pasoBox=document.createElement('div');
       pasoBox.style.cssText='display:flex;gap:5px;margin-top:6px';
-      pasoBox.innerHTML='<button id="btnParadaAnt" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">⏮ Parada anterior</button>'
-        +'<button id="btnParadaSig" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">Parada siguiente ⏭</button>';
+      pasoBox.innerHTML='<button id="btnParadaAnt" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">'+L('paradaAnt')+'</button>'
+        +'<button id="btnParadaSig" style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">'+L('paradaSig')+'</button>';
       velBox.appendChild(pasoBox);
       window.__pasoParada=function(dir){
         datos.forEach(function(p){
@@ -5574,8 +5635,8 @@ fijarIdioma('es');
           var nxt=Math.max(0,Math.min(idxs.length-1,cur+dir));
           p.seg=idxs[nxt];p.t=0;p.pause=9999;
           var st=p.stops[p.path[p.seg].stop];
-          if(st){p.locEl.textContent=st.loc;p.horaEl.textContent='Escaneo '+st.hora;
-            p.parEl.textContent='Parada '+(p.path[p.seg].stop+1)+' de '+p.stops.length;}
+          if(st&&p.locEl){p.locEl.textContent=locTxt(p,st.loc);p.horaEl.textContent=L('escaneo')+' '+horaTxt(st.hora);
+            p.parEl.textContent=L('paradaDe').replace('{a}',p.path[p.seg].stop+1).replace('{b}',p.stops.length);}
           var pt=p.path[p.seg];p.node.position.set(pt.x,0,pt.z);
           var lift=Math.max(0,(pt.level-1))*3.4;p.plat.position.y=1.2+lift;
           if(window.volarA)window.volarA(pt.x,pt.z,240);
@@ -5590,7 +5651,7 @@ fijarIdioma('es');
       };});
       var selPL=document.createElement('div');selPL.id='selPL';
       selPL.style.cssText='position:absolute;right:10px;top:10px;z-index:21;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:10px 12px;color:#eef3f7;font-family:Arial,sans-serif;font-size:12px;max-width:300px';
-      selPL.innerHTML='<b style="color:#ffc94d">Ver recorrido por PL</b><br>'
+      selPL.innerHTML='<b id="tVerRec" style="color:#ffc94d">'+L('verRecPL')+'</b><br>'
         +'<select id="selRecorrido" style="margin-top:6px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff"></select>'
         +'<div id="detRecorrido" style="margin-top:8px;line-height:1.55"></div>';
       wrap.appendChild(selPL);
@@ -5607,14 +5668,14 @@ fijarIdioma('es');
       var CX_SWIFTX=bandaEnvio(9,'SWIFTX',0x7a5a2f);
       var CX_DHL=bandaEnvio(10,'DHL / CBS',0x7a3b2f);
       var CX_TIKTOK=bandaEnvio(11,'TIKTOK / AMSP',0x3f5a7a);
-      var ENTREGA={FedEx:{x:CX_FEDEX,txt:'📦 Dejar orden en FedEx (A01–A02)'},
-                   UPS:{x:CX_UPS,txt:'📦 Dejar orden en UPS (A03–A04)'},
-                   OnTrac:{x:CX_ONTRAC,txt:'📦 Dejar orden en OnTrac (A05–A06)'},
-                   GOFO:{x:CX_GOFO,txt:'📦 Dejar orden en GOFO (A07)'},SpeedX:{x:CX_SPEEDX,txt:'📦 Dejar orden en SpeedX (A08)'},SwiftX:{x:CX_SWIFTX,txt:'📦 Dejar orden en SwiftX (A09)'},DHL:{x:CX_DHL,txt:'📦 Dejar orden en DHL/CBS (A10)'},TikTok:{x:CX_TIKTOK,txt:'📦 Dejar orden en TikTok/AMSP (A11)'}};
+      var ENTREGA={FedEx:{x:CX_FEDEX,zona:'A01–A02'},UPS:{x:CX_UPS,zona:'A03–A04'},
+                   OnTrac:{x:CX_ONTRAC,zona:'A05–A06'},GOFO:{x:CX_GOFO,zona:'A07'},
+                   SpeedX:{x:CX_SPEEDX,zona:'A08'},SwiftX:{x:CX_SWIFTX,zona:'A09'},
+                   DHL:{x:CX_DHL,zona:'A10'},TikTok:{x:CX_TIKTOK,zona:'A11'}};
       datos.forEach(function(p){
         var comp=/FedEx/.test(p.pl)?'FedEx':(/UPS/.test(p.pl)?'UPS':(/OnTrac/.test(p.pl)?'OnTrac':(/SpeedX/.test(p.pl)?'SpeedX':(/SwiftX/.test(p.pl)?'SwiftX':(/DHL|CBS/.test(p.pl)?'DHL':(/TikTok|AMSP/.test(p.pl)?'TikTok':'GOFO'))))));
-        var ent=ENTREGA[comp];
-        p.stops.push({loc:ent.txt,hora:'entrega en escaneo',
+        var ent=ENTREGA[comp];p.entComp=(comp==='DHL'?'DHL/CBS':(comp==='TikTok'?'TikTok/AMSP':comp));p.entZona=ent.zona;
+        p.stops.push({loc:'__entrega__',hora:'entrega en escaneo',
           pt:{x:ent.x,ax:ent.x,y:1.2,z:SCAN_Z,level:1}});
         p.path=[];
         p.path.push({x:p.stops[0].pt.x,y:p.stops[0].pt.y,z:p.stops[0].pt.z,level:p.stops[0].pt.level,stop:0});
@@ -5739,10 +5800,10 @@ fijarIdioma('es');
         p.seg=0;p.t=0;p.pause=1;p.level=1;
         var card=document.createElement('div');
         card.style.cssText='pointer-events:auto;background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+p.css+';border-radius:10px;padding:9px 11px;color:#eef3f7;font-size:12px;min-width:205px';
-        card.innerHTML='<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:'+p.css+';border:2px solid #f0a500;color:#fff;font-weight:bold;align-items:center;justify-content:center;margin-right:6px;vertical-align:middle">'+p.ini+'</span><b style="font-size:14px">'+p.n+'</b> <span style="color:#ffc94d">🦺 picker</span><br>'+p.pl+'<br>'+p.carga
-          +'<br><span data-loc style="font-size:18px;font-weight:bold">'+p.stops[0].loc+'</span>'
-          +'<br><span data-nivel>Nivel 1 · piso</span> · <span data-hora>'+p.stops[0].hora+'</span>'
-          +'<br>Paradas <span data-par>1 de '+p.stops.length+'</span> · Siguiente: <span data-sig>'+(p.stops[1]?p.stops[1].loc:'—')+'</span>';
+        card.innerHTML='<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:'+p.css+';border:2px solid #f0a500;color:#fff;font-weight:bold;align-items:center;justify-content:center;margin-right:6px;vertical-align:middle">'+p.ini+'</span><b style="font-size:14px">'+p.n+'</b> <span style="color:#ffc94d">'+L('pickerWord')+'</span><br>'+p.pl+'<br>'+tradCarga(p.carga)
+          +'<br><span data-loc style="font-size:18px;font-weight:bold">'+locTxt(p,p.stops[0].loc)+'</span>'
+          +'<br><span data-nivel>'+L('nivelPiso')+'</span> · <span data-hora>'+horaTxt(p.stops[0].hora)+'</span>'
+          +'<br>'+L('paradasWord')+' <span data-par>'+L('paradaDe').replace('{a}',1).replace('{b}',p.stops.length)+'</span> · '+L('siguiente')+': <span data-sig>'+(p.stops[1]?locTxt(p,p.stops[1].loc):'—')+'</span>';
         card.style.display='none';hud.appendChild(card);p.card=card;
       });
       (function selectorPL(){
@@ -5753,8 +5814,8 @@ fijarIdioma('es');
         });
         function mostrar(i){
           var p=datos[i];
-          det.innerHTML='<b>'+p.n+'</b> · '+p.pl+'<br>'+p.carga+'<hr style="border-color:#2b4d6b">'
-            +p.stops.map(function(st,k){return (k+1)+'. <b>'+st.loc+'</b> · '+st.hora;}).join('<br>');
+          det.innerHTML='<b>'+p.n+'</b> · '+p.pl+'<br>'+tradCarga(p.carga)+'<hr style="border-color:#2b4d6b">'
+            +p.stops.map(function(st,k){return (k+1)+'. <b>'+locTxt(p,st.loc)+'</b> · '+horaTxt(st.hora);}).join('<br>');
           var pt=p.stops[0].pt;
           if(window.volarA)window.volarA(pt.x,pt.z,260);
           datos.forEach(function(q){q.card.style.outline=(q===p?'2px solid #f0a500':'none');});
@@ -5764,11 +5825,11 @@ fijarIdioma('es');
         var PASADAS=[{"pl":"PL26122300201","pk":"AdrianLA","co":"FedEx","mo":"部分SFP","pd":7,"pr":7,"cr":"06:00:00","fi":"06:22:49","st":[["ZZ-24","06:22:45",7]]},{"pl":"PL26122300200","pk":"David soria","co":"FedEx","mo":"部分SFP","pd":14,"pr":14,"cr":"06:00:00","fi":"10:47:58","st":[["A09-10","10:47:45",14]]},{"pl":"PL26122300199","pk":"JorgeLuis","co":"FedEx","mo":"部分SFP","pd":15,"pr":15,"cr":"06:00:00","fi":"06:19:57","st":[["A02-09","06:17:50",11],["A10-26","06:19:30",4]]},{"pl":"PL26122300202","pk":"Jesus Ortega","co":"FedEx","mo":"部分SFP","pd":5,"pr":5,"cr":"06:00:01","fi":"08:38:25","st":[["R28-01-18","08:34:42",5]]},{"pl":"PL26122300204","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":27,"pr":27,"cr":"06:03:14","fi":"08:41:43","st":[["A06-11","08:41:38",27]]},{"pl":"PL26122300205","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":26,"pr":26,"cr":"06:04:18","fi":"06:37:56","st":[["A10-23","06:32:57",26]]},{"pl":"PL26122300206","pk":"David soria","co":"FedEx","mo":"SFP","pd":20,"pr":20,"cr":"06:07:02","fi":"10:55:44","st":[["T01-02","10:55:39",20]]},{"pl":"PL26122300209","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":19,"pr":19,"cr":"06:07:39","fi":"06:35:34","st":[["A09-33","06:35:29",19]]},{"pl":"PL26122300213","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":17,"pr":17,"cr":"06:10:12","fi":"08:46:52","st":[["A06-05","08:46:48",17]]},{"pl":"PL26122300215","pk":"David soria","co":"FedEx","mo":"SFP","pd":12,"pr":12,"cr":"06:10:44","fi":"11:05:30","st":[["A08-06","10:59:18",8],["A10-39","11:05:24",4]]},{"pl":"PL26122300219","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":8,"pr":8,"cr":"06:14:21","fi":"06:43:04","st":[["R15-02-93","06:42:54",8]]},{"pl":"PL26122300220","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":10,"pr":10,"cr":"06:15:21","fi":"06:41:55","st":[["A07-05","06:41:42",10]]},{"pl":"PL26122300224","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":9,"pr":9,"cr":"06:18:00","fi":"06:51:33","st":[["A10-37","06:50:07",9]]},{"pl":"PL26122300226","pk":"David soria","co":"FedEx","mo":"SFP","pd":8,"pr":8,"cr":"06:19:03","fi":"11:14:23","st":[["R28-01-08","11:10:57",4],["A13-41","11:14:16",4]]},{"pl":"PL26122300232","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":8,"pr":8,"cr":"06:22:25","fi":"06:47:22","st":[["A11-38","06:47:15",8]]},{"pl":"PL26122300233","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"06:23:53","fi":"08:51:34","st":[["A08-10","08:51:29",6]]},{"pl":"PL26122300235","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"06:26:11","fi":"06:53:57","st":[["A08-02","06:53:46",6]]},{"pl":"PL26122300237","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"06:26:38","fi":"06:31:25","st":[["R11-01-24","06:31:20",5]]},{"pl":"PL26122300240","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"06:27:29","fi":"06:55:11","st":[["A09-10","06:54:57",6]]},{"pl":"PL26122300247","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"06:30:19","fi":"07:13:00","st":[["A09-05","07:12:52",5]]},{"pl":"PL26122300252","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"06:31:38","fi":"06:36:06","st":[["A02-33","06:34:50",5]]},{"pl":"PL26122300253","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"06:31:49","fi":"11:19:04","st":[["A09-40","11:18:59",5]]},{"pl":"PL26122300258","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"06:34:33","fi":"06:41:53","st":[["A06-18","06:38:54",4],["A09-30","06:41:38",1]]},{"pl":"PL26122300260","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"06:35:37","fi":"06:45:19","st":[["R29-01-12","06:45:15",5]]},{"pl":"PL26122300261","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":10,"pr":10,"cr":"06:35:38","fi":"08:58:18","st":[["R09-01-70","08:48:08",1],["R18-01-86","08:50:25",2],["R09-01-57","08:51:55",1],["R08-01-38","08:52:58",1],["R04-01-66","08:54:24",1],["R17-01-61","08:55:52",1],["R05-01-67","08:58:08",3]]},{"pl":"PL26122300262","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":20,"pr":20,"cr":"06:39:16","fi":"07:12:04","st":[["ZZ-20","06:54:45",4],["A05-14","07:00:19",4],["A08-03","07:07:48",4],["A10-34","07:10:49",4],["A10-35","07:11:59",4]]},{"pl":"PL26122300264","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":15,"pr":15,"cr":"06:40:23","fi":"07:22:45","st":[["A01-17","06:56:42",3],["A08-15","06:58:30",3],["A09-19","06:59:33",3],["A10-02","07:17:58",3],["A11-18","07:22:03",3]]},{"pl":"PL26122300270","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":8,"pr":8,"cr":"06:43:36","fi":"07:23:30","st":[["ZZ-37","07:15:52",2],["A01-04","07:18:27",1],["A01-10","07:19:33",2],["A01-23","07:20:46",2],["A08-37","07:23:25",1]]},{"pl":"PL26122300272","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":8,"pr":8,"cr":"06:44:27","fi":"07:25:05","st":[["R09-02-20","07:15:45",1],["R26-01-02","07:17:48",1],["A04-51","07:19:55",2],["A06-10","07:21:51",2],["A10-43","07:24:36",2]]},{"pl":"PL26122300273","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"06:48:30","fi":"07:33:53","st":[["R28-01-65","07:27:13",2],["R28-01-63","07:27:32",1],["A04-28","07:29:11",1],["A08-07","07:31:04",2],["A11-20","07:33:35",1]]},{"pl":"PL26122300274","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"06:49:11","fi":"07:35:41","st":[["TT-02","07:28:04",1],["TT-01","07:29:01",1],["C03-40","07:31:28",2],["R09-02-14","07:35:01",1],["C04-59","07:35:01",1]]},{"pl":"PL26122300280","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":10,"pr":10,"cr":"06:53:31","fi":"07:46:27","st":[["A02-36","07:36:38",2],["A02-41","07:39:05",2],["A04-06","07:41:28",2],["A06-12","07:43:53",2],["A10-31","07:46:23",2]]},{"pl":"PL26122300283","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"06:55:01","fi":"09:17:50","st":[["R12-03-64","08:59:59",1],["R12-02-17","09:01:56",2],["A02-20","09:04:48",1],["A08-47","09:06:02",1],["A10-42","09:17:36",1]]},{"pl":"PL26122300290","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:00:14","fi":"07:49:12","st":[["A03-07","07:38:00",1],["A03-19","07:39:11",1],["A10-04","07:43:01",1],["A10-12","07:44:34",1],["A11-17","07:45:25",1]]},{"pl":"PL26122300292","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:01:01","fi":"07:34:27","st":[["R22-01-08","07:28:27",1],["R24-01-97","07:30:26",1],["R28-01-20","07:31:55",1],["A02-18","07:33:08",1],["A14-18","07:34:10",1]]},{"pl":"PL26122300310","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:11:15","fi":"08:00:21","st":[["R26-02-83","07:51:40",1],["A03-04","07:54:05",1],["A05-20","07:55:35",1],["A09-26","07:59:10",1],["A10-33","08:00:07",1]]},{"pl":"PL26122300313","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:13:21","fi":"07:44:04","st":[["R10-02-74","07:37:14",1],["R08-01-05","07:38:37",1],["R14-01-70","07:39:34",1],["A02-09","07:40:51",1],["A09-29","07:43:22",1]]},{"pl":"PL26122300335","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:27:26","fi":"07:55:03","st":[["R22-01-71","07:48:26",1],["C03-31","07:50:22",1],["A03-46","07:51:30",1],["A04-11","07:52:47",1],["A13-43","07:54:34",1]]},{"pl":"PL26122300342","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:29:15","fi":"07:56:19","st":[["R27-01-01","07:49:32",1],["R15-01-59","07:51:30",1],["R03-01-91","07:52:57",1],["ZZ-24","07:54:23",1],["A10-23","07:55:51",1]]},{"pl":"PL26122300347","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"07:36:16","fi":"08:05:43","st":[["R05-01-67","08:00:01",1],["C03-30","08:01:15",1],["A02-33","08:02:41",1],["A10-12","08:04:09",1],["A10-35","08:05:39",1]]},{"pl":"PL26122300350","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"07:37:19","fi":"08:40:12","st":[["T01-02","08:35:36",1],["A01-17","08:37:38",1],["A06-12","08:39:49",1]]},{"pl":"PL26122300366","pk":"JorgeLuis","co":"FedEx","mo":"普通","pd":9,"pr":9,"cr":"07:44:43","fi":"08:07:50","st":[["R13-02-35","07:58:18",2],["R29-01-35","08:00:26",1],["A04-17","08:03:03",3],["A06-11","08:04:13",2],["A09-42","08:07:33",1]]},{"pl":"PL26122300369","pk":"Rodi Pimentel","co":"FedEx","mo":"普通","pd":9,"pr":9,"cr":"07:45:28","fi":"08:18:10","st":[["R28-01-61","08:09:12",1],["A01-50","08:11:18",3],["A03-45","08:14:30",1],["A07-16","08:15:32",1],["A11-38","08:17:11",3]]},{"pl":"PL26122300376","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"07:50:39","fi":"08:39:19","st":[["A05-20","08:37:44",1],["A11-20","08:38:56",1]]},{"pl":"PL26122300380","pk":"AdrianLA","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"07:53:50","fi":"08:51:25","st":[["R07-01-18","08:42:50",1],["R09-01-33","08:46:20",1],["R05-01-06","08:47:32",1],["R28-01-11","08:49:13",1],["R22-01-46","08:51:15",1]]},{"pl":"PL26122300388","pk":"JorgeLuis","co":"FedEx","mo":"普通","pd":7,"pr":7,"cr":"08:01:35","fi":"08:52:32","st":[["R24-01-31","08:42:02",1],["R30-02-75","08:43:37",1],["R15-01-59","08:45:59",1],["R18-01-99","08:47:03",1],["A06-57","08:49:47",1],["A10-29","08:52:16",2]]},{"pl":"PL26122300406","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"08:10:13","fi":"09:07:02","st":[["R28-02-89","08:57:42",1],["ZZ-24","09:00:01",1],["A06-05","09:03:31",1],["A10-34","09:06:03",1],["A10-42","09:06:52",1]]},{"pl":"PL26122300408","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"08:11:04","fi":"08:23:22","st":[["A09-10","08:21:20",1],["A10-12","08:22:49",1]]},{"pl":"PL26122300413","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"08:14:43","fi":"08:27:44","st":[["A06-11","08:24:43",1],["A09-40","08:26:04",1]]},{"pl":"PL26122300414","pk":"JorgeLuis","co":"OnTrac","mo":"SFP","pd":5,"pr":5,"cr":"08:15:46","fi":"09:02:45","st":[["R09-03-43","08:55:18",1],["R13-03-51","08:57:56",2],["R23-01-57","09:00:37",1],["A07-02","09:02:17",1]]},{"pl":"PL26122300418","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"08:22:52","fi":"09:08:15","st":[["R02-01-93","09:04:11",1],["A11-23","09:06:31",1]]},{"pl":"PL26122300421","pk":"AdrianLA","co":"FedEx","mo":"普通","pd":6,"pr":6,"cr":"08:24:03","fi":"09:14:01","st":[["A09-18","09:12:13",3],["A10-23","09:13:18",3]]},{"pl":"PL26122300435","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"08:31:58","fi":"09:03:38","st":[["R09-02-20","09:00:10",1],["R11-01-40","09:01:48",1],["A06-12","09:03:33",1]]},{"pl":"PL26122300444","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"08:35:22","fi":"09:11:52","st":[["A06-11","09:10:05",1],["A06-12","09:11:14",1]]},{"pl":"PL26122300451","pk":"AdrianLA","co":"FedEx","mo":"普通","pd":4,"pr":4,"cr":"08:40:19","fi":"09:51:19","st":[["R28-01-21","09:42:50",1],["R03-01-14","09:46:21",1],["R26-01-31","09:49:38",1],["T01-02","09:50:39",1]]},{"pl":"PL26122300453","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"08:40:58","fi":"09:09:25","st":[["A06-11","09:08:00",1],["A10-43","09:09:18",1]]},{"pl":"PL26122300459","pk":"Jesus Ortega","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"08:44:13","fi":"09:33:33","st":[["R11-02-42","09:25:52",1],["R23-01-21","09:27:47",1],["A11-32","09:29:45",1],["A11-43","09:31:16",1],["A12-50","09:33:28",1]]},{"pl":"PL26122300467","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"08:50:08","fi":"09:49:49","st":[["A09-05","09:46:39",1],["A10-37","09:49:15",1]]},{"pl":"PL26122300472","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"08:52:53","fi":"09:22:37","st":[["A07-05","09:15:53",1],["A09-26","09:18:16",1],["A09-33","09:19:21",1],["A10-23","09:21:21",2],["A10-34","09:22:16",1]]},{"pl":"PL26122300483","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"08:59:19","fi":"09:29:31","st":[["C-01","09:15:55",1],["R20-01-34","09:17:05",1],["R04-01-41","09:20:26",2],["R17-01-71","09:22:09",1],["R07-01-84","09:24:23",1]]},{"pl":"PL26122300486","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"09:00:08","fi":"09:33:17","st":[["R21-01-15","09:26:34",2],["R05-01-98","09:29:02",1],["R19-01-20","09:31:36",1],["A10-23","09:32:51",1]]},{"pl":"PL26122300493","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"09:05:05","fi":"09:19:44","st":[["A10-56","09:13:37",1],["A02-33","09:16:17",1],["A09-33","09:17:44",1],["A10-23","09:19:17",1]]},{"pl":"PL26122300496","pk":"Rodi Pimentel","co":"FedEx","mo":"普通","pd":8,"pr":8,"cr":"09:08:50","fi":"09:39:34","st":[["R07-01-80","09:23:19",2],["R12-03-82","09:26:45",2],["R19-01-44","09:29:10",2],["A01-24","09:35:07",2]]},{"pl":"PL26122300506","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"09:16:06","fi":"09:35:35","st":[["R04-01-33","09:31:10",1],["R23-01-60","09:32:50",2],["A09-10","09:34:40",1]]},{"pl":"PL26122300512","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"09:19:09","fi":"09:39:45","st":[["R04-01-39","09:36:52",1],["A09-26","09:39:30",2]]},{"pl":"PL26122300526","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"09:27:00","fi":"09:46:12","st":[["A09-10","09:44:41",1],["A11-17","09:45:44",1]]},{"pl":"PL26122300527","pk":"JorgeLuis","co":"FedEx","mo":"普通","pd":5,"pr":6,"cr":"09:28:22","fi":"09:49:53","st":[["R14-02-94","09:38:48",1],["R05-01-64","09:41:28",1],["A05-20","09:42:27",1],["A07-10","09:43:26",1],["A09-40","09:45:10",1],["A10-34","09:47:52",1]]},{"pl":"PL26122300533","pk":"Rodi Pimentel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"09:33:37","fi":"10:00:17","st":[["ZZ-20","09:52:42",1],["C03-31","09:55:12",1],["A09-10","09:58:00",1],["A09-19","09:58:36",1],["A10-23","09:59:51",1]]},{"pl":"PL26122300534","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"09:35:31","fi":"09:59:19","st":[["C03-30","09:52:38",1],["A06-05","09:54:21",1],["A08-10","09:56:34",1],["A09-33","09:57:33",1],["A10-34","09:58:58",1]]},{"pl":"PL26122300538","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"09:43:18","fi":"09:57:02","st":[["R11-01-24","09:52:57",1],["R12-02-17","09:54:00",1],["A08-10","09:55:33",1],["A11-38","09:56:58",1]]},{"pl":"PL26122300540","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"09:47:21","fi":"10:47:08","st":[["R28-01-20","10:45:25",1],["A05-14","10:46:59",1]]},{"pl":"PL26122300543","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"09:52:05","fi":"10:03:42","st":[["A06-05","10:03:38",1]]},{"pl":"PL26122300544","pk":"JorgeLuis","co":"FedEx","mo":"普通","pd":10,"pr":10,"cr":"09:53:33","fi":"10:53:32","st":[["R13-02-35","10:44:15",2],["A04-17","10:46:16",2],["A05-21","10:48:07",2],["A06-05","10:50:40",2],["A11-20","10:53:21",2]]},{"pl":"PL26122300549","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"10:00:57","fi":"10:53:24","st":[["R20-01-51","10:50:03",1],["A02-09","10:51:16",1],["A10-23","10:52:26",1],["A11-38","10:53:07",1]]},{"pl":"PL26122300552","pk":"Jesus Ortega","co":"FedEx","mo":"普通","pd":3,"pr":3,"cr":"10:03:57","fi":"11:06:23","st":[["R15-01-16","10:59:48",1],["R05-01-86","11:01:53",1],["A02-61","11:05:12",1]]},{"pl":"PL26122300553","pk":"MarvinFuentes","co":"SpeedX","mo":"普通","pd":1,"pr":1,"cr":"10:04:00","fi":"14:49:52","st":[["R25-02-91","14:49:14",1]]},{"pl":"PL26122300555","pk":"Jesus Ortega","co":"UPS","mo":"VC","pd":8,"pr":8,"cr":"10:05:36","fi":"11:15:42","st":[["R16-01-66","11:11:21",5],["A16-58","11:14:46",3]]},{"pl":"PL26122300556","pk":"JorgeLuis","co":"UPS","mo":"VC","pd":6,"pr":6,"cr":"10:06:34","fi":"10:58:28","st":[["R27-01-03","10:58:19",6]]},{"pl":"PL26122300561","pk":"AdrianLA","co":"UPS","mo":"VC","pd":9,"pr":9,"cr":"10:10:13","fi":"11:02:02","st":[["R23-01-47","10:55:40",1],["R12-02-38","10:56:53",2],["R26-01-13","10:58:58",1],["R30-01-50","10:59:59",1],["A02-05","11:01:53",4]]},{"pl":"PL26122300566","pk":"Jesus Ortega","co":"UPS","mo":"VC","pd":6,"pr":6,"cr":"10:11:25","fi":"11:22:29","st":[["A09-33","11:18:48",2],["A10-36","11:21:42",4]]},{"pl":"PL26122300584","pk":"JorgeLuis","co":"UPS","mo":"普通","pd":15,"pr":15,"cr":"10:18:37","fi":"11:17:40","st":[["R27-01-74","11:01:35",2],["R30-01-15","11:02:44",3],["A05-22","11:08:55",2],["A05-23","11:10:52",4],["A15-22","11:14:28",4]]},{"pl":"PL26122300592","pk":"Jesus Ortega","co":"UPS","mo":"普通","pd":6,"pr":6,"cr":"10:21:51","fi":"11:33:08","st":[["R07-02-96","11:25:18",1],["R17-01-80","11:27:10",1],["R04-01-93","11:28:56",1],["R25-02-91","11:30:49",2],["A07-21","11:33:00",1]]},{"pl":"PL26122300599","pk":"AdrianLA","co":"UPS","mo":"普通","pd":5,"pr":5,"cr":"10:27:12","fi":"11:08:17","st":[["R10-01-02","11:03:47",1],["R06-01-47","11:04:26",1],["R05-01-64","11:05:04",1],["A11-35","11:07:05",1],["A13-49","11:08:02",1]]},{"pl":"PL26122300602","pk":"JorgeLuis","co":"UPS","mo":"普通","pd":3,"pr":3,"cr":"10:27:59","fi":"11:26:53","st":[["R11-01-02","11:21:43",1],["A05-20","11:25:36",1],["A14-04","11:26:41",1]]},{"pl":"PL26122300612","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"10:33:06","fi":"11:46:31","st":[["A01-17","11:37:33",1],["A06-11","11:40:54",3],["A09-10","11:43:52",1],["A10-23","11:45:07",1],["A10-33","11:46:17",1]]},{"pl":"PL26122300615","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"10:34:12","fi":"11:16:10","st":[["A05-14","11:10:51",1],["A07-05","11:11:47",2],["A09-26","11:13:48",1],["A09-42","11:14:29",1],["A11-38","11:16:01",1]]},{"pl":"PL26122300626","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"10:40:31","fi":"11:35:08","st":[["R28-01-37","11:29:06",1],["R19-01-86","11:30:59",1],["A09-33","11:32:11",1],["A09-40","11:32:54",1],["A10-12","11:34:30",1]]},{"pl":"PL26122300635","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"10:47:17","fi":"11:56:51","st":[["A06-12","11:40:56",2],["A06-18","11:43:11",2],["A09-19","11:45:34",1],["A09-40","11:48:53",1],["A10-35","11:56:32",1]]},{"pl":"PL26122300640","pk":"David soria","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"10:48:52","fi":"11:24:45","st":[["A08-10","11:24:22",1]]},{"pl":"PL26122300655","pk":"AdrianLA","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"10:59:41","fi":"11:26:24","st":[["R26-01-20","11:18:45",1],["R13-01-05","11:20:20",1],["R13-01-06","11:20:53",1],["A09-55","11:25:47",1],["A10-37","11:26:18",1]]},{"pl":"PL26122300656","pk":"David soria","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"11:01:11","fi":"11:26:13","st":[["T01-02","11:26:05",1]]},{"pl":"PL26122300663","pk":"AdrianLA","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"11:05:54","fi":"11:44:32","st":[["A06-11","11:38:31",1],["A08-06","11:40:13",2],["A09-10","11:43:02",1]]},{"pl":"PL26122300669","pk":"David soria","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"11:07:34","fi":"11:27:21","st":[["A06-05","11:27:08",2]]},{"pl":"PL26122300682","pk":"AdrianLA","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"11:14:18","fi":"14:04:28","st":[["R11-01-14","14:04:22",1]]},{"pl":"PL26122300687","pk":"David soria","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"11:16:00","fi":"11:36:11","st":[["A03-36","11:33:29",1],["A06-05","11:34:43",1],["A11-38","11:36:06",1]]},{"pl":"PL26122300703","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"11:25:33","fi":"11:48:35","st":[["T01-02","11:39:29",2],["A08-10","11:42:52",2],["A09-19","11:46:42",1],["A10-42","11:48:27",1]]},{"pl":"PL26122300707","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"11:28:50","fi":"11:57:15","st":[["A10-37","11:56:22",2]]},{"pl":"PL26122300719","pk":"JorgeLuis","co":"SpeedX","mo":"普通","pd":7,"pr":7,"cr":"11:40:03","fi":"12:08:57","st":[["R11-01-14","12:00:10",2],["C05-71","12:01:50",1],["R29-01-24","12:05:41",1],["C02-40","12:07:22",2],["A11-35","12:08:52",1]]},{"pl":"PL26122300723","pk":"AdrianLA","co":"SpeedX","mo":"普通","pd":1,"pr":1,"cr":"11:41:55","fi":"14:26:12","st":[["R06-01-47","14:25:38",1]]},{"pl":"PL26122300732","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"11:47:57","fi":"11:57:42","st":[["R04-01-33","11:51:59",2],["R15-01-94","11:53:30",1],["R16-01-80","11:54:09",1],["A08-02","11:56:08",1],["A08-03","11:57:32",1]]},{"pl":"PL26122300735","pk":"Jesus Ortega","co":"UPS","mo":"普通","pd":4,"pr":4,"cr":"11:49:51","fi":"12:13:10","st":[["R25-01-43","12:12:58",4]]},{"pl":"PL26122300743","pk":"David soria","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"11:55:09","fi":"12:11:01","st":[["R17-01-59","12:06:04",1],["R11-01-24","12:07:44",1],["A10-42","12:09:47",1]]},{"pl":"PL26122300746","pk":"JorgeLuis","co":"FedEx","mo":"普通","pd":8,"pr":8,"cr":"11:56:32","fi":"12:27:49","st":[["R06-01-13","12:12:21",1],["A01-24","12:16:42",1],["A06-18","12:21:05",2],["A09-10","12:22:44",2],["A10-38","12:26:48",2]]},{"pl":"PL26122300757","pk":"David soria","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"12:00:49","fi":"12:13:05","st":[["A07-31","12:12:43",1]]},{"pl":"PL26122300761","pk":"Jesus Ortega","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"12:01:49","fi":"12:26:59","st":[["R20-01-15","12:26:44",1]]},{"pl":"PL26122300767","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"12:05:02","fi":"12:26:22","st":[["R05-01-98","12:19:15",1],["R19-01-75","12:21:10",2],["R20-01-51","12:22:32",1],["A03-19","12:24:30",1],["A10-23","12:25:45",1]]},{"pl":"PL26122300770","pk":"Jesus Ortega","co":"OnTrac","mo":"普通","pd":13,"pr":13,"cr":"12:06:20","fi":"12:32:09","st":[["A10-29","12:29:45",13]]},{"pl":"PL26122300777","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"12:09:42","fi":"12:33:12","st":[["C-01","12:29:26",1],["A06-11","12:30:40",1],["A09-26","12:32:08",1],["A09-40","12:33:07",1]]},{"pl":"PL26122300780","pk":"JorgeLuis","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"12:10:43","fi":"12:42:46","st":[["R09-01-67","12:33:28",1],["A03-17","12:35:05",1],["A07-03","12:37:20",1],["A09-33","12:39:07",1],["A10-43","12:40:41",1]]},{"pl":"PL26122300792","pk":"AdrianLA","co":"OnTrac","mo":"普通","pd":7,"pr":7,"cr":"12:16:04","fi":"14:29:00","st":[["A01-17","14:28:56",7]]},{"pl":"PL26122300798","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"12:17:32","fi":"12:41:59","st":[["R15-01-94","12:37:02",1],["A06-05","12:39:08",1],["A10-12","12:40:28",1],["A11-38","12:41:54",1]]},{"pl":"PL26122300802","pk":"JorgeLuis","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"12:21:26","fi":"12:46:09","st":[["C02-40","12:45:56",1]]},{"pl":"PL26122300803","pk":"JorgeLuis","co":"OnTrac","mo":"普通","pd":6,"pr":6,"cr":"12:22:25","fi":"12:48:20","st":[["A04-17","12:48:13",6]]},{"pl":"PL26122300804","pk":"JorgeLuis","co":"OnTrac","mo":"普通","pd":4,"pr":4,"cr":"12:22:34","fi":"12:52:53","st":[["A10-18","12:52:41",4]]},{"pl":"PL26122300805","pk":"JorgeLuis","co":"OnTrac","mo":"普通","pd":3,"pr":3,"cr":"12:22:37","fi":"13:48:28","st":[["A09-34","13:48:15",3]]},{"pl":"PL26122300806","pk":"JorgeLuis","co":"OnTrac","mo":"普通","pd":3,"pr":3,"cr":"12:22:41","fi":"13:51:22","st":[["R03-01-86","13:51:14",3]]},{"pl":"PL26122300807","pk":"David soria","co":"GOFO大件","mo":"普通","pd":2,"pr":2,"cr":"12:22:52","fi":"12:49:45","st":[["A01-50","12:49:35",2]]},{"pl":"PL26122300808","pk":"Jesus Ortega","co":"UPS","mo":"VC","pd":1,"pr":1,"cr":"12:22:53","fi":"13:52:56","st":[["A13-37","13:51:57",1]]},{"pl":"PL26122300809","pk":"David soria","co":"SwiftX","mo":"普通","pd":3,"pr":3,"cr":"12:23:07","fi":"13:25:25","st":[["A05-20","13:25:20",3]]},{"pl":"PL26122300810","pk":"David soria","co":"SwiftX","mo":"普通","pd":3,"pr":3,"cr":"12:23:11","fi":"13:47:08","st":[["A11-35","13:46:40",3]]},{"pl":"PL26122300811","pk":"David soria","co":"SwiftX","mo":"普通","pd":4,"pr":4,"cr":"12:23:15","fi":"13:49:58","st":[["C02-40","13:49:26",4]]},{"pl":"PL26122300813","pk":"Jesus Ortega","co":"AMSP","mo":"VC","pd":2,"pr":2,"cr":"12:23:28","fi":"14:06:22","st":[["R09-01-62","14:06:00",2]]},{"pl":"PL26122300814","pk":"Jesus Ortega","co":"GOFO","mo":"普通","pd":5,"pr":5,"cr":"12:23:35","fi":"14:11:45","st":[["R01-02-49","14:10:45",3],["R01-01-95","14:11:40",2]]},{"pl":"PL26122300815","pk":"Jesus Ortega","co":"GOFO","mo":"普通","pd":5,"pr":5,"cr":"12:23:39","fi":"14:20:16","st":[["R09-01-67","14:20:12",5]]},{"pl":"PL26122300821","pk":"AdrianLA","co":"Collections by TikTok","mo":"普通","pd":13,"pr":13,"cr":"12:24:08","fi":"14:07:47","st":[["ZZ-01","14:07:38",13]]},{"pl":"PL26122300822","pk":"AdrianLA","co":"Collections by TikTok","mo":"普通","pd":6,"pr":6,"cr":"12:24:11","fi":"14:11:25","st":[["A09-49","14:11:19",6]]},{"pl":"PL26122300823","pk":"AdrianLA","co":"Collections by TikTok","mo":"普通","pd":5,"pr":5,"cr":"12:24:14","fi":"14:17:09","st":[["A02-33","14:16:56",5]]},{"pl":"PL26122300824","pk":"AdrianLA","co":"Collections by TikTok","mo":"普通","pd":5,"pr":5,"cr":"12:24:18","fi":"14:22:52","st":[["A06-04","14:22:40",5]]},{"pl":"PL26122300826","pk":"David soria","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"12:24:34","fi":"12:52:53","st":[["R04-01-41","12:52:27",1]]},{"pl":"PL26122300866","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"12:48:45","fi":"13:28:50","st":[["C-01","13:20:55",1],["ZZ-37","13:24:45",2],["A02-33","13:26:26",1],["A06-11","13:27:55",1]]},{"pl":"PL26122300868","pk":"JorgeLuis","co":"UPS","mo":"VC","pd":1,"pr":1,"cr":"12:48:58","fi":"13:33:20","st":[["A02-05","13:33:00",1]]},{"pl":"PL26122300869","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"12:49:00","fi":"13:01:38","st":[["T01-02","12:54:43",1],["R28-01-18","12:55:34",1],["A02-09","12:57:30",1],["A08-10","12:59:10",1],["A09-33","13:00:11",1],["A11-38","13:01:33",1]]},{"pl":"PL26122300871","pk":"Jesus Ortega","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"12:49:07","fi":"14:00:53","st":[["R29-02-98","13:57:20",1],["A02-05","13:59:40",1],["A06-10","14:00:50",1]]},{"pl":"PL26122300889","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"12:56:32","fi":"13:31:24","st":[["T01-02","13:28:09",2],["A02-09","13:29:27",1],["A10-12","13:31:06",1]]},{"pl":"PL26122300891","pk":"JorgeLuis","co":"SpeedX","mo":"普通","pd":6,"pr":6,"cr":"12:58:22","fi":"13:44:48","st":[["T01-06","13:37:34",1],["R18-01-18","13:40:20",2],["R06-01-47","13:41:56",1],["R12-02-26","13:42:48",1],["A16-07","13:44:34",1]]},{"pl":"PL26122300897","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"13:06:47","fi":"13:41:21","st":[["R19-01-86","13:34:52",1],["T01-02","13:37:07",1],["R08-01-93","13:38:32",1],["A02-33","13:40:03",1],["A10-27","13:41:15",1]]},{"pl":"PL26122300905","pk":"JorgeLuis","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"13:23:07","fi":"13:54:05","st":[["A05-20","13:53:51",1]]},{"pl":"PL26122300912","pk":"David soria","co":"OnTrac","mo":"SFP","pd":1,"pr":1,"cr":"13:30:26","fi":"13:52:35","st":[["R13-01-41","13:52:24",1]]},{"pl":"PL26122300916","pk":"JorgeLuis","co":"SpeedX","mo":"普通","pd":1,"pr":1,"cr":"13:38:32","fi":"13:57:18","st":[["R18-01-18","13:56:08",1]]},{"pl":"PL26122300918","pk":"David soria","co":"FedEx","mo":"SFP","pd":8,"pr":8,"cr":"13:42:22","fi":"14:03:46","st":[["T01-02","13:56:27",2],["A02-09","13:58:00",2],["A06-11","13:59:37",1],["A10-23","14:02:32",2],["A09-40","14:02:32",1]]},{"pl":"PL26122300923","pk":"David soria","co":"FedEx","mo":"SFP","pd":9,"pr":9,"cr":"13:47:23","fi":"14:26:35","st":[["A09-10","14:22:01",4],["A10-12","14:24:45",3],["A11-38","14:26:29",2]]},{"pl":"PL26122300926","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"13:48:30","fi":"14:05:52","st":[["R15-01-66","13:59:46",1],["R25-01-24","14:00:51",1],["A02-18","14:02:41",1],["A06-05","14:03:48",1],["A08-10","14:05:43",2]]},{"pl":"PL26122300928","pk":"JorgeLuis","co":"SpeedX","mo":"普通","pd":1,"pr":1,"cr":"13:52:34","fi":"14:08:09","st":[["A11-35","14:07:57",1]]},{"pl":"PL26122300930","pk":"David soria","co":"Collections by TikTok","mo":"普通","pd":5,"pr":5,"cr":"13:53:27","fi":"14:08:12","st":[["R28-01-37","14:06:15",3],["A06-04","14:08:06",2]]},{"pl":"PL26122300932","pk":"David soria","co":"Collections by TikTok","mo":"普通","pd":10,"pr":10,"cr":"13:54:14","fi":"14:19:13","st":[["R21-01-65","14:10:19",1],["R12-02-70","14:11:31",2],["R11-01-47","14:13:03",2],["R29-01-11","14:14:27",1],["ZZ-01","14:16:25",1],["A13-39","14:17:56",2],["A16-19","14:19:06",1]]},{"pl":"PL26122300934","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"13:55:14","fi":"14:35:39","st":[["R08-01-05","14:30:35",1],["R14-01-70","14:31:36",1],["A02-33","14:32:47",1],["A06-12","14:34:08",1],["A09-36","14:35:33",1]]},{"pl":"PL26122300938","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":3,"pr":3,"cr":"14:01:04","fi":"14:07:43","st":[["R25-02-91","14:07:39",3]]},{"pl":"PL26122300939","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":5,"pr":5,"cr":"14:01:10","fi":"14:27:03","st":[["A01-36","14:26:58",5]]},{"pl":"PL26122300940","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"14:01:36","fi":"14:21:52","st":[["C-01","14:11:18",1],["R22-01-71","14:16:38",1],["A04-11","14:18:14",1],["A10-37","14:21:24",1]]},{"pl":"PL26122300941","pk":"JorgeLuis","co":"GOFO","mo":"普通","pd":8,"pr":8,"cr":"14:02:17","fi":"14:19:40","st":[["R27-02-58","14:13:36",2],["R18-01-18","14:14:46",2],["R25-01-81","14:16:36",2],["A03-40","14:18:05",1],["A03-42","14:18:23",1]]},{"pl":"PL26122300942","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"14:02:30","fi":"14:31:03","st":[["A10-29","14:30:59",2]]},{"pl":"PL26122300943","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"14:02:34","fi":"14:32:44","st":[["R23-01-36","14:32:40",2]]},{"pl":"PL26122300944","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":3,"pr":3,"cr":"14:02:39","fi":"14:36:02","st":[["R13-02-21","14:35:58",3]]},{"pl":"PL26122300947","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":6,"pr":7,"cr":"14:03:02","fi":"14:50:29","st":[["T01-05","14:41:21",2],["R07-02-96","14:43:47",2],["A04-27","14:45:16",1],["A05-20","14:50:23",2]]},{"pl":"PL26122300948","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":4,"pr":5,"cr":"14:03:11","fi":"15:00:03","st":[["R23-01-36","14:53:21",1],["R06-01-65","14:56:56",1],["R11-01-14","14:57:42",1],["R25-01-43","14:59:03",1],["A15-24","14:59:57",1]]},{"pl":"PL26122300949","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":4,"pr":4,"cr":"14:03:18","fi":"15:07:05","st":[["R16-01-92","15:03:56",2],["A11-35","15:07:02",2]]},{"pl":"PL26122300950","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":6,"pr":7,"cr":"14:03:24","fi":"15:18:10","st":[["R07-01-35","15:10:21",1],["R19-01-63","15:11:46",1],["R21-02-64","15:13:18",1],["R11-01-02","15:14:42",1],["S02-02-04","15:15:49",1],["R01-01-07","15:16:23",1],["A07-21","15:18:04",1]]},{"pl":"PL26122300952","pk":"JorgeLuis","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"14:04:09","fi":"14:35:11","st":[["R18-01-83","14:24:50",1],["A06-11","14:28:02",2],["A09-10","14:29:44",1],["A10-12","14:32:50",2],["A11-38","14:34:04",1]]},{"pl":"PL26122300958","pk":"AdrianLA","co":"OnTrac","mo":"普通","pd":6,"pr":6,"cr":"14:16:21","fi":"14:46:11","st":[["R22-01-42","14:32:33",1],["R14-02-43","14:33:47",1],["R29-01-01","14:37:02",2],["A05-14","14:38:08",1],["A13-08","14:43:28",1]]},{"pl":"PL26122300959","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"14:20:04","fi":"14:55:46","st":[["R09-02-20","14:49:04",1],["R05-01-67","14:50:29",1],["T01-02","14:52:41",1],["A01-10","14:54:08",1],["A11-38","14:55:41",1]]},{"pl":"PL26122300962","pk":"AdrianLA","co":"SwiftX","mo":"普通","pd":7,"pr":7,"cr":"14:26:37","fi":"14:58:37","st":[["R19-01-63","14:51:57",1],["R28-01-14","14:53:35",1],["R30-01-14","14:54:27",1],["R30-01-15","14:54:54",3],["A07-20","14:57:39",1]]},{"pl":"PL26122300963","pk":"David soria","co":"Collections by TikTok","mo":"普通","pd":5,"pr":5,"cr":"14:27:39","fi":"14:47:21","st":[["R11-01-47","14:41:56",1],["R29-01-11","14:43:35",1],["ZZ-01","14:45:45",1],["A06-04","14:47:05",2]]},{"pl":"PL26122300970","pk":"AdrianLA","co":"SwiftX","mo":"普通","pd":6,"pr":6,"cr":"14:34:21","fi":"15:11:23","st":[["R02-01-08","15:02:33",1],["R20-01-15","15:05:04",1],["R18-01-18","15:05:54",2],["A02-54","15:07:57",1],["A09-49","15:09:16",1]]},{"pl":"PL26122300972","pk":"Juanmiguel","co":"SwiftX","mo":"普通","pd":6,"pr":8,"cr":"14:38:57","fi":"15:34:29","st":[["R07-01-35","15:25:22",1],["R30-01-31","15:27:17",1],["R01-01-90","15:30:49",1],["A02-59","15:34:25",5]]},{"pl":"PL26122300973","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"14:40:21","fi":"15:00:09","st":[["A02-09","15:00:00",4]]},{"pl":"PL26122300974","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"14:40:24","fi":"15:05:48","st":[["A10-23","15:05:43",4]]},{"pl":"PL26122300975","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"14:40:27","fi":"15:09:38","st":[["A06-11","15:09:34",4]]},{"pl":"PL26122300976","pk":"David soria","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"14:40:30","fi":"15:15:13","st":[["A09-33","15:13:27",3]]},{"pl":"PL26122300977","pk":"David soria","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"14:40:32","fi":"15:18:53","st":[["A11-38","15:18:25",2]]},{"pl":"PL26122300978","pk":"David soria","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"14:40:35","fi":"15:20:15","st":[["A10-35","15:19:48",2]]},{"pl":"PL26122300979","pk":"David soria","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"14:40:38","fi":"15:23:58","st":[["A10-37","15:23:36",2]]},{"pl":"PL26122300980","pk":"David soria","co":"FedEx","mo":"SFP","pd":10,"pr":10,"cr":"14:40:58","fi":"15:40:55","st":[["R07-02-09","15:27:02",1],["R14-03-35","15:29:54",1],["A02-33","15:30:43",1],["A05-14","15:31:40",1],["A06-12","15:32:42",1],["A06-15","15:33:23",1],["A08-12","15:34:52",1],["A09-10","15:35:40",1],["A10-12","15:40:16",1],["A11-29","15:40:49",1]]},{"pl":"PL26122300981","pk":"David soria","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"14:41:02","fi":"15:59:23","st":[["T01-02","15:48:11",1],["R11-01-24","15:51:32",1],["R28-01-08","15:53:16",1],["A06-05","15:55:30",1],["A08-02","15:56:35",1],["A08-03","15:57:15",1],["A11-17","15:59:13",1]]},{"pl":"PL26122300982","pk":"MarvinFuentes","co":"GOFO","mo":"普通","pd":3,"pr":3,"cr":"14:41:20","fi":"14:57:29","st":[["R30-01-15","14:57:12",3]]},{"pl":"PL26122300983","pk":"MarvinFuentes","co":"GOFO","mo":"普通","pd":3,"pr":3,"cr":"14:41:23","fi":"15:01:36","st":[["R17-01-26","15:00:47",3]]},{"pl":"PL26122300984","pk":"MarvinFuentes","co":"GOFO","mo":"普通","pd":5,"pr":5,"cr":"14:41:26","fi":"15:07:01","st":[["R10-02-80","15:06:33",5]]},{"pl":"PL26122300985","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":3,"pr":3,"cr":"14:41:35","fi":"15:13:14","st":[["R28-01-08","15:11:36",3]]},{"pl":"PL26122300986","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":3,"pr":3,"cr":"14:41:38","fi":"15:17:48","st":[["A04-17","15:17:29",3]]},{"pl":"PL26122300987","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"14:41:40","fi":"15:22:18","st":[["ZZ-01","15:22:05",2]]},{"pl":"PL26122300988","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"14:41:43","fi":"15:31:41","st":[["A06-05","15:30:04",2]]},{"pl":"PL26122300989","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"14:41:46","fi":"15:37:46","st":[["A10-23","15:37:01",2]]},{"pl":"PL26122300990","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"14:41:49","fi":"15:42:48","st":[["A06-03","15:42:31",2]]},{"pl":"PL26122300992","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":3,"pr":4,"cr":"14:44:52","fi":"15:44:38","st":[["R01-02-49","15:40:07",1],["R27-02-58","15:42:22",1],["R02-01-40","15:44:30",2]]},{"pl":"PL26122301003","pk":"Juanmiguel","co":"SwiftX","mo":"普通","pd":1,"pr":1,"cr":"14:58:12","fi":"15:47:13","st":[["A14-04","15:47:08",1]]},{"pl":"PL26122301008","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"15:09:40","fi":"16:00:55","st":[["R28-01-21","15:49:11",2],["A06-05","15:52:10",2],["A07-32","15:54:58",1],["A09-10","15:57:13",1],["A09-25","16:00:31",1]]},{"pl":"PL26122301009","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"15:16:07","fi":"16:28:19","st":[["A01-17","16:25:06",1],["A09-10","16:27:02",1],["A10-23","16:28:15",1]]},{"pl":"PL26122301010","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":10,"pr":10,"cr":"15:18:43","fi":"17:01:54","st":[["R23-01-60","16:50:47",1],["T01-02","16:51:46",1],["R28-01-08","16:52:23",1],["R09-01-15","16:54:07",1],["ZZ-20","16:55:36",1],["A01-04","16:57:31",1],["A01-17","16:58:38",1],["A08-02","16:59:55",1],["A08-03","17:00:37",1],["A09-28","17:01:50",1]]},{"pl":"PL26122301012","pk":"MarvinFuentes","co":"OnTrac","mo":"普通","pd":13,"pr":13,"cr":"15:20:19","fi":"16:20:29","st":[["R06-01-46","15:47:06",1],["R20-01-44","15:49:19",1],["R09-01-36","15:52:07",2],["C03-32","15:54:37",1],["A01-020","15:55:38",1],["A11-20","16:03:56",2],["A15-20","16:06:24",1],["A15-20","16:07:15",1],["R24-01-90","16:09:37",1],["C04-55","16:16:35",1],["A04-17","16:19:02",1]]},{"pl":"PL26122301013","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"15:25:11","fi":"16:22:28","st":[["T01-02","16:16:15",1],["R14-01-06","16:17:19",1],["A09-05","16:18:33",1],["A09-10","16:20:14",1],["A10-35","16:21:11",1],["A11-18","16:22:21",1]]},{"pl":"PL26122301014","pk":"David soria","co":"GOFO","mo":"普通","pd":2,"pr":2,"cr":"15:27:08","fi":"17:13:53","st":[["R15-01-33","17:11:58",1],["A02-47","17:13:26",1]]},{"pl":"PL26122301015","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"15:32:22","fi":"16:32:03","st":[["R28-01-18","16:26:27",1],["R09-02-20","16:28:11",1],["A02-33","16:29:47",1],["A05-14","16:30:37",1],["A10-31","16:31:41",1]]},{"pl":"PL26122301016","pk":"David soria","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"15:33:32","fi":"16:37:28","st":[["R26-01-21","16:36:09",1],["A10-23","16:37:25",1]]},{"pl":"PL26122301017","pk":"MarvinFuentes","co":"OnTrac","mo":"普通","pd":2,"pr":2,"cr":"15:47:19","fi":"18:07:56","st":[["R30-02-80","18:03:50",1],["R27-02-58","18:07:36",1]]},{"pl":"PL26122301018","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"15:49:38","fi":"16:23:43","st":[["R14-01-67","16:23:28",2]]},{"pl":"PL26122301019","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"15:49:45","fi":"16:56:08","st":[["A11-27","16:56:01",2]]},{"pl":"PL26122301020","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":2,"pr":2,"cr":"15:49:49","fi":"16:59:40","st":[["A10-29","16:59:06",2]]},{"pl":"PL26122301021","pk":"MarvinFuentes","co":"OnTrac","mo":"普通","pd":4,"pr":4,"cr":"15:49:58","fi":"17:03:12","st":[["A10-29","17:02:39",4]]},{"pl":"PL26122301022","pk":"MarvinFuentes","co":"OnTrac","mo":"普通","pd":2,"pr":2,"cr":"15:50:04","fi":"17:10:58","st":[["A09-34","17:10:50",2]]},{"pl":"PL26122301023","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"15:50:33","fi":"16:11:02","st":[["R23-01-60","16:04:18",1],["A02-09","16:06:07",1],["A03-19","16:07:41",1],["A09-10","16:10:57",2]]},{"pl":"PL26122301024","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"15:50:59","fi":"16:21:16","st":[["R15-01-94","16:14:41",1],["R23-01-71","16:15:30",1],["R05-01-98","16:17:10",1],["A09-33","16:20:00",1],["A11-18","16:21:10",1]]},{"pl":"PL26122301025","pk":"David soria","co":"FedEx","mo":"部分SFP","pd":7,"pr":7,"cr":"15:52:24","fi":"16:12:35","st":[["R06-01-58","16:04:18",1],["R28-01-18","16:06:26",2],["R23-01-81","16:08:32",1],["A01-17","16:10:14",2],["A10-19","16:12:29",1]]},{"pl":"PL26122301026","pk":"David soria","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"15:52:37","fi":"17:23:36","st":[["R20-01-62","17:16:16",1],["R25-01-67","17:18:03",1],["A03-04","17:21:09",1],["A04-17","17:22:20",1],["A11-38","17:23:29",1]]},{"pl":"PL26122301027","pk":"David soria","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"15:57:58","fi":"16:43:57","st":[["ZZ-24","16:40:22",1],["A06-05","16:41:23",1],["A07-05","16:41:52",1],["A10-33","16:43:32",1]]},{"pl":"PL26122400001","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"16:03:58","fi":"17:06:49","st":[["R20-01-51","17:05:04",1],["R10-02-59","17:06:44",1]]},{"pl":"PL26122400002","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"16:10:17","fi":"17:14:14","st":[["R07-01-74","17:10:55",1],["A06-11","17:12:37",1],["A09-08","17:14:10",2]]},{"pl":"PL26122400003","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"16:14:48","fi":"17:20:52","st":[["R15-01-94","17:17:16",1],["R07-01-84","17:18:49",1],["A06-05","17:20:47",2]]},{"pl":"PL26122400004","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"16:28:04","fi":"16:52:00","st":[["R05-01-66","16:46:24",1],["R15-01-94","16:47:52",1],["A05-14","16:49:22",1],["A09-10","16:50:39",1],["A10-23","16:51:39",1]]},{"pl":"PL26122400005","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":10,"pr":10,"cr":"16:29:33","fi":"17:32:49","st":[["R13-01-05","17:23:12",1],["R10-01-87","17:24:38",2],["R14-03-67","17:28:03",3],["A09-10","17:29:27",2],["A11-42","17:32:41",2]]},{"pl":"PL26122400006","pk":"David soria","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"16:36:51","fi":"16:55:26","st":[["A10-23","16:55:05",3]]},{"pl":"PL26122400007","pk":"David soria","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"16:36:54","fi":"16:59:55","st":[["A06-11","16:59:51",2]]},{"pl":"PL26122400008","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"16:37:19","fi":"17:09:36","st":[["R15-01-94","17:02:36",1],["A06-12","17:04:08",1],["A09-10","17:05:21",1],["A09-19","17:06:25",1],["A09-26","17:08:11",1],["A09-33","17:09:03",1]]},{"pl":"PL26122400009","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"16:44:03","fi":"17:51:09","st":[["R14-03-35","17:46:29",1],["C04-59","17:49:30",1],["A01-17","17:51:04",1]]},{"pl":"PL26122400010","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"16:48:16","fi":"18:07:17","st":[["R28-01-08","17:59:32",1],["A01-23","18:01:11",1],["A02-09","18:02:31",1],["A06-18","18:04:28",2],["A09-10","18:05:49",1],["A10-23","18:07:13",1]]},{"pl":"PL26122400011","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"16:54:50","fi":"18:30:02","st":[["A06-05","18:26:54",1],["A06-11","18:27:50",1],["A09-19","18:29:57",1]]},{"pl":"PL26122400013","pk":"David soria","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"17:00:43","fi":"17:59:40","st":[["R14-03-59","17:50:44",1],["R24-01-89","17:54:06",1],["R10-01-24","17:56:02",1],["A08-02","17:58:54",1],["A08-03","17:59:27",1]]},{"pl":"PL26122400014","pk":"David soria","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"17:00:54","fi":"18:01:50","st":[["R02-01-40","18:01:45",1]]},{"pl":"PL26122400015","pk":"David soria","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"17:01:03","fi":"18:20:43","st":[["R11-01-24","18:19:08",1],["A08-06","18:20:22",2]]},{"pl":"PL26122400016","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":10,"pr":10,"cr":"17:01:37","fi":"17:35:53","st":[["R13-01-06","17:13:17",1],["R24-01-59","17:15:47",1],["R11-01-57","17:17:42",1],["R15-01-67","17:19:21",1],["A06-11","17:21:34",1],["A06-44","17:25:19",1],["A07-16","17:27:41",1],["A10-33","17:32:13",1],["A10-37","17:35:41",1],["A09-19","17:35:42",1]]},{"pl":"PL26122400017","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":10,"pr":10,"cr":"17:01:50","fi":"18:25:03","st":[["R26-01-20","18:10:30",1],["R26-01-60","18:11:07",1],["R06-01-24","18:12:41",1],["R22-01-56","18:13:52",1],["R01-01-79","18:15:13",1],["A03-43","18:16:51",1],["A06-05","18:19:24",1],["A06-06","18:21:00",1],["A10-38","18:23:55",1],["A11-25","18:24:54",1]]},{"pl":"PL26122400018","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":6,"pr":6,"cr":"17:01:54","fi":"18:46:40","st":[["R05-01-86","18:32:40",1],["R14-02-43","18:34:41",1],["A01-020","18:43:02",1],["A04-17","18:44:20",1],["A10-23","18:45:17",1],["A11-42","18:46:34",1]]},{"pl":"PL26122400019","pk":"Juanmiguel","co":"CBS","mo":"普通","pd":1,"pr":1,"cr":"17:02:01","fi":"18:52:16","st":[["A02-57","18:52:09",1]]},{"pl":"PL26122400020","pk":"Juanmiguel","co":"OnTrac","mo":"普通","pd":12,"pr":12,"cr":"17:02:08","fi":"19:10:53","st":[["R20-01-79","18:59:22",1],["R06-01-46","19:00:42",1],["R13-01-09","19:01:34",1],["R20-01-44","19:02:53",2],["R09-01-67","19:04:39",1],["R03-01-86","19:05:27",1],["A09-26","19:08:06",1],["A10-29","19:08:49",3],["A10-37","19:10:36",1]]},{"pl":"PL26122400021","pk":"Juanmiguel","co":"SwiftX","mo":"普通","pd":5,"pr":5,"cr":"17:02:21","fi":"19:25:30","st":[["R24-01-31","19:14:38",1],["R11-01-14","19:20:34",1],["R04-01-93","19:21:49",1],["R18-01-18","19:23:27",1],["R15-01-33","19:24:16",1],["C05-36","19:25:22",1]]},{"pl":"PL26122400022","pk":"MarvinFuentes","co":"GOFO","mo":"普通","pd":2,"pr":2,"cr":"17:02:28","fi":"17:42:22","st":[["R01-01-95","17:40:17",1],["A07-26","17:42:12",1]]},{"pl":"PL26122400023","pk":"MarvinFuentes","co":"SpeedX","mo":"普通","pd":5,"pr":5,"cr":"17:02:33","fi":"17:58:55","st":[["R04-01-93","17:49:28",1],["R30-01-14","17:51:56",1],["R21-01-46","17:53:57",1],["R11-01-14","17:55:52",1],["A05-20","17:58:46",1]]},{"pl":"PL26122400024","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"17:16:02","fi":"18:08:22","st":[["C03-35","18:05:44",1],["A01-17","18:06:19",1],["A02-09","18:07:04",1],["A10-23","18:08:10",1],["T01-02","18:08:10",2]]},{"pl":"PL26122400025","pk":"David soria","co":"GOFO","mo":"普通","pd":1,"pr":1,"cr":"17:18:25","fi":"18:23:34","st":[["R09-01-67","18:23:09",1]]},{"pl":"PL26122400026","pk":"David soria","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"17:51:50","fi":"18:15:55","st":[["R24-01-92","18:10:57",1],["A08-15","18:12:07",1],["A10-02","18:13:16",1],["A10-12","18:14:16",1],["A10-23","18:15:43",3]]},{"pl":"PL26122400027","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":6,"pr":6,"cr":"17:59:00","fi":"18:24:02","st":[["R08-01-89","18:11:36",1],["A05-22","18:16:16",2],["A06-03","18:18:02",1],["A06-05","18:19:32",1],["A08-10","18:22:29",1]]},{"pl":"PL26122400028","pk":"David soria","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"18:07:00","fi":"18:29:13","st":[["R27-01-17","18:24:48",1],["A06-05","18:25:53",2],["A06-11","18:27:20",1],["A09-33","18:27:57",1],["A10-23","18:28:42",1]]},{"pl":"PL26122400029","pk":"David soria","co":"FedEx","mo":"SFP","pd":7,"pr":7,"cr":"18:12:26","fi":"18:36:36","st":[["R19-01-66","18:31:26",1],["A02-09","18:32:43",1],["A09-10","18:33:51",3],["A10-23","18:34:57",1],["A10-33","18:36:14",1]]},{"pl":"PL26122400030","pk":"MarvinFuentes","co":"UPS","mo":"VC","pd":1,"pr":1,"cr":"18:15:57","fi":"18:32:52","st":[["R20-01-23","18:32:46",1]]},{"pl":"PL26122400031","pk":"David soria","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"18:29:10","fi":"18:45:10","st":[["R19-01-86","18:39:21",1],["A06-05","18:40:32",1],["A09-40","18:41:54",1],["A10-37","18:43:47",1],["A15-38","18:44:57",1]]},{"pl":"PL26122400032","pk":"MarvinFuentes","co":"FedEx","mo":"SFP","pd":2,"pr":2,"cr":"18:29:19","fi":"18:37:15","st":[["T01-02","18:34:56",1],["A09-33","18:36:54",1]]},{"pl":"PL26122400034","pk":"MarvinFuentes","co":"FedEx","mo":"SFP","pd":3,"pr":3,"cr":"18:36:38","fi":"18:43:51","st":[["R23-01-93","18:40:33",1],["A07-05","18:42:09",1],["A09-33","18:43:40",1]]},{"pl":"PL26122400036","pk":"Juanmiguel","co":"FedEx","mo":"普通","pd":7,"pr":8,"cr":"18:39:23","fi":"19:36:39","st":[["R23-01-36","19:28:26",1],["T01-05","19:30:09",2],["A09-33","19:32:17",2],["A09-40","19:34:12",2],["A09-41","19:36:35",1]]},{"pl":"PL26122400038","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":3,"pr":3,"cr":"18:43:57","fi":"18:50:39","st":[["A03-14","18:46:23",1],["A11-17","18:48:41",1],["A06-05","18:50:12",1]]},{"pl":"PL26122400040","pk":"MarvinFuentes","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"18:50:57","fi":"19:11:41","st":[["A02-39","18:56:38",1],["A02-41","18:57:40",1],["A10-33","19:02:27",1],["A02-39","19:06:16",2],["A10-23","19:09:18",1]]},{"pl":"PL26122400041","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"18:51:53","fi":"19:45:25","st":[["R04-01-33","19:40:41",1],["A06-11","19:43:03",1],["A09-26","19:44:29",1],["A09-33","19:45:21",2]]},{"pl":"PL26122400042","pk":"MarvinFuentes","co":"UPS","mo":"普通","pd":3,"pr":3,"cr":"18:52:19","fi":"19:18:26","st":[["R11-01-14","19:13:10",1],["A14-04","19:15:33",1],["C06-71","19:18:08",1]]},{"pl":"PL26122400043","pk":"Juanmiguel","co":"GOFO","mo":"普通","pd":3,"pr":3,"cr":"18:54:27","fi":"19:51:35","st":[["R12-01-03","19:48:32",1],["R01-02-49","19:50:32",1],["A03-37","19:51:28",1]]},{"pl":"PL26122400045","pk":"Juanmiguel","co":"OnTrac","mo":"普通","pd":5,"pr":5,"cr":"18:59:16","fi":"19:58:06","st":[["A10-29","19:58:02",5]]},{"pl":"PL26122400046","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":4,"pr":4,"cr":"19:15:56","fi":"20:08:59","st":[["R15-01-45","20:03:30",1],["C03-77","20:05:55",1],["R15-01-60","20:08:01",1],["A10-23","20:08:54",1]]},{"pl":"PL26122400047","pk":"MarvinFuentes","co":"UPS","mo":"VC","pd":1,"pr":1,"cr":"19:18:38","fi":"19:22:10","st":[["A09-18","19:22:10",1]]},{"pl":"PL26122400048","pk":"MarvinFuentes","co":"FedEx","mo":"SFP","pd":5,"pr":5,"cr":"19:22:19","fi":"20:20:30","st":[["R03-01-91","20:03:42",1],["C03-77","20:07:35",1],["R24-01-97","20:09:26",1],["ZZ-20","20:11:50",1],["A13-14","20:20:02",1]]},{"pl":"PL26122400049","pk":"Juanmiguel","co":"FedEx","mo":"SFP","pd":6,"pr":6,"cr":"19:33:38","fi":"20:55:35","st":[["R26-01-01","20:52:42",4],["A09-10","20:54:10",1],["A09-26","20:55:17",1]]},{"pl":"PL26122400051","pk":"MarvinFuentes","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"19:51:38","fi":"20:23:02","st":[["R02-01-40","20:22:52",1]]},{"pl":"PL26122400055","pk":"MarvinFuentes","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"20:23:19","fi":"20:26:16","st":[["R10-02-46","20:26:01",1]]},{"pl":"PL26122400056","pk":"MarvinFuentes","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"20:26:19","fi":"20:29:09","st":[["A05-20","20:28:43",1]]},{"pl":"PL26122400057","pk":"MarvinFuentes","co":"UPS","mo":"普通","pd":1,"pr":1,"cr":"20:29:19","fi":"20:31:36","st":[["R18-01-18","20:31:18",1]]},{"pl":"PL26122400058","pk":"MarvinFuentes","co":"FedEx","mo":"SFP","pd":1,"pr":1,"cr":"20:31:38","fi":"20:33:11","st":[["A09-19","20:32:59",1]]},{"pl":"PL26122400059","pk":"MarvinFuentes","co":"FedEx","mo":"普通","pd":5,"pr":5,"cr":"20:33:19","fi":"20:56:36","st":[["R18-01-97","20:39:50",1],["R30-01-59","20:41:29",1],["R15-01-94","20:43:02",1],["R15-01-67","20:44:09",1],["TT-02","20:48:54",1]]}];
         var fbox=document.createElement('div');
         fbox.style.cssText='margin-top:10px;border-top:1px solid #2b4d6b;padding-top:8px';
-        fbox.innerHTML='<b style="color:#ffc94d">PL pasadas</b>'
+        fbox.innerHTML='<b id="tPlPasadas" style="color:#ffc94d">'+L('plPasadas')+'</b>'
           +'<div style="display:flex;gap:5px;margin-top:6px">'
           +'<input id="fFecha" type="date" value="2026-12-23" style="flex:1;padding:6px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff">'
-          +'<select id="fPicker" style="flex:1;padding:6px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff"><option value="">Todos los pickers</option></select></div>'
-          +'<input id="fBuscar" placeholder="Buscar PL… ej. PL26122400004" style="margin-top:5px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff">'
+          +'<select id="fPicker" style="flex:1;padding:6px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff"><option value="">'+L('todosPickers')+'</option></select></div>'
+          +'<input id="fBuscar" placeholder="'+L('buscarPLph')+'" style="margin-top:5px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff">'
           +'<div id="fCount" style="margin-top:5px;color:#9fc3dd"></div>'
           +'<div id="fLista" style="margin-top:5px;max-height:190px;overflow:auto"></div>';
         selPL.appendChild(fbox);
@@ -5777,12 +5838,17 @@ fijarIdioma('es');
         pickers.forEach(function(pk){var o=document.createElement('option');o.value=pk;o.textContent=pk;fPicker.appendChild(o);});
         var marcadores=[];
         function limpiarMarcadores(){marcadores.forEach(function(m){scene.remove(m);});marcadores=[];}
-        function verPasada(r){
-          limpiarMarcadores();soloRastreado('__ninguno__');
-          det.innerHTML='<b>'+r.pl+'</b> · '+r.pk+'<br>'+r.co+' / '+r.mo+' · '+r.pd+' pedidos · '+r.pr+' productos'
-            +'<br>Creada '+r.cr+' · Finalizada '+r.fi+'<hr style="border-color:#2b4d6b">'
+        var ultimaPasada=null;
+        function pintarDetPasada(r){
+          det.innerHTML='<b>'+r.pl+'</b> · '+r.pk+'<br>'+r.co+' / '+r.mo+' · '+r.pd+' '+L('pedidos')+' · '+r.pr+' '+L('productos')
+            +'<br>'+L('creada')+' '+r.cr+' · '+L('finalizada')+' '+r.fi+'<hr style="border-color:#2b4d6b">'
             +r.st.map(function(st,k){return (k+1)+'. <b>'+st[0]+'</b> · '+st[1]+' · x'+st[2];}).join('<br>')
-            +'<br>📦 Entrega en '+r.co;
+            +'<br>'+L('entregaEn')+r.co;
+        }
+        function verPasada(r){
+          ultimaPasada=r;
+          limpiarMarcadores();soloRastreado('__ninguno__');
+          pintarDetPasada(r);
           var ptsRuta=[];
           r.st.forEach(function(st,idxParada){
             var mR=/^R(\d+)-(\d+)-(\d+)$/.exec(st[0]),mR2=/^R(\d+)-(\d+)$/.exec(st[0]),mA=/^A(\d+)-(\d+)$/.exec(st[0]);
@@ -5813,17 +5879,17 @@ fijarIdioma('es');
           var pk=fPicker.value,fecha=document.getElementById('fFecha').value;
           var res=(fecha==='2026-12-23'?PASADAS:[]).filter(function(r){
             return(!pk||r.pk===pk)&&(!q||r.pl.indexOf(q)>=0);});
-          document.getElementById('fCount').textContent=res.length+' PL'+(fecha!=='2026-12-23'?' (ese día aún no se recolecta)':' del 2026-12-23');
+          document.getElementById('fCount').textContent=(fecha!=='2026-12-23'?res.length+' PL'+L('sinRecolectar'):L('plDelDia').replace('{n}',res.length).replace('{f}',fecha));
           var lista=document.getElementById('fLista');lista.innerHTML='';
           res.slice(0,80).forEach(function(r){
             var b=document.createElement('button');
             b.style.cssText='display:block;width:100%;text-align:left;margin:3px 0;padding:6px 8px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-size:11px';
-            b.textContent=r.pl+' · '+r.pk+' · '+r.co+' · '+r.pd+' ped · '+r.st.length+' paradas · '+r.fi;
+            b.textContent=r.pl+' · '+r.pk+' · '+r.co+' · '+r.pd+' '+L('pedAbbr')+' · '+r.st.length+' '+L('paradas')+' · '+r.fi;
             b.onclick=function(){verPasada(r);};
             lista.appendChild(b);
           });
           if(res.length>80){var d=document.createElement('div');d.style.color='#9fc3dd';
-            d.textContent='…y '+(res.length-80)+' más, filtra por picker o busca la PL';lista.appendChild(d);}
+            d.textContent=L('yMas').replace('{n}',res.length-80);lista.appendChild(d);}
         }
         document.getElementById('fBuscar').oninput=filtrar;
         fPicker.onchange=filtrar;
@@ -5864,9 +5930,9 @@ fijarIdioma('es');
             new THREE.MeshBasicMaterial({color:0xffc94d,transparent:true,opacity:.95,side:THREE.DoubleSide}));
           anillo.rotation.x=-Math.PI/2;anillo.position.y=.2;g.add(anillo);
           var luz=new THREE.PointLight(0xffc94d,1.2,65);luz.position.y=14;g.add(luz);
-          var labRuta=makeLabel('▶ RECORRIENDO',{fontSize:52,scale:9,bg:'rgba(240,165,0,.95)',fg:'#0d2438'});labRuta.position.y=13;g.add(labRuta);
+          var labRuta=makeLabel(L('recorriendo'),{fontSize:52,scale:9,bg:'rgba(240,165,0,.95)',fg:'#0d2438'});labRuta.position.y=13;g.add(labRuta);g.userData.labRuta=labRuta;
           g.scale.set(1.3,1.3,1.3);g.visible=false;scene.add(g);
-          return {node:g,plat:plat,mast:mast};
+          return {node:g,plat:plat,mast:mast,lab:g.userData.labRuta};
         })();
         var rutaAnim={pts:[],seg:0,t:0,pause:0,sig:''};
         window.__pararRuta=function(){rutaAnim.sig='';rutaAnim.pts=[];minito.node.visible=false;};
@@ -5913,7 +5979,7 @@ fijarIdioma('es');
           minito.mast.scale.y=minito.plat.position.y;minito.mast.position.y=minito.plat.position.y/2;
         },50);
         var btnTodos=document.createElement('button');
-        btnTodos.textContent='Ver todos los pickers';
+        btnTodos.id='btnTodosPickers';btnTodos.textContent=L('verTodos');
         btnTodos.style.cssText='margin-top:6px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold';
         btnTodos.onclick=function(){soloRastreado(null);limpiarMarcadores();if(window.__verTodosVivos)window.__verTodosVivos();};
         selPL.appendChild(btnTodos);
@@ -5921,21 +5987,21 @@ fijarIdioma('es');
         // ===== 1) REPLAY DEL DÍA · 3) MAPA DE CALOR · 6) DÍA COMPLETO =====
         var extra=document.createElement('div');
         extra.style.cssText='margin-top:10px;border-top:1px solid #2b4d6b;padding-top:8px';
-        extra.innerHTML='<b style="color:#ffc94d">Replay del día</b>'
+        extra.innerHTML='<b id="tReplay" style="color:#ffc94d">'+L('replayDia')+'</b>'
           +'<div style="display:flex;gap:5px;align-items:center;margin-top:6px">'
           +'<button id="btnReplay" style="padding:6px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold">▶</button>'
           +'<input id="replayDia" type="range" min="360" max="1350" value="360" style="flex:1">'
           +'<b id="relojDia" style="min-width:52px;text-align:right">06:00</b></div>'
           +'<div style="display:flex;gap:5px;margin-top:7px">'
-          +'<button id="btnCalor" style="flex:1;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">🔥 Mapa de calor</button>'
-          +'<button id="btnDiaCompleto" style="flex:1;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">🗺 Día completo</button></div>'
+          +'<button id="btnCalor" style="flex:1;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">'+L('mapaCalor')+'</button>'
+          +'<button id="btnDiaCompleto" style="flex:1;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold">'+L('diaCompleto')+'</button></div>'
           +'<div id="extraInfo" style="margin-top:6px;color:#9fc3dd"></div>';
         selPL.appendChild(extra);
         function ptDeLoc(loc){
           var mR=/^R(\d+)-(\d+)-(\d+)$/.exec(loc),mR2=/^R(\d+)-(\d+)$/.exec(loc),mA=/^A(\d+)-(\d+)$/.exec(loc);
           return mR?rackPt(+mR[1],+mR[2],+mR[3]):(mR2?rackPt(+mR2[1],1,+mR2[2]):(mA?floorPt(+mA[1],+mA[2]):null));
         }
-        var replayTimer=null;
+        var replayTimer=null;var extraRender=null;
         function pintarReplay(min){
           limpiarMarcadores();soloRastreado('__ninguno__');if(window.__pararRuta)window.__pararRuta();
           var hh=String(Math.floor(min/60)).padStart(2,'0'),mm=String(min%60).padStart(2,'0');
@@ -5957,7 +6023,7 @@ fijarIdioma('es');
             var lab=makeLabel(r.pk,{fontSize:44,scale:8,bg:'rgba(10,26,41,.88)',fg:'#fff'});
             lab.position.set(pt.x,Math.max(2.6,pt.y)+6,pt.z);scene.add(lab);marcadores.push(lab);
           });
-          document.getElementById('extraInfo').textContent='🕐 '+hh+':'+mm+' · '+activos+' pickers en ruta · '+escaneos+' escaneos hasta esa hora';
+          extraRender=function(){document.getElementById('extraInfo').textContent='🕐 '+hh+':'+mm+' · '+L('pickersEnRuta').replace('{n}',activos).replace('{m}',escaneos);};extraRender();
         }
         var slider=document.getElementById('replayDia');
         slider.oninput=function(){pintarReplay(+slider.value);};
@@ -5985,12 +6051,12 @@ fijarIdioma('es');
               new THREE.MeshStandardMaterial({color:color,emissive:color,transparent:true,opacity:.75}));
             m.position.set(pt.x,Math.max(2.4,pt.y),pt.z);scene.add(m);marcadores.push(m);
           });
-          document.getElementById('extraInfo').innerHTML='🔥 '+locs.length+' locaciones visitadas hoy. Más calientes: '
-            +locs.slice(0,5).map(function(l){return '<b>'+l+'</b> x'+cuenta[l];}).join(' · ');
+          extraRender=function(){document.getElementById('extraInfo').innerHTML=L('locVisitadas').replace('{n}',locs.length)
+            +locs.slice(0,5).map(function(l){return '<b>'+l+'</b> x'+cuenta[l];}).join(' · ');};extraRender();
         };
         document.getElementById('btnDiaCompleto').onclick=function(){
           var pk=fPicker.value;
-          if(!pk){document.getElementById('extraInfo').textContent='Elige primero un picker en el filtro de arriba 👆';return;}
+          if(!pk){extraRender=function(){document.getElementById('extraInfo').textContent=L('eligePicker');};extraRender();return;}
           limpiarMarcadores();soloRastreado('__ninguno__');if(window.__pararRuta)window.__pararRuta();
           var suyas=PASADAS.filter(function(r){return r.pk===pk;});
           var paradas=0,pedidos=0;
@@ -6012,7 +6078,7 @@ fijarIdioma('es');
               scene.add(linea);marcadores.push(linea);
             }
           });
-          document.getElementById('extraInfo').innerHTML='🗺 <b>'+pk+'</b>: '+suyas.length+' PL · '+pedidos+' pedidos · '+paradas+' paradas en el día';
+          extraRender=function(){document.getElementById('extraInfo').innerHTML='🗺 <b>'+pk+'</b>: '+L('diaCompletoInfo').replace('{pl}',suyas.length).replace('{pd}',pedidos).replace('{pa}',paradas);};extraRender();
         };
 
         // ===== CÁMARA: LIBRE · DRON · TERCERA PERSONA · PRIMERA PERSONA (sigue al picker EN VIVO) =====
@@ -6021,11 +6087,11 @@ fijarIdioma('es');
         camBox.id='camBox';
         camBox.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:56px;z-index:24;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:7px 9px;color:#eef3f7;font-family:Arial,sans-serif;text-align:center;max-width:96%';
         camBox.innerHTML='<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;align-items:center">'
-          +'<b style="color:#ffc94d;font-size:12px">📷 Cámara:</b>'
-          +[['libre','🎥 Libre'],['dron','🚁 Dron'],['tercera','🎮 Tercera persona'],['primera','👁 Primera persona']]
+          +'<b id="tCamara" style="color:#ffc94d;font-size:12px">'+L('camara')+'</b>'
+          +[['libre',L('camLibre')],['dron',L('camDron')],['tercera',L('camTercera')],['primera',L('camPrimera')]]
           .map(function(m){return '<button data-cam="'+m[0]+'" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:'+(m[0]==='libre'?'#f0a500':'#102f49')+';color:'+(m[0]==='libre'?'#0d2438':'#fff')+';cursor:pointer;font-weight:bold;font-size:12px">'+m[1]+'</button>';}).join('')
           +'<button id="btnBeep" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold;font-size:12px">🔇 Beep</button>'
-          +'<button id="btnZoomParada" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold;font-size:12px">🔍 Zoom parada</button>'
+          +'<button id="btnZoomParada" style="padding:8px 10px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold;font-size:12px">'+L('zoomParada')+'</button>'
           +'</div><div id="camEstado" style="margin-top:4px;font-size:12px;color:#9fc3dd;min-height:15px"></div>';
         wrap.appendChild(camBox);
         window.__camEstado=function(txt){
@@ -6038,7 +6104,7 @@ fijarIdioma('es');
           b.style.background='#f0a500';b.style.color='#0d2438';
           if(window.__camModo==='libre')window.__camEstado('');
           else if(!(window.__vivosCam&&window.__vivosCam()))
-            window.__camEstado('⚠ Nadie picando ahorita — cámara libre hasta que entre un picker en curso');
+            window.__camEstado(L('nadiePicando'));
         };});
         document.getElementById('btnBeep').onclick=function(){
           window.__beep=!window.__beep;
@@ -6066,6 +6132,41 @@ fijarIdioma('es');
         datos.forEach(function(p,i){p.card.style.cursor='pointer';
           p.card.onclick=function(){sel.value=i;mostrar(i);soloRastreado(p);};});
         soloRastreado('__ninguno__');
+        // Cambiar Español/中文 actualiza el rastreo visible sin recargar
+        window.__idiomaRastreo=function(){
+          var set=function(id,txt){var e=document.getElementById(id);if(e)e.textContent=txt;};
+          set('tVelRec',L('velRec'));set('tVerRec',L('verRecPL'));set('tPlPasadas',L('plPasadas'));
+          set('tReplay',L('replayDia'));set('tCamara',L('camara'));set('btnTodosPickers',L('verTodos'));
+          set('btnParadaAnt',L('paradaAnt'));set('btnParadaSig',L('paradaSig'));
+          set('btnCalor',L('mapaCalor'));set('btnDiaCompleto',L('diaCompleto'));set('btnZoomParada',L('zoomParada'));
+          document.querySelectorAll('#velBox button[data-vel="0"]').forEach(function(b){b.textContent=L('pausaBtn');});
+          var camTxt={libre:L('camLibre'),dron:L('camDron'),tercera:L('camTercera'),primera:L('camPrimera')};
+          document.querySelectorAll('#camBox button[data-cam]').forEach(function(b){b.textContent=camTxt[b.getAttribute('data-cam')]||b.textContent;});
+          var fb=document.getElementById('fBuscar');if(fb)fb.placeholder=L('buscarPLph');
+          if(fPicker&&fPicker.options.length)fPicker.options[0].textContent=L('todosPickers');
+          filtrar();
+          if(ultimaPasada)pintarDetPasada(ultimaPasada);
+          if(extraRender)extraRender();
+          // tarjetas demo (ocultas, pero listas si se muestran)
+          datos.forEach(function(p){
+            if(!p.card)return;
+            p.card.innerHTML='<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:'+p.css+';border:2px solid #f0a500;color:#fff;font-weight:bold;align-items:center;justify-content:center;margin-right:6px;vertical-align:middle">'+p.ini+'</span><b style="font-size:14px">'+p.n+'</b> <span style="color:#ffc94d">'+L('pickerWord')+'</span><br>'+p.pl+'<br>'+tradCarga(p.carga)
+              +'<br><span data-loc style="font-size:18px;font-weight:bold">'+locTxt(p,p.stops[0].loc)+'</span>'
+              +'<br><span data-nivel>'+L('nivelPiso')+'</span> · <span data-hora>'+horaTxt(p.stops[0].hora)+'</span>'
+              +'<br>'+L('paradasWord')+' <span data-par>'+L('paradaDe').replace('{a}',1).replace('{b}',p.stops.length)+'</span> · '+L('siguiente')+': <span data-sig>'+(p.stops[1]?locTxt(p,p.stops[1].loc):'—')+'</span>';
+          });
+          // letrero del minito
+          if(minito.lab){
+            var nuevo=makeLabel(L('recorriendo'),{fontSize:52,scale:9,bg:'rgba(240,165,0,.95)',fg:'#0d2438'});
+            minito.lab.material.map=nuevo.material.map;minito.lab.scale.copy(nuevo.scale);
+            minito.lab.material.needsUpdate=true;
+          }
+          if(window.__camModo&&window.__camModo!=='libre'&&!(window.__vivosCam&&window.__vivosCam()))
+            window.__camEstado(L('nadiePicando'));
+          // banner + tarjetas + detalle en vivo se regeneran con el ultimo dato
+          if(window.__reprocesarVivo)window.__reprocesarVivo();
+          else{var bx=document.getElementById('enVivoBox');if(bx)bx.textContent=L('enVivoEspera');}
+        };
       })();
       // ===== EN VIVO: colector WeCharmer -> Firebase /rastreoPickers (cada 2 min) =====
       (function enVivo(){
@@ -6085,7 +6186,7 @@ fijarIdioma('es');
         var box=document.createElement('div');
         box.id='enVivoBox';
         box.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:22;pointer-events:none;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:8px 14px;color:#eef3f7;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;text-align:center;max-width:92%';
-        box.textContent='⚪ En vivo: esperando primera lectura del colector…';
+        box.textContent=L('enVivoEspera');
         wrap.appendChild(box);
         var liveHud=document.createElement('div');liveHud.id='liveHud';
         liveHud.style.cssText='position:absolute;right:10px;bottom:10px;z-index:20;pointer-events:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:96%;font-family:Arial,sans-serif';
@@ -6197,19 +6298,22 @@ fijarIdioma('es');
           for(var i=0;i<ks.length;i++)if(vivos[ks[i]].node.visible)return vivos[ks[i]];
           return null;
         };
+        var ultimoDatoVivo=null;
+        window.__reprocesarVivo=function(){if(ultimoDatoVivo)procesar(ultimoDatoVivo);};
         function procesar(d){
+          ultimoDatoVivo=d;
           ocultarDemo();
-          if(!d||!d.pls){box.style.borderColor='#2b4d6b';box.textContent='⚪ En vivo: esperando primera lectura del colector… (los de ayer no se muestran)';return;}
+          if(!d||!d.pls){box.style.borderColor='#2b4d6b';box.textContent=L('enVivoEspera2');return;}
           var lista=arr(d.pls);
           var ts=d.actualizadoTs||(d.actualizado?Date.parse(d.actualizado):0);
           var edadMin=ts?Math.max(0,Math.round((Date.now()-ts)/60000)):999;
           var hhmm=d.actualizadoHora||(ts?new Date(ts).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Los_Angeles'}):'—');
           if(edadMin>10){
             box.style.borderColor='#e5534b';
-            box.textContent='⚠ Datos viejos · actualizado '+hhmm+' (hace '+edadMin+' min) · '+lista.length+' PL en curso';
+            box.textContent=L('datosViejos').replace('{h}',hhmm).replace('{m}',edadMin).replace('{n}',lista.length);
           }else{
             box.style.borderColor='#2ea043';
-            box.textContent='🟢 En vivo · actualizado '+hhmm+' · '+lista.length+' PL en curso'+(lista.length?'':' — nadie picando ahorita');
+            box.textContent=L('enVivoBanner').replace('{h}',hhmm).replace('{n}',lista.length)+(lista.length?'':L('nadiePicando2'));
           }
           ocultarDemo();
           var vistos={};
@@ -6218,7 +6322,7 @@ fijarIdioma('es');
             var css=colorDe(p.empresa||p.canal);
             var v=vivos[key];
             if(!v){v=vivos[key]=crearNodo(p,css);}
-            v.nombre=p.recolector||'Sin recolector';v.plKey=key;
+            v.nombre=p.recolector||L('sinRecolector');v.plKey=key;
             var paradas=arr(p.paradas),pend=arr(p.pendientes);
             var piezas=paradas.reduce(function(s,x){return s+(+x.cantidad||0);},0);
             pintarPalet(v,piezas||paradas.length);
@@ -6246,21 +6350,21 @@ fijarIdioma('es');
               liveHud.appendChild(v.card);
             }
             v.paradasData=paradas;
-            v.infoHtml='<b>'+(p.recolector||'Sin recolector')+'</b> · '+p.pl+'<br>'
-              +(p.empresa||'')+(p.canal?' / '+p.canal:'')+' · '+(p.pedidos!=null?p.pedidos+' pedidos':'')+' · carga '+piezas+' pzs'
+            v.infoHtml='<b>'+(p.recolector||L('sinRecolector'))+'</b> · '+p.pl+'<br>'
+              +(p.empresa||'')+(p.canal?' / '+p.canal:'')+' · '+(p.pedidos!=null?p.pedidos+' '+L('pedidos'):'')+' · '+L('cargaPzs').replace('{n}',piezas)
               +'<hr style="border-color:#2b4d6b">'
-              +(paradas.length?paradas.map(function(st,k){return (k+1)+'. <b>'+st.loc+'</b> · '+(st.hora||'')+' · x'+(st.cantidad||1);}).join('<br>'):'⚠ Sin escaneo aún')
-              +(pend.length?'<br><span style="color:#9fc3dd">Pendientes: '+pend.map(function(x){return x.loc;}).join(' · ')+'</span>':'');
+              +(paradas.length?paradas.map(function(st,k){return (k+1)+'. <b>'+st.loc+'</b> · '+(st.hora||'')+' · x'+(st.cantidad||1);}).join('<br>'):L('sinEscaneoAun'))
+              +(pend.length?'<br><span style="color:#9fc3dd">'+L('pendientes')+pend.map(function(x){return x.loc;}).join(' · ')+'</span>':'');
             var ini=String(p.recolector||'?').trim().charAt(0).toUpperCase();
             var sig=pend.length?String(pend[0].loc||'—'):'—';
             v.card.innerHTML='<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:'+css+';align-items:center;justify-content:center;font-weight:bold;color:#0d2438">'+ini+'</span> '
-              +'<b>'+(p.recolector||'Sin recolector')+'</b> · '+(p.empresa||'')+(p.canal?' / '+p.canal:'')
-              +'<br><span style="color:#9fc3dd">'+p.pl+' · '+(p.pedidos!=null?p.pedidos+' pedidos':'')+' · carga '+piezas+' pzs</span>'
+              +'<b>'+(p.recolector||L('sinRecolector'))+'</b> · '+(p.empresa||'')+(p.canal?' / '+p.canal:'')
+              +'<br><span style="color:#9fc3dd">'+p.pl+' · '+(p.pedidos!=null?p.pedidos+' '+L('pedidos'):'')+' · '+L('cargaPzs').replace('{n}',piezas)+'</span>'
               +(ult?'<br><span style="font-size:18px;font-weight:bold">'+ult.loc+'</span>'
-                    +'<br>Nivel '+nivelDe(ult.loc)+' · Escaneo '+ult.hora
-                  :'<br><span style="font-size:15px;font-weight:bold;color:#ffc94d">⚠ Sin escaneo aún</span>')
-              +'<br>Paradas '+paradas.length+' recogidas · '+pend.length+' pendientes'
-              +'<br>Siguiente (estimada): <b>'+sig+'</b>';
+                    +'<br>'+L('nivel')+' '+nivelDe(ult.loc)+' · '+L('escaneo')+' '+ult.hora
+                  :'<br><span style="font-size:15px;font-weight:bold;color:#ffc94d">'+L('sinEscaneoAun')+'</span>')
+              +'<br>'+L('recogidasPend').replace('{a}',paradas.length).replace('{b}',pend.length)
+              +'<br>'+L('siguienteEst')+'<b>'+sig+'</b>';
           });
           Object.keys(vivos).forEach(function(k){
             if(!vistos[k]){
@@ -6273,15 +6377,15 @@ fijarIdioma('es');
           if(filtroLive&&filtroLive!=='__ninguno__'&&!vivos[filtroLive])filtroLive=null;
           var sel=document.getElementById('selRecorrido');
           if(sel){
-            var firma=lista.map(function(x){return x.pl;}).join('|');
+            var firma=IDIOMA+'|'+lista.map(function(x){return x.pl;}).join('|');
             if(sel.getAttribute('data-firma')!==firma){
               sel.setAttribute('data-firma',firma);
               sel.innerHTML='';
               var o0=document.createElement('option');o0.value='';
-              o0.textContent='Todas las PL en curso ('+lista.length+')';sel.appendChild(o0);
+              o0.textContent=L('todasPLCurso').replace('{n}',lista.length);sel.appendChild(o0);
               lista.forEach(function(x){
                 var o=document.createElement('option');o.value=x.pl;
-                o.textContent=x.pl+' — '+(x.recolector||'Sin recolector');sel.appendChild(o);
+                o.textContent=x.pl+' — '+(x.recolector||L('sinRecolector'));sel.appendChild(o);
               });
             }
             sel.value=(filtroLive&&filtroLive!=='__ninguno__')?filtroLive:'';
@@ -6296,7 +6400,7 @@ fijarIdioma('es');
         function cargar(){
           fetch(FB+'?t='+Date.now()).then(function(r){return r.json();})
             .then(procesar)
-            .catch(function(){ocultarDemo();box.style.borderColor='#e5534b';box.textContent='⚠ En vivo: no se pudo leer el colector, reintentando… (los de ayer no se muestran)';});
+            .catch(function(){ocultarDemo();box.style.borderColor='#e5534b';box.textContent=L('enVivoError');});
         }
         cargar();setInterval(cargar,30000);
         var ultimoTick=performance.now();
@@ -6350,11 +6454,11 @@ fijarIdioma('es');
           var lv=Math.max(1,Math.round(p.level));
           var cur=0;for(var i=0;i<=p.seg;i++)if(p.path[i].stop>=0)cur=p.path[i].stop;
           if(p.pause>0&&a2.stop>=0)cur=a2.stop;
-          p.card.querySelector('[data-loc]').textContent=p.stops[cur].loc;
-          p.card.querySelector('[data-hora]').textContent=p.stops[cur].hora;
-          p.card.querySelector('[data-nivel]').textContent=lv>1?('⬆ Nivel '+lv+' · cherry picker'):'Nivel 1 · piso';
-          p.card.querySelector('[data-par]').textContent=(cur+1)+' de '+p.stops.length;
-          p.card.querySelector('[data-sig]').textContent=p.stops[cur+1]?p.stops[cur+1].loc:'Última parada';
+          p.card.querySelector('[data-loc]').textContent=locTxt(p,p.stops[cur].loc);
+          p.card.querySelector('[data-hora]').textContent=horaTxt(p.stops[cur].hora);
+          p.card.querySelector('[data-nivel]').textContent=lv>1?L('nivelCherry').replace('{n}',lv):L('nivelPiso');
+          p.card.querySelector('[data-par]').textContent=L('paradaDe').replace('{a}',cur+1).replace('{b}',p.stops.length);
+          p.card.querySelector('[data-sig]').textContent=p.stops[cur+1]?locTxt(p,p.stops[cur+1].loc):L('ultimaParada');
           if(p.palet&&cur===p.stops.length-1&&p.pause>0){
             var k=Math.max(0,Math.min(1,(4.2-p.pause)/4.2));
             var kk=k*k*(3-2*k);
@@ -6368,7 +6472,7 @@ fijarIdioma('es');
           var obj=(window.__vivosCam?window.__vivosCam():null)
             ||((window.__demoCamSel&&window.__demoCamSel.node.visible)?window.__demoCamSel:null);
           if(!obj){
-            if(window.__camEstado)window.__camEstado('⚠ Nadie picando ahorita — cámara libre hasta que entre un picker en curso');
+            if(window.__camEstado)window.__camEstado(L('nadiePicando'));
           }else{
             var pp=obj.node.position,ry=obj.node.rotation.y;
             var lift=obj.plat?obj.plat.position.y:0;
@@ -6386,7 +6490,7 @@ fijarIdioma('es');
             }
             if(window.__camEstado){
               var ico=window.__camModo==='dron'?'🚁':(window.__camModo==='tercera'?'🎮':'👁');
-              window.__camEstado(ico+' Siguiendo a '+(obj.nombre||obj.n||'picker')+((obj.plKey||obj.pl)?' · '+(obj.plKey||obj.pl):''));
+              window.__camEstado(ico+' '+L('siguiendoA')+(obj.nombre||obj.n||L('pickerWord').replace('🦺 ',''))+((obj.plKey||obj.pl)?' · '+(obj.plKey||obj.pl):''));
             }
           }
         }

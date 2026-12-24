@@ -508,5 +508,174 @@ setInterval(function () { if ($("pantalla-inicio").className === "") cargarEmple
   document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 </script>
+
+<script>
+/* ================= IDIOMA: Español / 中文 (简体) =================
+   Solo traduce la interfaz. No toca registro de horas, PIN ni Firebase.
+   No traduce nombres de empleados, números ni PIN. */
+(function () {
+  var DICT = {
+    'H&P Connect · Registro de Horas': 'H&P Connect · 工时登记',
+    'Escribe tu nombre o tu PIN': '输入你的姓名或 PIN',
+    'Tu nombre o tu PIN': '你的姓名或 PIN',
+    'Con el teclado de la tablet escribes tu nombre; con los números de abajo, tu PIN.': '用平板键盘输入姓名；用下面的数字键输入 PIN。',
+    'Panel de Rodimiro (admin)': 'Rodimiro 管理面板（管理员）',
+    'ENTRADA': '上班打卡',
+    'SALIDA': '下班打卡',
+    'SALIDA_COMER': '外出吃饭',
+    'REGRESO_COMER': '吃饭返回',
+    'SALIDA A COMER': '外出吃饭',
+    'REGRESO DE COMER': '吃饭返回',
+    'Mira a la cámara — la foto se toma sola': '看着摄像头——照片会自动拍摄',
+    'Cancelar': '取消',
+    'Mis registros de hoy': '我今天的记录',
+    'Cambiar de empleado': '切换员工',
+    'Panel de Rodimiro': 'Rodimiro 管理面板',
+    'PIN de admin': '管理员 PIN',
+    'PIN admin': '管理员 PIN',
+    'Entrar al panel': '进入面板',
+    'Registros de hoy': '今天的记录',
+    'Foto en cada registro: …': '每次打卡拍照：…',
+    'Resumen semanal (lunes a domingo)': '每周汇总（周一至周日）',
+    'Semana que empieza el lunes:': '从周一开始的一周：',
+    'Ver resumen': '查看汇总',
+    '⬇️ Descargar CSV de la semana': '⬇️ 下载本周 CSV',
+    'Empleados (solo ver)': '员工（仅查看）',
+    'Los empleados se agregan y editan': '员工的添加和编辑',
+    'solo desde el sistema H&P Connect': '只能在 H&P Connect 系统中进行',
+    '(sección Horas). Aquí solo se consultan.': '（工时部分）。这里只能查询。',
+    'Volver': '返回',
+    'Limpiar': '清除',
+    'ENTRAR ✔': '进入 ✔',
+    'Escribe tu nombre o tu PIN.': '请输入你的姓名或 PIN。',
+    'Hay más de uno con ese dato. Escribe tu nombre completo o tu PIN.': '有多人符合该信息。请输入完整姓名或 PIN。',
+    'No se encontró. Revisa o avisa a Rodimiro.': '未找到。请检查或通知 Rodimiro。',
+    'Si la tablet pide permiso de cámara, dale «Permitir».': '如果平板请求摄像头权限，请点「允许」。',
+    'Sin foto no se registra. Intenta de nuevo.': '没有照片无法登记。请重试。',
+    '❌ No se pudo guardar. Revisa el internet.': '❌ 保存失败。请检查网络。',
+    'Sin registros.': '无记录。',
+    'SIN REGISTRO': '无记录',
+    'PIN de admin incorrecto.': '管理员 PIN 不正确。',
+    'Núm.': '编号',
+    'Nombre': '姓名',
+    'Puesto': '岗位',
+    'Tarifa': '工资',
+    'por contenedor': '按集装箱',
+    'sin PIN': '无 PIN',
+    'Empleado': '员工',
+    'Horas semana': '本周工时',
+    'Las horas se calculan por pares entrada/salida, igual que la hoja semanal (redondeo hacia abajo a 2 decimales por segmento).': '工时按上班/下班配对计算，与周表相同（每段向下保留 2 位小数）。',
+    /* puestos genéricos (no nombres propios) */
+    'Scanner': '扫描员', 'Packing': '打包员', 'Picking': '拣货员',
+    'Lumper': '装卸工', 'Loaders': '装货工', 'Off-loaders': '卸货工',
+    'General labor': '普通工', 'Trabajo general': '普通工',
+    'Forklift': '叉车工', 'Reach truck': '前移式叉车工',
+    'Order picker': '拣货车操作员', 'Supervisor': '主管'
+  };
+  var TIPOS = { 'ENTRADA': '上班打卡', 'SALIDA': '下班打卡', 'SALIDA_COMER': '外出吃饭', 'REGRESO_COMER': '吃饭返回' };
+  function traducirTexto(t) {
+    var limpio = t.trim();
+    if (!limpio) return t;
+    if (DICT[limpio]) return t.replace(limpio, DICT[limpio]);
+    var m;
+    if ((m = limpio.match(/^✔ (ENTRADA|SALIDA|SALIDA_COMER|REGRESO_COMER) registrado a las (.+)$/)))
+      return '✔ ' + TIPOS[m[1]] + ' 已登记，时间 ' + m[2];
+    if ((m = limpio.match(/^Último registro: (.+)$/)))
+      return '最近一次打卡：' + (TIPOS[m[1]] || DICT[m[1]] || m[1]);
+    if ((m = limpio.match(/^Foto en cada registro: (.+)$/)))
+      return '每次打卡拍照：' + (m[1].indexOf('SÍ') === 0 ? '是 📸' : '否');
+    if ((m = limpio.match(/^📸 Tómate la foto para registrar tu (ENTRADA|SALIDA|SALIDA_COMER|REGRESO_COMER)…$/)))
+      return '📸 请拍照以登记你的' + TIPOS[m[1]] + '…';
+    if ((m = limpio.match(/^(ENTRADA|SALIDA|SALIDA_COMER|REGRESO_COMER) — (.+)$/)))
+      return TIPOS[m[1]] + ' — ' + m[2];
+    if ((m = limpio.match(/^(\$[\d.]+)\/h$/))) return m[1] + '/小时';
+    /* botones con emoji: ✅ ENTRADA / 🍽️ SALIDA A COMER / ↩️ REGRESO DE COMER / 🔴 SALIDA */
+    if ((m = limpio.match(/^(\S+)\s+(ENTRADA|SALIDA A COMER|REGRESO DE COMER|SALIDA)$/)))
+      return m[1] + ' ' + DICT[m[2]];
+    return t;
+  }
+
+  var idioma = 'es';
+  try { idioma = localStorage.getItem('hp_horas_idioma') === 'zh' ? 'zh' : 'es'; } catch (e) {}
+  var originales = new WeakMap();   // nodo -> texto original en español
+  var origAttr = new WeakMap();     // elemento -> {placeholder, title}
+  var aplicando = false;
+
+  function traducirNodo(nodo) {
+    if (nodo.nodeType === 3) {
+      var padre = nodo.parentNode;
+      if (padre && (padre.tagName === 'SCRIPT' || padre.tagName === 'STYLE')) return;
+      if (padre && padre.id === 'emp-nombre') return;      // nombre del empleado: no tocar
+      if (!originales.has(nodo)) originales.set(nodo, nodo.nodeValue);
+      var orig = originales.get(nodo);
+      var nuevo = idioma === 'zh' ? traducirTexto(orig) : orig;
+      if (nodo.nodeValue !== nuevo) nodo.nodeValue = nuevo;
+      return;
+    }
+    if (nodo.nodeType !== 1) return;
+    if (nodo.id === 'barra-idioma-horas') return;
+    ['placeholder', 'title'].forEach(function (attr) {
+      if (!nodo.hasAttribute || !nodo.hasAttribute(attr)) return;
+      var guardado = origAttr.get(nodo) || {};
+      if (!(attr in guardado)) { guardado[attr] = nodo.getAttribute(attr); origAttr.set(nodo, guardado); }
+      var o = guardado[attr];
+      var nv = idioma === 'zh' ? traducirTexto(o) : o;
+      if (nodo.getAttribute(attr) !== nv) nodo.setAttribute(attr, nv);
+    });
+    for (var i = 0; i < nodo.childNodes.length; i++) traducirNodo(nodo.childNodes[i]);
+  }
+  function aplicar() {
+    aplicando = true;
+    traducirNodo(document.body);
+    document.title = idioma === 'zh' ? DICT['H&P Connect · Registro de Horas'] : 'H&P Connect · Registro de Horas';
+    document.documentElement.lang = idioma === 'zh' ? 'zh-CN' : 'es';
+    aplicando = false;
+  }
+
+  /* Selector compacto, arriba, sin estorbar el flujo de la tablet */
+  var barra = document.createElement('div');
+  barra.id = 'barra-idioma-horas';
+  barra.style.cssText = 'display:flex;justify-content:flex-end;gap:6px;padding:2px 2px 8px;';
+  barra.innerHTML =
+    '<button type="button" data-lang="es" style="border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#cfdce6;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer;">Español</button>' +
+    '<button type="button" data-lang="zh" style="border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#cfdce6;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer;">中文</button>';
+  var wrap = document.querySelector('.wrap');
+  wrap.insertBefore(barra, wrap.firstChild);
+  function pintarBotones() {
+    barra.querySelectorAll('button').forEach(function (b) {
+      var on = b.getAttribute('data-lang') === idioma;
+      b.style.background = on ? '#f0a500' : 'rgba(255,255,255,.08)';
+      b.style.color = on ? '#0d2438' : '#cfdce6';
+      b.style.fontWeight = on ? '700' : '400';
+    });
+  }
+  barra.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      idioma = b.getAttribute('data-lang');
+      try { localStorage.setItem('hp_horas_idioma', idioma); } catch (e) {}
+      pintarBotones(); aplicar();
+    });
+  });
+
+  /* Textos dinámicos: mensajes, tablas, botones generados */
+  new MutationObserver(function (muts) {
+    if (aplicando || idioma !== 'zh') return;
+    aplicando = true;
+    muts.forEach(function (mu) {
+      if (mu.type === 'characterData') {
+        /* la app escribió texto nuevo en español: ese es el nuevo original */
+        originales.set(mu.target, mu.target.nodeValue);
+        traducirNodo(mu.target);
+      } else {
+        mu.addedNodes.forEach(function (n) { traducirNodo(n); });
+      }
+    });
+    aplicando = false;
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  pintarBotones();
+  if (idioma === 'zh') aplicar();
+})();
+</script>
 </body>
 </html>

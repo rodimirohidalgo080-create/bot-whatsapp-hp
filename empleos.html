@@ -68,6 +68,7 @@
     <div class="langs">
       <button id="btn-en" class="on" onclick="fijarIdioma('en')">EN</button>
       <button id="btn-es" onclick="fijarIdioma('es')">ES</button>
+      <button id="btn-zh" onclick="fijarIdioma('zh')">中文</button>
     </div>
   </div>
   <div class="hero-centro">
@@ -95,7 +96,7 @@
       <input id="nombre" type="text" autocomplete="name" required>
       <label for="telefono"><span data-t="phone">Phone</span> <span class="hint" data-t="phoneHint">(optional — add it if you would rather we called or texted)</span></label>
       <input id="telefono" type="tel" autocomplete="tel">
-      <label for="email">Email</label>
+      <label for="email" data-t="email">Email</label>
       <input id="email" type="email" autocomplete="email" required>
       <label for="puesto" data-t="roleWant">Role you want</label>
       <select id="puesto"></select>
@@ -262,9 +263,12 @@ function elegir(id, desdeDetalle) {
 }
 function fijarIdioma(l) {
   IDIOMA = l;
-  document.documentElement.lang = l;
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
+  document.title = l === 'zh' ? 'H&P Logistics — 正在招聘' : (l === 'es' ? 'H&P Logistics — Contratando' : 'H&P Logistics — Now Hiring');
+  try { localStorage.setItem('hp_empleos_idioma', l); } catch (e) {}
   document.getElementById('btn-en').className = l === 'en' ? 'on' : '';
   document.getElementById('btn-es').className = l === 'es' ? 'on' : '';
+  document.getElementById('btn-zh').className = l === 'zh' ? 'on' : '';
   var els = document.querySelectorAll('[data-t]');
   for (var i = 0; i < els.length; i++) els[i].textContent = T(els[i].getAttribute('data-t'));
   pintarRoles();
@@ -304,6 +308,104 @@ document.getElementById('f').addEventListener('submit', function (ev) {
 var q = new URLSearchParams(location.search).get('role');
 if (q && ROLES.some(function (r) { return r.id === q; })) sel = q;
 pintarRoles();
+</script>
+
+<script>
+/* ================= 中文 (简体) ================= */
+(function () {
+  var ZH_TXT = {
+    kicker: '仓库人员 · 正在招聘',
+    h1: '稳定的工作，专业的团队。',
+    heroSub: 'H&P Logistics 正在为各仓库招聘人员——拣货、打包、扫描、装货和卸货，时薪 $18 起。无需经验：我们找可靠、愿意工作的人，我们会培训你。',
+    applyNow: '立即申请',
+    heroNote: '大约两分钟。无需账号，无需简历。',
+    hiringTitle: '招聘岗位',
+    hiringSub: '六个岗位，全部在仓库现场。其中几个无需经验。选择一个岗位，查看工资、班次和入职详情。',
+    formTitle: '申请',
+    formSub: '简短表格。我们会联系你。',
+    name: '姓名',
+    phone: '电话',
+    phoneHint: '（可选——如果你希望我们打电话或发短信，请填写）',
+    email: '邮箱',
+    roleWant: '想申请的岗位',
+    exp: '经验',
+    exp0: '无——愿意学习',
+    exp1: '不到一年',
+    exp2: '1–3 年',
+    exp3: '3 年以上',
+    notes: '还有什么需要我们知道的',
+    opt: '（可选）',
+    send: '提交申请',
+    privacy: '我们只用这些信息联系你关于 H&P 的工作。',
+    okTitle: '申请已收到。',
+    okBody: '我们已收到你的申请，会尽快联系你。',
+    chatPref: '想用聊天申请？',
+    waBtn: '在 WhatsApp 申请',
+    inquiries: '咨询：',
+    chatWa: '在 WhatsApp 聊天 ↗',
+    pay: '工资',
+    perHour: '/ 小时',
+    schedule: '班次',
+    scheduleV: '天数 / 班次待确认',
+    experience: '经验',
+    notNeeded: '无需经验',
+    area: '区域',
+    areaV: '服务区域待确认',
+    shiftLooks: '班次工作内容',
+    youNeed: '你需要具备',
+    applyFor: '申请这个岗位',
+    anyRole: '任意 / 不确定',
+    sending: '发送中…',
+    errFill: '请填写姓名和有效邮箱。',
+    errSend: '发送失败。请重试，或在 WhatsApp 申请。'
+  };
+  for (var k in ZH_TXT) { if (TXT[k]) TXT[k].zh = ZH_TXT[k]; else TXT[k] = { en: k, es: k, zh: ZH_TXT[k] }; }
+  var ZH_ROLES = {
+    'picking': {
+      t: '拣货 (Picking)',
+      d: '按照拣货单从货架上拣出订单。准确第一，速度随后。',
+      shift: ['按照拣货单在货架区逐单拣货', '交出前确认商品和数量', '发现缺货和损坏要报告，不要传递下去', '保持通道畅通可走'],
+      need: ['整个班次需要站立', '能看懂拣货单并核对商品编号', '出勤可靠——现场按到岗人员安排工作']
+    },
+    'packing': {
+      t: '打包 (Packing)',
+      d: '装箱、贴标并准备出库订单，确保发货无误。',
+      shift: ['封箱前核对箱内物品与订单一致', '选择合适的纸箱和填充物，确保运输中不移动', '标签贴正——标签贴坏等于包裹丢失', '把打包好的纸箱放到出库区'],
+      need: ['手稳，注重细节', '整个班次需要站立', '能适应重复性工作']
+    },
+    'scanner': {
+      t: '扫描 (Scanner)',
+      d: '扫描入库和出库货物，保证数量准确，标记不一致之处。',
+      shift: ['按清单扫描进出货物', '调查数量差异，而不是直接清除', '让系统数据与现场实物一致', '交接差异时提供足够细节以便处理'],
+      need: ['会用手持扫描枪和基本屏幕操作', '数字对不上时愿意停下来处理', '整个班次需要站立']
+    },
+    'loaders': {
+      t: '装货工 (Loaders)',
+      d: '装载出库拖车——堆放整齐、固定牢靠、按时出发。',
+      shift: ['堆放稳固，经得起运输', '按站点顺序装载，方便司机卸货', '出发前固定并记录货物', '按出库时间工作'],
+      need: ['班次中需要反复搬运', '重物或不好搬的物品要团队协作搬运', '出勤可靠——少一名装货工会延误卡车']
+    },
+    'off-loaders': {
+      t: '卸货工 (Off-loaders)',
+      d: '卸下入库货物，整理好放到工作区。',
+      shift: ['安全有序地卸下入库拖车', '拆托盘并分类到准备区', '货物到达时记录损坏，再进入系统', '保持码头畅通，让下一辆拖车能倒进来'],
+      need: ['班次中需要反复搬运', '在繁忙的码头注意周围环境', '出勤可靠']
+    },
+    'general-labor': {
+      t: '普通工 (General labor)',
+      d: '分类、准备、保持整洁——当天现场哪里需要人手就去哪里。',
+      shift: ['按货量分类和准备货物', '支援进度落后的区域', '保持通道、码头和工作区畅通', '从内部学习其他岗位'],
+      need: ['愿意随当天需要更换任务', '整个班次需要站立', '无需经验']
+    }
+  };
+  ROLES.forEach(function (r) {
+    var z = ZH_ROLES[r.id]; if (!z) return;
+    r.t.zh = z.t; r.d.zh = z.d; r.shift.zh = z.shift; r.need.zh = z.need;
+  });
+  var guardado = null;
+  try { guardado = localStorage.getItem('hp_empleos_idioma'); } catch (e) {}
+  if (guardado === 'zh' || guardado === 'es' || guardado === 'en') fijarIdioma(guardado);
+})();
 </script>
 </body>
 </html>
