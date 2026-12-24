@@ -5273,6 +5273,70 @@ fijarIdioma('es');
     for (var b = 0; b < 7; b++) { var bm = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.6, 404.5), beamMat); bm.position.set(-227.5 + 4.75 + b * 15.195, 17.5, SEC_Z - 12.26); scene.add(bm); }
     GRUPOS_DER.forEach(function (g, gi) { var bm2 = new THREE.Mesh(new THREE.BoxGeometry(g.length === 1 ? 4.9 : 9.9, 0.6, 404.5), beamMat); bm2.position.set(centroDer(gi), 17.5, SEC_Z - 12.26); scene.add(bm2); });
 
+    /* ===== PASILLOS ALREDEDOR DE LAS RACKAS (Rodimiro, 2026-12-24) =====
+       Misma geometría que las rutas de los pickers: pasillo entre parejas de
+       racks (nunca dentro de la pareja), cortes transversales 27–29, 52–54
+       y 76–78, y pasillos de extremo sur/norte. Solo piso marcado y líneas
+       guía tenues, sin letreros, sin tapar locaciones ni pickers. */
+    (function pasillosRackas() {
+      var ZC = SEC_Z - 12.26, LARGO = 432.3; // de extremo sur a extremo norte
+      var matPiso = new THREE.MeshStandardMaterial({ color: 0x1e4462, roughness: 1 });
+      var matPisoCruce = new THREE.MeshStandardMaterial({ color: 0x24506e, roughness: 1 });
+      var bordes = [], guiones = [];
+      function banda(w, d, x, z, mat) {
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+        m.rotation.x = -Math.PI / 2; m.position.set(x, 0.055, z); scene.add(m); return m;
+      }
+      function pasilloLargo(cx, w) {
+        banda(w, LARGO, cx, ZC, matPiso);
+        bordes.push([cx - w / 2 + 0.18, ZC, 0.36, LARGO]);
+        bordes.push([cx + w / 2 - 0.18, ZC, 0.36, LARGO]);
+        for (var gz = ZC - LARGO / 2 + 7; gz < ZC + LARGO / 2 - 4; gz += 13) guiones.push([cx, gz, 0.32, 5.5]);
+      }
+      function pasilloCruce(cz, w, x0, x1) {
+        banda(x1 - x0, w, (x0 + x1) / 2, cz, matPisoCruce);
+        bordes.push([(x0 + x1) / 2, cz - w / 2 + 0.18, x1 - x0, 0.36]);
+        bordes.push([(x0 + x1) / 2, cz + w / 2 - 0.18, x1 - x0, 0.36]);
+        for (var gx = x0 + 7; gx < x1 - 4; gx += 13) guiones.push([gx, cz, 5.5, 0.32]);
+      }
+      // Grupos de racks con su semiancho real (pareja ±4.5, sola ±2.05)
+      var izq = [], der = [];
+      for (var bq = 0; bq < 7; bq++) izq.push({ c: -227.5 + 4.75 + bq * 15.195, half: 4.5 });
+      GRUPOS_DER.forEach(function (g, gi) { der.push({ c: centroDer(gi), half: g.length === 1 ? 2.05 : 4.5 }); });
+      [izq, der].forEach(function (lado) {
+        // pasillo perimetral exterior de cada bloque
+        pasilloLargo(lado[0].c - lado[0].half - 3.1, 5.8);
+        // pasillos entre parejas/grupos
+        for (var i = 0; i < lado.length - 1; i++) {
+          var a = lado[i].c + lado[i].half, b = lado[i + 1].c - lado[i + 1].half;
+          pasilloLargo((a + b) / 2, Math.max(3.6, b - a - 0.3));
+        }
+        pasilloLargo(lado[lado.length - 1].c + lado[lado.length - 1].half + 3.1, 5.8);
+      });
+      // Cortes transversales reales + extremos, solo sobre las zonas de racks
+      var anchoCorte = 3 * (404.5 / 99);
+      [rackZ(28), rackZ(53), rackZ(77)].forEach(function (cz) {
+        pasilloCruce(cz, anchoCorte, -233.6, -120.8);
+        pasilloCruce(cz, anchoCorte, 132.8, 260.4);
+      });
+      [rackZ(1) - 16, rackZ(99) + 16].forEach(function (cz) {
+        pasilloCruce(cz, 15, -233.6, -120.8);
+        pasilloCruce(cz, 15, 132.8, 260.4);
+      });
+      function instanciar(lista, color, op) {
+        var mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1),
+          new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: op, depthWrite: false }), lista.length);
+        lista.forEach(function (r, ix) {
+          dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.position.set(r[0], 0.085, r[1]);
+          dummy.scale.set(r[2], r[3], 1); dummy.updateMatrix(); mesh.setMatrixAt(ix, dummy.matrix);
+        });
+        dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+        scene.add(mesh);
+      }
+      instanciar(bordes, 0xd9a40a, 0.4);
+      instanciar(guiones, 0x9fc3dd, 0.32);
+    })();
+
     /* Etiquetas chicas: líneas A (del lado del escáner) y escaneo */
     var labels = new THREE.Group(); scene.add(labels);
     for (var li = 0; li < ROWS; li++) {
