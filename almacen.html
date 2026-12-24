@@ -5805,6 +5805,7 @@ fijarIdioma('es');
               new THREE.LineBasicMaterial({color:0xf0a500}));
             scene.add(linea);marcadores.push(linea);
           }
+          if(window.__animarRuta)window.__animarRuta(ptsRuta,r.pl);
         }
         function filtrar(){
           var q=document.getElementById('fBuscar').value.trim().toUpperCase();
@@ -5830,6 +5831,7 @@ fijarIdioma('es');
         function soloRastreado(selP){
           window.__demoCamSel=(selP&&selP.node)?selP:null;
           if(selP==='__ninguno__'&&window.__ocultarVivos)window.__ocultarVivos();
+          if(!selP&&window.__pararRuta)window.__pararRuta();
           datos.forEach(function(q){
             var vis=!!selP&&q===selP;
             if(q.node)q.node.visible=vis;
@@ -5837,6 +5839,75 @@ fijarIdioma('es');
             q.card.style.display=vis?'':'none';
           });
         }
+        // ===== MINITO QUE RECORRE LA RUTA (no solo puntos 1,2,3,4) =====
+        var minito=(function(){
+          var g=new THREE.Group();
+          var base=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.5,6.4),
+            new THREE.MeshStandardMaterial({color:0xf0a500,roughness:.45}));
+          base.position.y=.95;g.add(base);
+          var mast=new THREE.Mesh(new THREE.BoxGeometry(1.5,1,1.1),
+            new THREE.MeshStandardMaterial({color:0xf0a500,roughness:.4}));g.add(mast);
+          var plat=new THREE.Group();
+          var deck=new THREE.Mesh(new THREE.BoxGeometry(4.4,.5,4.4),
+            new THREE.MeshStandardMaterial({color:0xffc94d,roughness:.4}));plat.add(deck);
+          var body=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.45,2.6,18),
+            new THREE.MeshStandardMaterial({color:0x2f7fd0,roughness:.45}));
+          body.position.y=3.1;plat.add(body);
+          var head=new THREE.Mesh(new THREE.SphereGeometry(1.15,20,16),
+            new THREE.MeshStandardMaterial({color:0xf2c49b,roughness:.6}));
+          head.position.y=5.35;plat.add(head);
+          var helmet=new THREE.Mesh(new THREE.SphereGeometry(1.32,20,12,0,Math.PI*2,0,Math.PI/2),
+            new THREE.MeshStandardMaterial({color:0xf0a500,roughness:.35}));
+          helmet.position.y=5.62;plat.add(helmet);g.add(plat);
+          var anillo=new THREE.Mesh(new THREE.RingGeometry(3.2,3.9,40),
+            new THREE.MeshBasicMaterial({color:0xffc94d,transparent:true,opacity:.95,side:THREE.DoubleSide}));
+          anillo.rotation.x=-Math.PI/2;anillo.position.y=.2;g.add(anillo);
+          var luz=new THREE.PointLight(0xffc94d,1.2,65);luz.position.y=14;g.add(luz);
+          g.scale.set(0.95,0.95,0.95);g.visible=false;scene.add(g);
+          return {node:g,plat:plat,mast:mast};
+        })();
+        var rutaAnim={pts:[],seg:0,t:0,pause:0,sig:''};
+        window.__pararRuta=function(){rutaAnim.sig='';rutaAnim.pts=[];minito.node.visible=false;};
+        window.__animarRuta=function(pts,sig){
+          if(!pts||!pts.length){window.__pararRuta();return;}
+          if(sig&&rutaAnim.sig===sig&&minito.node.visible)return;
+          var wp=[{x:pts[0].x,z:pts[0].z,y:pts[0].y||1.2,stop:true}];
+          for(var i=1;i<pts.length;i++){
+            var prev=pts[i-1],pt=pts[i];
+            wp.push({x:prev.ax!=null?prev.ax:prev.x,z:prev.z,y:1.2,stop:false});
+            wp.push({x:prev.ax!=null?prev.ax:prev.x,z:pt.z,y:1.2,stop:false});
+            wp.push({x:pt.ax!=null?pt.ax:pt.x,z:pt.z,y:1.2,stop:false});
+            wp.push({x:pt.x,z:pt.z,y:pt.y||1.2,stop:true});
+          }
+          rutaAnim.pts=wp;rutaAnim.seg=0;rutaAnim.t=0;rutaAnim.pause=1.2;rutaAnim.sig=sig||'';
+          minito.node.position.set(wp[0].x,0,wp[0].z);
+          minito.plat.position.y=Math.max(1.2,wp[0].y);
+          minito.mast.scale.y=minito.plat.position.y;minito.mast.position.y=minito.plat.position.y/2;
+          minito.node.visible=window.__seccion==='vivo';
+        };
+        setInterval(function(){
+          if(!minito.node.visible||rutaAnim.pts.length<2||velRastreo<=0)return;
+          var dt=.05*velRastreo;
+          if(rutaAnim.pause>0){rutaAnim.pause-=dt;return;}
+          var a=rutaAnim.pts[rutaAnim.seg],b=rutaAnim.pts[rutaAnim.seg+1];
+          if(!b){rutaAnim.seg=0;rutaAnim.t=0;rutaAnim.pause=2.5;
+            minito.node.position.set(rutaAnim.pts[0].x,0,rutaAnim.pts[0].z);return;}
+          var dist=Math.max(1,Math.hypot(b.x-a.x,b.z-a.z));
+          rutaAnim.t+=dt*55/dist;
+          if(rutaAnim.t>=1){
+            rutaAnim.t=0;rutaAnim.seg++;
+            minito.node.position.set(b.x,0,b.z);
+            if(b.stop)rutaAnim.pause=1.6;
+            if(rutaAnim.seg>=rutaAnim.pts.length-1)rutaAnim.pause=3;
+          }else{
+            var x=a.x+(b.x-a.x)*rutaAnim.t,z=a.z+(b.z-a.z)*rutaAnim.t;
+            minito.node.position.set(x,0,z);
+            if(dist>1)minito.node.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
+          }
+          var yObj=b.stop?Math.max(1.2,b.y):1.2;
+          minito.plat.position.y+=(yObj-minito.plat.position.y)*Math.min(1,dt*2.2);
+          minito.mast.scale.y=minito.plat.position.y;minito.mast.position.y=minito.plat.position.y/2;
+        },50);
         var btnTodos=document.createElement('button');
         btnTodos.textContent='Ver todos los pickers';
         btnTodos.style.cssText='margin-top:6px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold';
@@ -6091,6 +6162,7 @@ fijarIdioma('es');
               new THREE.LineBasicMaterial({color:0xffc94d}));
             scene.add(linea);rutaViva.push(linea);
           }
+          if(window.__animarRuta)window.__animarRuta(pts,v.plKey+'|'+pts.length);
         }
         function aplicarFiltro(){
           Object.keys(vivos).forEach(function(k){
@@ -6101,7 +6173,7 @@ fijarIdioma('es');
               vivos[k].card.style.outline=(filtroLive===k?'3px solid #f0a500':'none');
             }
           });
-          if(filtroLive&&vivos[filtroLive])pintarRutaViva(vivos[filtroLive]);else limpiarRutaViva();
+          if(filtroLive&&vivos[filtroLive])pintarRutaViva(vivos[filtroLive]);else{limpiarRutaViva();if(window.__pararRuta)window.__pararRuta();}
         }
         window.__ocultarVivos=function(){filtroLive='__ninguno__';aplicarFiltro();
           var sel=document.getElementById('selRecorrido');if(sel)sel.value='';};
