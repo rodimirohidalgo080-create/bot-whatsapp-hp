@@ -5824,6 +5824,43 @@ fijarIdioma('es');
           });
           document.getElementById('extraInfo').innerHTML='🗺 <b>'+pk+'</b>: '+suyas.length+' PL · '+pedidos+' pedidos · '+paradas+' paradas en el día';
         };
+
+        // ===== 1) DRON · 2) PRIMERA PERSONA · 5) BEEP · 6) ZOOM A PARADA =====
+        window.__camModo='libre';window.__beep=false;window.__zoomParada=true;
+        var camBox=document.createElement('div');
+        camBox.style.cssText='margin-top:8px;display:flex;gap:5px;flex-wrap:wrap';
+        camBox.innerHTML=[['libre','🎥 Libre'],['dron','🚁 Dron'],['primera','👁 Primera persona']]
+          .map(function(m){return '<button data-cam="'+m[0]+'" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid #2b4d6b;background:'+(m[0]==='libre'?'#f0a500':'#102f49')+';color:'+(m[0]==='libre'?'#0d2438':'#fff')+';cursor:pointer;font-weight:bold;font-size:11px">'+m[1]+'</button>';}).join('')
+          +'<button id="btnBeep" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid #2b4d6b;background:#102f49;color:#fff;cursor:pointer;font-weight:bold;font-size:11px">🔇 Beep</button>'
+          +'<button id="btnZoomParada" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold;font-size:11px">🔍 Zoom parada</button>';
+        extra.appendChild(camBox);
+        camBox.querySelectorAll('button[data-cam]').forEach(function(b){b.onclick=function(){
+          window.__camModo=b.getAttribute('data-cam');
+          camBox.querySelectorAll('button[data-cam]').forEach(function(x){x.style.background='#102f49';x.style.color='#fff';});
+          b.style.background='#f0a500';b.style.color='#0d2438';
+        };});
+        document.getElementById('btnBeep').onclick=function(){
+          window.__beep=!window.__beep;
+          this.textContent=window.__beep?'🔊 Beep':'🔇 Beep';
+          this.style.background=window.__beep?'#f0a500':'#102f49';
+          this.style.color=window.__beep?'#0d2438':'#fff';
+          if(window.__beep)window.__scanBeep();
+        };
+        document.getElementById('btnZoomParada').onclick=function(){
+          window.__zoomParada=!window.__zoomParada;
+          this.style.background=window.__zoomParada?'#f0a500':'#102f49';
+          this.style.color=window.__zoomParada?'#0d2438':'#fff';
+        };
+        window.__scanBeep=function(){
+          try{
+            var ctx=window.__audioCtx||(window.__audioCtx=new (window.AudioContext||window.webkitAudioContext)());
+            var o=ctx.createOscillator(),g=ctx.createGain();
+            o.type='sine';o.frequency.value=1560;g.gain.value=.12;
+            o.connect(g);g.connect(ctx.destination);o.start();
+            g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.14);
+            o.stop(ctx.currentTime+.15);
+          }catch(e){}
+        };
         sel.onchange=function(){mostrar(+sel.value);soloRastreado(datos[+sel.value]);};
         datos.forEach(function(p,i){p.card.style.cursor='pointer';
           p.card.onclick=function(){sel.value=i;mostrar(i);soloRastreado(p);};});
@@ -5838,7 +5875,10 @@ fijarIdioma('es');
             p.t+=dt/Math.max(.8,dist/55);
             if(p.t>=1){p.t=0;p.seg++;
               if(p.seg>=p.path.length-1){p.seg=0;p.pause=1.4;if(p.palet){p.palet.position.set(0,.45,5.4);p.palet.rotation.y=0;}}
-              else if(p.path[p.seg].stop>=0)p.pause=(p.path[p.seg].stop===p.stops.length-1?4.2:1.8);}
+              else if(p.path[p.seg].stop>=0){p.pause=(p.path[p.seg].stop===p.stops.length-1?4.2:1.8);
+                if(window.__beep&&window.__scanBeep)window.__scanBeep();
+                if(window.__zoomParada&&window.__camModo==='libre'&&p.node.visible&&window.volarA)
+                  window.volarA(p.path[p.seg].x,p.path[p.seg].z,190);}}
           }
           var a2=p.path[p.seg],b2=p.path[Math.min(p.seg+1,p.path.length-1)];
           var e=p.pause>0?0:(p.t<.5?2*p.t*p.t:1-Math.pow(-2*p.t+2,2)/2);
@@ -5859,6 +5899,11 @@ fijarIdioma('es');
           p.card.querySelector('[data-nivel]').textContent=lv>1?('⬆ Nivel '+lv+' · cherry picker'):'Nivel 1 · piso';
           p.card.querySelector('[data-par]').textContent=(cur+1)+' de '+p.stops.length;
           p.card.querySelector('[data-sig]').textContent=p.stops[cur+1]?p.stops[cur+1].loc:'Última parada';
+          if(window.__camModo&&window.__camModo!=='libre'&&p.node.visible){
+            var pp=p.node.position;
+            if(window.__camModo==='dron')volarA(pp.x,pp.z,230,cam.az+dt*.12,0.62);
+            else volarA(pp.x,pp.z,42,p.node.rotation.y+Math.PI,1.28);
+          }
           if(p.palet&&cur===p.stops.length-1&&p.pause>0){
             var k=Math.max(0,Math.min(1,(4.2-p.pause)/4.2));
             var kk=k*k*(3-2*k);
