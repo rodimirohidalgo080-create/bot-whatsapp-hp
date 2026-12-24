@@ -1684,6 +1684,16 @@ try {
   console.log('No se pudo leer almacen.html: ' + e.message);
 }
 
+/* EJEMPLO de diseño (2026-12-24): copia de prueba del Sistema de Almacén
+   con el nuevo diseño azul marino/dorado, para que Rodimiro lo vea en vivo
+   ANTES de actualizar el real. Ruta aparte /ejemplo; no toca /almacen. */
+var PAGINA_EJEMPLO = null;
+try {
+  PAGINA_EJEMPLO = fs.readFileSync(path.join(__dirname, 'ejemplo-almacen.html'));
+} catch (e) {
+  console.log('No se pudo leer ejemplo-almacen.html: ' + e.message);
+}
+
 /* La herramienta «Combinar Niveles 2 y 3» se sirve en /combinar (pedida
    por Rodimiro el 2026-12-21): escanear locación por locación en el PDA
    para combinar los SKU repetidos de niveles 2 y 3, con lo congelado
@@ -1779,6 +1789,16 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página del sistema de almacén no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/ejemplo' || ruta === '/ejemplo.html')) { // ejemplo de diseño, aparte del sistema en vivo
+    if (PAGINA_EJEMPLO) {
+      enviarPagina(req, res, PAGINA_EJEMPLO);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de ejemplo no disponible');
     }
     return;
   }
