@@ -5116,7 +5116,7 @@ fijarIdioma('es');
       if (opt.bg) { cx.fillStyle = opt.bg; var r = 18, w = cv.width, h = cv.height; cx.beginPath(); cx.moveTo(r, 0); cx.lineTo(w - r, 0); cx.quadraticCurveTo(w, 0, w, r); cx.lineTo(w, h - r); cx.quadraticCurveTo(w, h, w - r, h); cx.lineTo(r, h); cx.quadraticCurveTo(0, h, 0, r); cx.lineTo(0, r); cx.quadraticCurveTo(0, 0, r, 0); cx.fill(); }
       cx.font = "700 " + fs + "px 'Barlow Condensed', Arial, sans-serif"; cx.fillStyle = opt.fg || '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(text, cv.width / 2, cv.height / 2 + 2);
       var tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 2;
-      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, opacity: 0.55, depthWrite: false }));
       var sc = opt.scale || 40; sp.scale.set(sc * cv.width / cv.height, sc, 1);
       return sp;
     }
@@ -5276,11 +5276,11 @@ fijarIdioma('es');
     /* Etiquetas chicas: líneas A (del lado del escáner) y escaneo */
     var labels = new THREE.Group(); scene.add(labels);
     for (var li = 0; li < ROWS; li++) {
-      var lab = makeLabel('A' + String(li + 1).padStart(2, '0'), { fontSize: 60, scale: 15, bg: 'rgba(10,26,41,.85)', fg: '#ffc94d' });
+      var lab = makeLabel('A' + String(li + 1).padStart(2, '0'), { fontSize: 60, scale: 7, bg: 'rgba(10,26,41,.85)', fg: '#ffc94d' });
       lab.position.set(SEC_X + lineX(li), 11, SEC_Z + posZ(0) + 10); labels.add(lab);
     }
     [['FEDEX', CX_FEDEX], ['UPS', CX_UPS], ['ONTRAC', CX_ONTRAC]].forEach(function (z) {
-      var s = makeLabel(z[0], { fontSize: 54, scale: 19, bg: 'rgba(10,26,41,.85)', fg: '#fff' });
+      var s = makeLabel(z[0], { fontSize: 54, scale: 9, bg: 'rgba(10,26,41,.85)', fg: '#fff' });
       s.position.set(z[1], 10, SCAN_Z); labels.add(s);
     });
 
@@ -5486,7 +5486,7 @@ fijarIdioma('es');
       function bandaEnvio(linea,nombre,color){
         var cx=SEC_X+lineX(linea-1);
         flatBand(LOC_X-1.5,40,cx,SCAN_Z,color,0.06);
-        var lab=makeLabel(nombre,{fontSize:50,scale:16,bg:'rgba(10,26,41,.85)',fg:'#fff'});
+        var lab=makeLabel(nombre,{fontSize:50,scale:8,bg:'rgba(10,26,41,.85)',fg:'#fff'});
         lab.position.set(cx,11,SCAN_Z+16);scene.add(lab);
         return cx;
       }
