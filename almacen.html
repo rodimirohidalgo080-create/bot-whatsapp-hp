@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Almacén — H&P</title>
 <script>/* MISMO link /almacen, DOS SECCIONES con pestañas (Rodimiro 2026-12-24: «LOS QUIERO JUNTOS EN EL MISMO LINK» + «PERO DOS SECCIONES»). /almacen-vivo abre directo en la sección En Vivo. */
-window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo')?'vivo':'almacen';</script>
+window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo')?'vivo':(location.hash==='#produccion'?'produccion':'almacen');</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -78,6 +78,31 @@ window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo
     body.seccion-vivo #velBox { top: 150px; }
   }
   @media (max-width: 760px) { header h1 { font-size: 16px; } #infoCard { width: auto; left: 10px; } }
+  /* Tercera pantalla: Producción de Hoy */
+  #prodBox { display: none; flex: 1; overflow-y: auto; margin: 10px 14px 14px; padding: 18px; border: 1px solid #21486e; border-radius: 14px; background: linear-gradient(180deg,#0f2740,#0a1a29); }
+  body.seccion-produccion #prodBox { display: block; }
+  body.seccion-produccion #escenaWrap, body.seccion-produccion .solo-almacen, body.seccion-produccion #enVivoBox, body.seccion-produccion #camBox, body.seccion-produccion #liveHud, body.seccion-produccion #hudPickers, body.seccion-produccion #velBox, body.seccion-produccion #selPL { display: none !important; }
+  .prod-head { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .prod-head h2 { font-size:26px; color:#ffc94d; }
+  .prod-act { color:#93a9bc; font-size:13.5px; }
+  .prod-viejo { background:#5a4310; color:#ffd97a; border:1px solid #f0a500; border-radius:999px; padding:3px 12px; font-size:12.5px; font-weight:700; }
+  .prod-totales { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+  .prod-total { background:#081726; border:1px solid #21486e; border-radius:12px; padding:14px; text-align:center; }
+  .prod-total b { display:block; font-size:38px; color:#ffc94d; line-height:1.1; }
+  .prod-total span { color:#93a9bc; font-size:12px; text-transform:uppercase; letter-spacing:.6px; }
+  .prod-fila { display:grid; grid-template-columns:52px 1fr auto; gap:14px; align-items:center; background:#0f2740; border:1px solid #21486e; border-radius:12px; padding:12px 16px; margin-bottom:10px; }
+  .prod-fila.primero { border-color:#f0a500; background:linear-gradient(90deg,#3a2c08,#0f2740 55%); }
+  .prod-pos { font-size:26px; font-weight:800; color:#93a9bc; text-align:center; }
+  .prod-fila.primero .prod-pos { color:#ffc94d; }
+  .prod-nombre { font-size:20px; font-weight:700; }
+  .prod-detalle { color:#93a9bc; font-size:13.5px; margin-top:2px; }
+  .prod-barra { height:8px; background:#081726; border-radius:99px; margin-top:8px; overflow:hidden; }
+  .prod-barra i { display:block; height:100%; background:linear-gradient(90deg,#f0a500,#ffc94d); border-radius:99px; }
+  .prod-vel { text-align:right; }
+  .prod-vel b { font-size:34px; color:#ffc94d; }
+  .prod-vel span { display:block; color:#93a9bc; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; }
+  .prod-vacio { text-align:center; color:#93a9bc; font-size:18px; padding:60px 10px; }
+  @media (max-width:760px){ .prod-fila{grid-template-columns:38px 1fr auto; padding:10px 12px;} .prod-nombre{font-size:16px;} .prod-vel b{font-size:24px;} .prod-total b{font-size:28px;} }
 </style>
 </head>
 <body>
@@ -95,6 +120,7 @@ window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo
 <div class="secciones">
   <button id="tabAlmacen" onclick="cambiarSeccion('almacen')">📦 Almacén</button>
   <button id="tabVivo" onclick="cambiarSeccion('vivo')">🟢 Almacén en Vivo</button>
+  <button id="tabProduccion" onclick="cambiarSeccion('produccion')">📊 Producción de Hoy</button>
 </div>
 <script>
 function cambiarSeccion(sec){
@@ -102,18 +128,25 @@ function cambiarSeccion(sec){
   document.body.className='seccion-'+sec;
   document.getElementById('tabAlmacen').className=sec==='almacen'?'on':'';
   document.getElementById('tabVivo').className=sec==='vivo'?'on':'';
+  document.getElementById('tabProduccion').className=sec==='produccion'?'on':'';
   var zh=document.getElementById('btnZH').classList.contains('on');
   document.getElementById('tabAlmacen').textContent=zh?'📦 仓库':'📦 Almacén';
   document.getElementById('tabVivo').textContent=zh?'🟢 仓库实时':'🟢 Almacén en Vivo';
-  document.getElementById('tTitulo').textContent=sec==='vivo'?(zh?'仓库实时':'Almacén en Vivo'):(zh?'仓库':'Almacén');
+  document.getElementById('tabProduccion').textContent=zh?'📊 今日生产':'📊 Producción de Hoy';
+  document.getElementById('tTitulo').textContent=sec==='vivo'?(zh?'仓库实时':'Almacén en Vivo'):(sec==='produccion'?(zh?'今日生产':'Producción de Hoy'):(zh?'仓库':'Almacén'));
   document.getElementById('tSub').textContent=sec==='vivo'
     ?(zh?'仅拣货员实时跟踪 · 每 1 分钟更新':'Solo rastreo de pickers · se actualiza cada 1 minuto')
-    :(zh?'库存与货架信息':'Inventario e información de rackas');
+    :(sec==='produccion'
+      ?(zh?'拣货员效率排名 · 每 2 分钟更新':'Ranking de eficiencia de pickers · se actualiza cada 2 minutos')
+      :(zh?'库存与货架信息':'Inventario e información de rackas'));
+  if(sec==='produccion'&&window.__cargarProduccion)window.__cargarProduccion();
   if(window.__aplicarSeccion3D)window.__aplicarSeccion3D();
   window.dispatchEvent(new Event('resize'));
 }
 document.addEventListener('DOMContentLoaded',function(){cambiarSeccion(window.__seccion||'almacen');});
 </script>
+
+<div id="prodBox"></div>
 
 <div class="stats solo-almacen">
   <div class="stat"><b id="stLoc">–</b><span id="tLoc">Locaciones con stock</span></div>
@@ -4893,7 +4926,7 @@ var T = {
       'El pasillo central cruza de R14 a R15 entre las posiciones 25 y 26.', 'Racks R01–R30: cada locación en 3D, verde con material, roja con problemas, transparente vacía.',
       'Área de escaneo en Envíos: FedEx, UPS y OnTrac.'],
     pausa: 'Pausa', seguir: 'Seguir', sig: 'Siguiente parada', salir: 'Salir del recorrido', nivel: 'Nivel', mas: 'más',
-    tabAlm: '📦 Almacén', tabVivo: '🟢 Almacén en Vivo', velRec: 'Velocidad del recorrido', pausaBtn: '⏸ Pausa',
+    tabAlm: '📦 Almacén', tabVivo: '🟢 Almacén en Vivo', tabProd: '📊 Producción de Hoy', prodOrdenes:'Órdenes', prodProductos:'Productos', prodPickers:'Pickers', prodVelEquipo:'Velocidad equipo prod/min', prodVel:'prod/min', prodActivo:'activo', prodActualizado:'Actualizado', prodViejo:'⚠ dato de hace {m} min', prodSinDatos:'Sin producción registrada hoy todavía', prodCargando:'Cargando producción de hoy…', velRec: 'Velocidad del recorrido', pausaBtn: '⏸ Pausa',
     paradaAnt: '⏮ Parada anterior', paradaSig: 'Parada siguiente ⏭', escaneo: 'Escaneo', paradaDe: 'Parada {a} de {b}',
     verRecPL: 'Ver recorrido por PL', pickerWord: '🦺 picker', nivelPiso: 'Nivel 1 · piso', paradasWord: 'Paradas', siguiente: 'Siguiente',
     plPasadas: 'PL pasadas', todosPickers: 'Todos los pickers', buscarPLph: 'Buscar PL… ej. PL26122400004',
@@ -4939,7 +4972,7 @@ var T = {
       '中央通道在 25 与 26 号之间，从 R14 穿到 R15。', '货架 R01–R30：每个库位都是 3D 方块，绿色有物料，红色有问题，透明为空。',
       '发货区扫描区：FedEx、UPS 和 OnTrac。'],
     pausa: '暂停', seguir: '继续', sig: '下一站', salir: '退出参观', nivel: '层', mas: '更多',
-    tabAlm: '📦 仓库', tabVivo: '🟢 仓库实时', velRec: '路线播放速度', pausaBtn: '⏸ 暂停',
+    tabAlm: '📦 仓库', tabVivo: '🟢 仓库实时', tabProd: '📊 今日生产', prodOrdenes:'订单', prodProductos:'产品', prodPickers:'拣货员', prodVelEquipo:'团队速度 件/分钟', prodVel:'件/分钟', prodActivo:'活跃时间', prodActualizado:'更新于', prodViejo:'⚠ 数据已是 {m} 分钟前', prodSinDatos:'今天尚无生产记录', prodCargando:'正在加载今日生产…', velRec: '路线播放速度', pausaBtn: '⏸ 暂停',
     paradaAnt: '⏮ 上一站', paradaSig: '下一站 ⏭', escaneo: '扫描', paradaDe: '第 {a} / {b} 站',
     verRecPL: '按 PL 查看路线', pickerWord: '🦺 拣货员', nivelPiso: '第 1 层 · 地面', paradasWord: '停靠点', siguiente: '下一站',
     plPasadas: '历史 PL', todosPickers: '所有拣货员', buscarPLph: '搜索 PL… 例如 PL26122400004',
@@ -5161,6 +5194,7 @@ function fijarIdioma(idi) {
   var tbo = document.getElementById('tourBtnSalir'); if (tbo) tbo.textContent = L('salir');
   cerrarInfo();
   if (window.__idiomaRastreo) window.__idiomaRastreo();
+  if (window.__idiomaProduccion) window.__idiomaProduccion();
 }
 fijarIdioma('es');
 </script>
@@ -6512,6 +6546,61 @@ fijarIdioma('es');
     }
     requestAnimationFrame(tick);
   }
+})();
+</script>
+
+<script>
+/* ===== Tercera pantalla: Producción de Hoy (datos precisos de Firebase /produccionHoy, refresco 30 s) ===== */
+(function(){
+  var URLP='https://articulosperdidos-66aa6-default-rtdb.firebaseio.com/produccionHoy.json';
+  var datos=null;
+  function hoyLA(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+  function horaLA(iso){ try{ return new Intl.DateTimeFormat('es-MX',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)); }catch(e){ return ''; } }
+  function fmtTiempo(seg){ seg=Math.max(0,Math.round(seg||0)); var h=Math.floor(seg/3600), m=Math.round((seg%3600)/60); if(m===60){h++;m=0;} return h>0?(h+' h '+m+' min'):(m+' min'); }
+  function render(){
+    var box=document.getElementById('prodBox'); if(!box) return;
+    var zh=(typeof IDIOMA!=='undefined'&&IDIOMA==='zh');
+    function t(k){ return (typeof L==='function'&&L(k))||k; }
+    if(!datos){ box.innerHTML='<div class="prod-vacio">'+esc(t('prodCargando'))+'</div>'; return; }
+    var pickers=(datos.pickers||[]).slice();
+    if(datos.fecha!==hoyLA()||!pickers.length){
+      box.innerHTML='<div class="prod-head"><h2>'+esc(t('tabProd'))+'</h2></div><div class="prod-vacio">'+esc(t('prodSinDatos'))+'</div>';
+      return;
+    }
+    pickers.sort(function(a,b){ return (b.velocidad||0)-(a.velocidad||0); });
+    var totSeg=pickers.reduce(function(s,p){return s+(p.tiempoSegundos||0);},0);
+    var velEquipo=totSeg>0?(datos.totalProductos/(totSeg/60)):0;
+    var maxVel=pickers.length?(pickers[0].velocidad||1):1;
+    var edadMin=datos.actualizado?Math.floor((Date.now()-new Date(datos.actualizado).getTime())/60000):null;
+    var h='<div class="prod-head"><h2>'+esc(t('tabProd'))+'</h2>'
+      +'<span class="prod-act">'+esc(datos.fecha)+' · '+esc(t('prodActualizado'))+' '+esc(horaLA(datos.actualizado))+'</span>'
+      +(edadMin!==null&&edadMin>10?'<span class="prod-viejo">'+esc(t('prodViejo').split('{m}').join(edadMin))+'</span>':'')
+      +'</div>';
+    h+='<div class="prod-totales">'
+      +'<div class="prod-total"><b>'+num(datos.totalOrdenes)+'</b><span>'+esc(t('prodOrdenes'))+'</span></div>'
+      +'<div class="prod-total"><b>'+num(datos.totalProductos)+'</b><span>'+esc(t('prodProductos'))+'</span></div>'
+      +'<div class="prod-total"><b>'+pickers.length+'</b><span>'+esc(t('prodPickers'))+'</span></div>'
+      +'<div class="prod-total"><b>'+velEquipo.toFixed(2)+'</b><span>'+esc(t('prodVelEquipo'))+'</span></div>'
+      +'</div>';
+    pickers.forEach(function(p,i){
+      var pct=maxVel>0?Math.max(2,Math.round((p.velocidad||0)/maxVel*100)):0;
+      h+='<div class="prod-fila'+(i===0?' primero':'')+'">'
+        +'<div class="prod-pos">'+(i+1)+'</div>'
+        +'<div><div class="prod-nombre">'+esc(p.nombre)+'</div>'
+        +'<div class="prod-detalle">'+num(p.productos)+' '+esc(t('prodProductos').toLowerCase())+' · '+num(p.ordenes)+' '+esc(t('prodOrdenes').toLowerCase())+' · '+fmtTiempo(p.tiempoSegundos)+' '+esc(t('prodActivo'))+'</div>'
+        +'<div class="prod-barra"><i style="width:'+pct+'%"></i></div></div>'
+        +'<div class="prod-vel"><b>'+Number(p.velocidad||0).toFixed(2)+'</b><span>'+esc(t('prodVel'))+'</span></div>'
+        +'</div>';
+    });
+    box.innerHTML=h;
+  }
+  function cargar(){
+    fetch(URLP).then(function(r){return r.json();}).then(function(d){ datos=d||{}; render(); }).catch(function(){ render(); });
+  }
+  window.__cargarProduccion=cargar;
+  window.__idiomaProduccion=render;
+  cargar();
+  setInterval(cargar,30000);
 })();
 </script>
 </body>
