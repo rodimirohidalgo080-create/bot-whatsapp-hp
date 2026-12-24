@@ -5407,10 +5407,15 @@ fijarIdioma('es');
       function ruta(a,b){
         // 1) salir al pasillo de su racka  2) avanzar por ese pasillo hasta el pasillo central
         // 3) cruzar por el pasillo central  4) avanzar por el pasillo destino  5) entrar a la locación
+        // cruzar por el pasillo transversal más cercano: sur, central o norte
+        var cruces=[END_Z_S,CROSS_Z,END_Z_N];
+        var cz=cruces[0],mejor=1e18;
+        cruces.forEach(function(c){var d=Math.abs(a.z-c)+Math.abs(b.z-c);
+          if(d<mejor){mejor=d;cz=c;}});
         var pts=[
           {x:a.ax,y:1.2,z:a.z,level:1,stop:-1},
-          {x:a.ax,y:1.2,z:CROSS_Z,level:1,stop:-1},
-          {x:b.ax,y:1.2,z:CROSS_Z,level:1,stop:-1},
+          {x:a.ax,y:1.2,z:cz,level:1,stop:-1},
+          {x:b.ax,y:1.2,z:cz,level:1,stop:-1},
           {x:b.ax,y:1.2,z:b.z,level:1,stop:-1},
           {x:b.x,y:b.y,z:b.z,level:b.level,stop:-2}
         ];
