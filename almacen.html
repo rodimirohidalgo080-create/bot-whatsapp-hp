@@ -5399,16 +5399,16 @@ fijarIdioma('es');
         var pd=POS_DER[L];var c=centroDer(pd[0]);
         return c+(pd[1]<0?-7.0:(pd[1]>0?7.0:7.0));
       }
-      function rackPt(L,N,P){return{x:rackX(L),ax:aisleXrack(L),y:rackY(N),z:rackZ(P),level:N};}
+      function rackPt(L,N,P){var ax=aisleXrack(L);return{x:ax,ax:ax,y:rackY(N),z:rackZ(P),level:N};}
       function floorPt(A,P){var r=A-1;var gx=(r%2===0)?SEC_X+lineX(r)-13.5:SEC_X+lineX(r)+13.5;
-        return{x:SEC_X+lineX(r),ax:gx,y:1.2,z:SEC_Z+posZ(P-1),level:1};}
+        return{x:gx,ax:gx,y:1.2,z:SEC_Z+posZ(P-1),level:1};}
       var CROSS_Z=rackZ(53); // pasillo central, corte 52-54
-      var END_Z_S=rackZ(2), END_Z_N=rackZ(98);
+      var END_Z_S=rackZ(1)-16, END_Z_N=rackZ(99)+16;
       function ruta(a,b){
         // 1) salir al pasillo de su racka  2) avanzar por ese pasillo hasta el pasillo central
         // 3) cruzar por el pasillo central  4) avanzar por el pasillo destino  5) entrar a la locación
         // cruzar por el pasillo transversal más cercano: sur, central o norte
-        var cruces=[END_Z_S,CROSS_Z,END_Z_N];
+        var cruces=[END_Z_S,rackZ(28),CROSS_Z,rackZ(77),END_Z_N];
         var cz=cruces[0],mejor=1e18;
         cruces.forEach(function(c){var d=Math.abs(a.z-c)+Math.abs(b.z-c);
           if(d<mejor){mejor=d;cz=c;}});
@@ -5616,8 +5616,8 @@ fijarIdioma('es');
           cinta.position.set(cx2,.5+tam-.05,cz2);paletCajas.add(cinta);
         }
         paletCajas.position.set(0,.45,5.4);g.add(paletCajas);p.palet=paletCajas;
-        g.scale.set(1.22,1.22,1.22);
-        var anilloPicker=new THREE.Mesh(new THREE.RingGeometry(3.4,4.1,40),
+        g.scale.set(0.88,0.88,0.88);
+        var anilloPicker=new THREE.Mesh(new THREE.RingGeometry(2.6,3.1,40),
           new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.85,side:THREE.DoubleSide}));
         anilloPicker.rotation.x=-Math.PI/2;anilloPicker.position.y=.18;g.add(anilloPicker);
         var luzPicker=new THREE.PointLight(0xffc94d,1.1,60);
