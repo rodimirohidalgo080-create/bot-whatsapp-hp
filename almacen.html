@@ -5671,13 +5671,16 @@ fijarIdioma('es');
             +r.st.map(function(st,k){return (k+1)+'. <b>'+st[0]+'</b> · '+st[1]+' · x'+st[2];}).join('<br>')
             +'<br>📦 Entrega en '+r.co;
           var ptsRuta=[];
-          r.st.forEach(function(st){
+          r.st.forEach(function(st,idxParada){
             var mR=/^R(\d+)-(\d+)-(\d+)$/.exec(st[0]),mR2=/^R(\d+)-(\d+)$/.exec(st[0]),mA=/^A(\d+)-(\d+)$/.exec(st[0]);
             var pt=mR?rackPt(+mR[1],+mR[2],+mR[3]):(mR2?rackPt(+mR2[1],1,+mR2[2]):(mA?floorPt(+mA[1],+mA[2]):null));
             if(!pt)return;
             var m=new THREE.Mesh(new THREE.SphereGeometry(2.2,18,14),
               new THREE.MeshStandardMaterial({color:0xf0a500,emissive:0x9a6200}));
             m.position.set(pt.x,Math.max(2,pt.y),pt.z);scene.add(m);marcadores.push(m);ptsRuta.push(pt);
+            var numParada=makeLabel(String(idxParada+1),{fontSize:72,scale:7,bg:'rgba(240,165,0,.95)',fg:'#0d2438'});
+            numParada.position.set(pt.x,Math.max(2,pt.y)+4.5,pt.z);
+            scene.add(numParada);marcadores.push(numParada);
             if(marcadores.length===1&&window.volarA)window.volarA(pt.x,pt.z,240);
           });
           if(ptsRuta.length>1){
