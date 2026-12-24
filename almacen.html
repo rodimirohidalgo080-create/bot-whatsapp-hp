@@ -5418,7 +5418,7 @@ fijarIdioma('es');
         return pts.filter(function(pt,i){return i===0||Math.hypot(pt.x-pts[i-1].x,pt.z-pts[i-1].z)>1.5;});
       }
       var datos=[
-        {n:'David soria',ini:'D',color:0x2ea043,css:'#2ea043',pl:'PL26122400004 · FedEx/SFP',carga:'5 pedidos · 5 productos',stops:[
+        {n:'David soria',ini:'D',color:0x2ea043,css:'#2ea043',pl:'PL26122400004 · FedEx/SFP',carga:'5 pedidos · 5 productos',cajas:5,stops:[
           {loc:'R05-02',pt:rackPt(5,1,2),hora:'16:46:24'},
           {loc:'R15-01-33',pt:rackPt(15,1,33),hora:'16:47:52'},
           {loc:'A05-01',pt:floorPt(5,1),hora:'16:49:22'},
@@ -5429,7 +5429,7 @@ fijarIdioma('es');
           {loc:'R13-01-06',pt:rackPt(13,1,6),hora:'17:13:17'},
           {loc:'R13-04-40',pt:rackPt(13,4,40),hora:'demo nivel 4'},
           {loc:'A06-11',pt:floorPt(6,11),hora:'—'}]},
-        {n:'Juanmiguel',ini:'J',color:0xe5534b,css:'#e5534b',pl:'PL26122400002 · FedEx',carga:'4 pedidos · ⚠ sin escaneo',stops:[
+        {n:'Juanmiguel',ini:'J',color:0x54487a,css:'#54487a',pl:'PL26122400002 · FedEx',carga:'4 pedidos · ⚠ sin escaneo',stops:[
           {loc:'Sin escaneo aún',pt:floorPt(9,8),hora:'—'},
           {loc:'R07-01-74',pt:rackPt(7,1,74),hora:'—'}]}
       ];
@@ -5593,12 +5593,24 @@ fijarIdioma('es');
         var beam=new THREE.Mesh(new THREE.ConeGeometry(.85,4.6,18,1,true),
           new THREE.MeshBasicMaterial({color:0xe5534b,transparent:true,opacity:.32,side:THREE.DoubleSide}));
         beam.position.set(2.15,2.35,3.6);beam.rotation.x=Math.PI/2.25;plat.add(beam);p.beam=beam;
-        // insignia con inicial sobre el chaleco
-        var badge=makeLabel(p.ini,{fontSize:72,scale:5.2,bg:'rgba(255,255,255,.95)',fg:'#0d2438'});
-        badge.position.set(0,3.55,1.75);plat.add(badge);
-        var lab=makeLabel(p.n,{fontSize:56,scale:17,bg:'rgba(10,26,41,.88)',fg:'#fff'});
-        lab.position.y=9.0;plat.add(lab);
         g.add(plat);p.plat=plat;
+        var paletCajas=new THREE.Group();
+        var nCajas=p.cajas||5;
+        var palet=new THREE.Mesh(new THREE.BoxGeometry(4.2,.45,4.2),
+          new THREE.MeshStandardMaterial({color:0xb08954,roughness:.8}));
+        palet.position.y=.25;paletCajas.add(palet);
+        var cols=Math.ceil(Math.sqrt(nCajas)),filas=Math.ceil(nCajas/cols);
+        var tam=Math.min(1.7,3.6/cols);
+        for(var ci=0;ci<nCajas;ci++){
+          var cx2=(ci%cols-(cols-1)/2)*(tam+.12),cz2=(Math.floor(ci/cols)-(filas-1)/2)*(tam+.12);
+          var caja=new THREE.Mesh(new THREE.BoxGeometry(tam,tam,tam),
+            new THREE.MeshStandardMaterial({color:0xc9a06b,roughness:.85}));
+          caja.position.set(cx2,.5+tam/2,cz2);paletCajas.add(caja);
+          var cinta=new THREE.Mesh(new THREE.BoxGeometry(tam+.04,.18,tam+.04),
+            new THREE.MeshStandardMaterial({color:0x8a6d2f,roughness:.7}));
+          cinta.position.set(cx2,.5+tam-.05,cz2);paletCajas.add(cinta);
+        }
+        paletCajas.position.set(0,.45,5.4);g.add(paletCajas);p.palet=paletCajas;
         g.position.set(p.path[0].x,0,p.path[0].z);scene.add(g);p.node=g;
         p.seg=0;p.t=0;p.pause=1;p.level=1;
         var card=document.createElement('div');
@@ -5691,8 +5703,8 @@ fijarIdioma('es');
             var dist=Math.hypot(b.x-a.x,b.z-a.z);
             p.t+=dt/Math.max(.8,dist/55);
             if(p.t>=1){p.t=0;p.seg++;
-              if(p.seg>=p.path.length-1){p.seg=0;p.pause=1.4;}
-              else if(p.path[p.seg].stop>=0)p.pause=1.8;}
+              if(p.seg>=p.path.length-1){p.seg=0;p.pause=1.4;if(p.palet){p.palet.position.set(0,.45,5.4);p.palet.rotation.y=0;}}
+              else if(p.path[p.seg].stop>=0)p.pause=(p.path[p.seg].stop===p.stops.length-1?4.2:1.8);}
           }
           var a2=p.path[p.seg],b2=p.path[Math.min(p.seg+1,p.path.length-1)];
           var e=p.pause>0?0:(p.t<.5?2*p.t*p.t:1-Math.pow(-2*p.t+2,2)/2);
@@ -5713,6 +5725,13 @@ fijarIdioma('es');
           p.card.querySelector('[data-nivel]').textContent=lv>1?('⬆ Nivel '+lv+' · cherry picker'):'Nivel 1 · piso';
           p.card.querySelector('[data-par]').textContent=(cur+1)+' de '+p.stops.length;
           p.card.querySelector('[data-sig]').textContent=p.stops[cur+1]?p.stops[cur+1].loc:'Última parada';
+          if(p.palet&&cur===p.stops.length-1&&p.pause>0){
+            var k=Math.max(0,Math.min(1,(4.2-p.pause)/4.2));
+            var kk=k*k*(3-2*k);
+            p.palet.position.z=5.4+kk*5.2;
+            p.palet.position.y=.45-kk*.28;
+            p.palet.rotation.y=kk*.1;
+          }
         });
       };
     })();
