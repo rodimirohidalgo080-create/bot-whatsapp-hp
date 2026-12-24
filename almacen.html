@@ -5665,20 +5665,31 @@ fijarIdioma('es');
         var marcadores=[];
         function limpiarMarcadores(){marcadores.forEach(function(m){scene.remove(m);});marcadores=[];}
         function verPasada(r){
-          limpiarMarcadores();
+          limpiarMarcadores();soloRastreado('__ninguno__');
           det.innerHTML='<b>'+r.pl+'</b> · '+r.pk+'<br>'+r.co+' / '+r.mo+' · '+r.pd+' pedidos · '+r.pr+' productos'
             +'<br>Creada '+r.cr+' · Finalizada '+r.fi+'<hr style="border-color:#2b4d6b">'
             +r.st.map(function(st,k){return (k+1)+'. <b>'+st[0]+'</b> · '+st[1]+' · x'+st[2];}).join('<br>')
             +'<br>📦 Entrega en '+r.co;
+          var ptsRuta=[];
           r.st.forEach(function(st){
             var mR=/^R(\d+)-(\d+)-(\d+)$/.exec(st[0]),mR2=/^R(\d+)-(\d+)$/.exec(st[0]),mA=/^A(\d+)-(\d+)$/.exec(st[0]);
             var pt=mR?rackPt(+mR[1],+mR[2],+mR[3]):(mR2?rackPt(+mR2[1],1,+mR2[2]):(mA?floorPt(+mA[1],+mA[2]):null));
             if(!pt)return;
             var m=new THREE.Mesh(new THREE.SphereGeometry(2.2,18,14),
               new THREE.MeshStandardMaterial({color:0xf0a500,emissive:0x9a6200}));
-            m.position.set(pt.x,Math.max(2,pt.y),pt.z);scene.add(m);marcadores.push(m);
+            m.position.set(pt.x,Math.max(2,pt.y),pt.z);scene.add(m);marcadores.push(m);ptsRuta.push(pt);
             if(marcadores.length===1&&window.volarA)window.volarA(pt.x,pt.z,240);
           });
+          if(ptsRuta.length>1){
+            var v3=[];ptsRuta.forEach(function(pt,i){
+              if(i>0){var prev=ptsRuta[i-1];
+                v3.push(new THREE.Vector3(prev.ax,2.2,prev.z),new THREE.Vector3(prev.ax,2.2,pt.z),
+                        new THREE.Vector3(pt.ax,2.2,pt.z));}
+              v3.push(new THREE.Vector3(pt.x,Math.max(2.2,pt.y),pt.z));});
+            var linea=new THREE.Line(new THREE.BufferGeometry().setFromPoints(v3),
+              new THREE.LineBasicMaterial({color:0xf0a500}));
+            scene.add(linea);marcadores.push(linea);
+          }
         }
         function filtrar(){
           var q=document.getElementById('fBuscar').value.trim().toUpperCase();
@@ -5701,9 +5712,21 @@ fijarIdioma('es');
         fPicker.onchange=filtrar;
         document.getElementById('fFecha').onchange=filtrar;
         filtrar();
-        sel.onchange=function(){mostrar(+sel.value);};
+        function soloRastreado(selP){
+          datos.forEach(function(q){
+            var vis=!selP||q===selP;
+            if(q.node)q.node.visible=vis;
+            q.card.style.display=vis?'':'none';
+          });
+        }
+        var btnTodos=document.createElement('button');
+        btnTodos.textContent='Ver todos los pickers';
+        btnTodos.style.cssText='margin-top:6px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold';
+        btnTodos.onclick=function(){soloRastreado(null);limpiarMarcadores();};
+        selPL.appendChild(btnTodos);
+        sel.onchange=function(){mostrar(+sel.value);soloRastreado(datos[+sel.value]);};
         datos.forEach(function(p,i){p.card.style.cursor='pointer';
-          p.card.onclick=function(){sel.value=i;mostrar(i);};});
+          p.card.onclick=function(){sel.value=i;mostrar(i);soloRastreado(p);};});
         mostrar(0);
       })();
       window.__pickerTick=function(dt){dt=dt*velRastreo;if(dt<=0)return;
