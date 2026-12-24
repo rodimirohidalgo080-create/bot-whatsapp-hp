@@ -5517,12 +5517,13 @@ fijarIdioma('es');
         var pts=p.path.map(function(pt){return new THREE.Vector3(pt.x,1.0,pt.z);});
         var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
           new THREE.LineBasicMaterial({color:p.color,transparent:true,opacity:.95}));
-        scene.add(line);
+        p.trail=new THREE.Group();p.trail.add(line);
         p.stops.forEach(function(st){
           var m=new THREE.Mesh(new THREE.SphereGeometry(1.5,16,12),
             new THREE.MeshStandardMaterial({color:0xf0a500,emissive:0x7a4d00}));
-          m.position.set(st.pt.x,Math.max(1.2,st.pt.y),st.pt.z);scene.add(m);
+          m.position.set(st.pt.x,Math.max(1.2,st.pt.y),st.pt.z);p.trail.add(m);
         });
+        p.trail.visible=false;scene.add(p.trail);
         // avatar: base + mástil cherry picker + plataforma + cuerpo + etiqueta
         var g=new THREE.Group();
         // Order picker: chasis, ruedas, horquillas y jaula de la plataforma
@@ -5624,7 +5625,7 @@ fijarIdioma('es');
         anilloPicker.rotation.x=-Math.PI/2;anilloPicker.position.y=.18;g.add(anilloPicker);
         var luzPicker=new THREE.PointLight(0xffc94d,1.1,60);
         luzPicker.position.y=14;g.add(luzPicker);
-        g.position.set(p.path[0].x,0,p.path[0].z);scene.add(g);p.node=g;
+        g.position.set(p.path[0].x,0,p.path[0].z);g.visible=false;scene.add(g);p.node=g;
         p.seg=0;p.t=0;p.pause=1;p.level=1;
         var card=document.createElement('div');
         card.style.cssText='background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+p.css+';border-radius:10px;padding:9px 11px;color:#eef3f7;font-size:12px;min-width:205px';
@@ -5632,7 +5633,7 @@ fijarIdioma('es');
           +'<br><span data-loc style="font-size:18px;font-weight:bold">'+p.stops[0].loc+'</span>'
           +'<br><span data-nivel>Nivel 1 · piso</span> · <span data-hora>'+p.stops[0].hora+'</span>'
           +'<br>Paradas <span data-par>1 de '+p.stops.length+'</span> · Siguiente: <span data-sig>'+(p.stops[1]?p.stops[1].loc:'—')+'</span>';
-        hud.appendChild(card);p.card=card;
+        card.style.display='none';hud.appendChild(card);p.card=card;
       });
       (function selectorPL(){
         var sel=document.getElementById('selRecorrido'),det=document.getElementById('detRecorrido');
@@ -5719,15 +5720,16 @@ fijarIdioma('es');
         filtrar();
         function soloRastreado(selP){
           datos.forEach(function(q){
-            var vis=!selP||q===selP;
+            var vis=!!selP&&q===selP;
             if(q.node)q.node.visible=vis;
+            if(q.trail)q.trail.visible=vis;
             q.card.style.display=vis?'':'none';
           });
         }
         var btnTodos=document.createElement('button');
         btnTodos.textContent='Ver todos los pickers';
         btnTodos.style.cssText='margin-top:6px;width:100%;padding:7px;border-radius:8px;border:1px solid #2b4d6b;background:#f0a500;color:#0d2438;cursor:pointer;font-weight:bold';
-        btnTodos.onclick=function(){soloRastreado(null);limpiarMarcadores();};
+        btnTodos.onclick=function(){soloRastreado(null);limpiarMarcadores();if(window.__verTodosVivos)window.__verTodosVivos();};
         selPL.appendChild(btnTodos);
 
         // ===== 1) REPLAY DEL DÍA · 3) MAPA DE CALOR · 6) DÍA COMPLETO =====
@@ -5866,7 +5868,7 @@ fijarIdioma('es');
         sel.onchange=function(){mostrar(+sel.value);soloRastreado(datos[+sel.value]);};
         datos.forEach(function(p,i){p.card.style.cursor='pointer';
           p.card.onclick=function(){sel.value=i;mostrar(i);soloRastreado(p);};});
-        mostrar(0);
+        soloRastreado('__ninguno__');
       })();
       // ===== EN VIVO: colector WeCharmer -> Firebase /rastreoPickers (cada 2 min) =====
       (function enVivo(){
@@ -5891,7 +5893,11 @@ fijarIdioma('es');
         var liveHud=document.createElement('div');
         liveHud.style.cssText='position:absolute;right:10px;bottom:10px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:96%;font-family:Arial,sans-serif';
         wrap.appendChild(liveHud);
-        var vivos={};var filtroLive=null;var huboLive=false;
+        var vivos={};var filtroLive=null;
+        function ocultarDemo(){window.__liveActivo=true;
+          datos.forEach(function(p){if(p.node)p.node.visible=false;if(p.trail)p.trail.visible=false;if(p.card)p.card.style.display='none';});}
+        ocultarDemo();
+        window.__verTodosVivos=function(){filtroLive=null;aplicarFiltro();ocultarDemo();};
         function crearNodo(p,css){
           var col=new THREE.Color(css);
           var g=new THREE.Group();
@@ -5946,7 +5952,8 @@ fijarIdioma('es');
           });
         }
         function procesar(d){
-          if(!d||!d.pls){box.textContent='⚪ En vivo: esperando primera lectura del colector…';return;}
+          ocultarDemo();
+          if(!d||!d.pls){box.style.borderColor='#2b4d6b';box.textContent='⚪ En vivo: esperando primera lectura del colector… (los de ayer no se muestran)';return;}
           var lista=arr(d.pls);
           var ts=d.actualizadoTs||(d.actualizado?Date.parse(d.actualizado):0);
           var edadMin=ts?Math.max(0,Math.round((Date.now()-ts)/60000)):999;
@@ -5956,12 +5963,9 @@ fijarIdioma('es');
             box.textContent='⚠ Datos viejos · actualizado '+hhmm+' (hace '+edadMin+' min) · '+lista.length+' PL en curso';
           }else{
             box.style.borderColor='#2ea043';
-            box.textContent='🟢 En vivo · actualizado '+hhmm+' · '+lista.length+' PL en curso';
+            box.textContent='🟢 En vivo · actualizado '+hhmm+' · '+lista.length+' PL en curso'+(lista.length?'':' — nadie picando ahorita');
           }
-          if(lista.length&&!huboLive){
-            huboLive=true;window.__liveActivo=true;
-            datos.forEach(function(p){if(p.node)p.node.visible=false;if(p.card)p.card.style.display='none';});
-          }
+          ocultarDemo();
           var vistos={};
           lista.forEach(function(p){
             var key=p.pl;if(!key)return;vistos[key]=1;
@@ -6019,7 +6023,7 @@ fijarIdioma('es');
         function cargar(){
           fetch(FB+'?t='+Date.now()).then(function(r){return r.json();})
             .then(procesar)
-            .catch(function(){box.textContent='⚠ En vivo: no se pudo leer el colector, reintentando…';});
+            .catch(function(){ocultarDemo();box.style.borderColor='#e5534b';box.textContent='⚠ En vivo: no se pudo leer el colector, reintentando… (los de ayer no se muestran)';});
         }
         cargar();setInterval(cargar,30000);
         var ultimoTick=performance.now();
