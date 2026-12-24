@@ -6094,7 +6094,7 @@ fijarIdioma('es');
         // solo tramos ortogonales (Manhattan): vertical u horizontal
         var x0=Math.min(xa,xb),x1=Math.max(xa,xb),z0=Math.min(za,zb),z1=Math.max(za,zb);
         for(var i=0;i<OBSTACULOS.length;i++){var o=OBSTACULOS[i];
-          if(x1>o.x0+HOLGURA&&x0<o.x1-HOLGURA&&z1>o.z0+HOLGURA&&z0<o.z1-HOLGURA)return false;}
+          if(x1>o.x0-HOLGURA&&x0<o.x1+HOLGURA&&z1>o.z0-HOLGURA&&z0<o.z1+HOLGURA)return false;}
         return true;
       }
       function ruta(a,b){
@@ -6118,25 +6118,30 @@ fijarIdioma('es');
           if(idx[k]==null){idx[k]=nodos.length;nodos.push({x:x,z:z});}return idx[k];}
         xList.forEach(function(x){zList.forEach(function(z){nodo(x,z);});});
         var ini=nodo(ax,a.z), fin=nodo(bx,b.z);
-        // Dijkstra con aristas ortogonales validadas contra obstáculos
+        // Dijkstra: aristas solo entre vecinos de la retícula de pasillos
+        // (un tramo largo pasa por los nodos intermedios con el mismo costo),
+        // cada arista validada contra obstáculos de racks Y locaciones A.
+        xList.sort(function(p,q){return p-q;});zList.sort(function(p,q){return p-q;});
+        var ady=nodos.map(function(){return[];});
+        function conectar(i,j){
+          var a=nodos[i],b=nodos[j];
+          if(!tramoLibre(a.x,a.z,b.x,b.z))return;
+          var d=Math.abs(b.x-a.x)+Math.abs(b.z-a.z);
+          ady[i].push([j,d]);ady[j].push([i,d]);}
+        xList.forEach(function(x,xi){zList.forEach(function(z,zi){
+          var i=idx[Math.round(x*100)+':'+Math.round(z*100)];
+          if(xi+1<xList.length)conectar(i,idx[Math.round(xList[xi+1]*100)+':'+Math.round(z*100)]);
+          if(zi+1<zList.length)conectar(i,idx[Math.round(x*100)+':'+Math.round(zList[zi+1]*100)]);});});
         var dist=[], prev=[], visto=[];
         for(var i=0;i<nodos.length;i++){dist.push(Infinity);prev.push(-1);visto.push(false);}
         dist[ini]=0;
-        var porX={}, porZ={};
-        nodos.forEach(function(n,i){
-          var kx=Math.round(n.x*100), kz=Math.round(n.z*100);
-          (porX[kx]=porX[kx]||[]).push(i);(porZ[kz]=porZ[kz]||[]).push(i);});
         for(var it=0;it<nodos.length;it++){
           var u=-1,du=Infinity;
           for(var i2=0;i2<nodos.length;i2++)if(!visto[i2]&&dist[i2]<du){du=dist[i2];u=i2;}
           if(u<0||u===fin)break;
           visto[u]=true;
-          var nu=nodos[u];
-          var vecinos=(porX[Math.round(nu.x*100)]||[]).concat(porZ[Math.round(nu.z*100)]||[]);
-          for(var vi=0;vi<vecinos.length;vi++){var v=vecinos[vi];if(v===u||visto[v])continue;
-            var nv=nodos[v];
-            if(!tramoLibre(nu.x,nu.z,nv.x,nv.z))continue;
-            var nd=du+Math.abs(nv.x-nu.x)+Math.abs(nv.z-nu.z);
+          for(var vi=0;vi<ady[u].length;vi++){var v=ady[u][vi][0];if(visto[v])continue;
+            var nd=du+ady[u][vi][1];
             if(nd<dist[v]-1e-9){dist[v]=nd;prev[v]=u;}}
         }
         var camino=[];
