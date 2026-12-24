@@ -5212,7 +5212,7 @@ fijarIdioma('es');
       (rc.est ? rackOp : rackTr).push(rc);
     }
     var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOp.length));
-    var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, rackTr.length));
+    var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.07, depthWrite: false }), Math.max(1, rackTr.length));
     rackOpMesh.userData.cells = rackOp; rackTrMesh.userData.cells = rackTr;
     scene.add(rackOpMesh); scene.add(rackTrMesh);
     rackOp.forEach(function (cell, ix) {
@@ -5238,7 +5238,7 @@ fijarIdioma('es');
           frentes.forEach(function (frente) { for (var nv = 0; nv <= 5; nv++) beams.push([frente, 0.35 + nv * 3.4]); });
         });
       });
-      var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.65 }), beams.length);
+      var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.65, transparent: true, opacity: 0.35, depthWrite: false }), beams.length);
       beams.forEach(function (bm3, ix) {
         dummy.rotation.set(0, 0, 0); dummy.position.set(bm3[0], bm3[1], SEC_Z - 12.26); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         beamMesh.setMatrixAt(ix, dummy.matrix);
@@ -5248,7 +5248,7 @@ fijarIdioma('es');
       grupos.forEach(function (gr) {
         [-4.6, 4.6].forEach(function (ox) { [-190, -95, 0, 95, 190].forEach(function (oz) { postes.push([gr.c + ox, SEC_Z - 12.26 + oz]); }); });
       });
-      var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 17.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7 }), postes.length);
+      var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 17.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7, transparent: true, opacity: 0.35, depthWrite: false }), postes.length);
       postes.forEach(function (pt, ix) {
         dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 8.9, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         postMesh.setMatrixAt(ix, dummy.matrix);
@@ -5261,7 +5261,7 @@ fijarIdioma('es');
           frentes.forEach(function (fx) { for (var pz = 5; pz <= 97; pz += 8) frontales.push([fx, SEC_Z + (pz - 53) * (404.5 / 99)]); });
         });
       });
-      var frontMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 17.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7 }), frontales.length);
+      var frontMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 17.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x4a6f96, roughness: 0.7, transparent: true, opacity: 0.35, depthWrite: false }), frontales.length);
       frontales.forEach(function (pt, ix) {
         dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 8.9, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         frontMesh.setMatrixAt(ix, dummy.matrix);
