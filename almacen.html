@@ -5429,6 +5429,7 @@ fijarIdioma('es');
       camera.lookAt(cam.tx, cam.ty, cam.tz);
     }
     function volarA(tx, tz, dist, az, pol) { camGoal = { tx: tx, ty: 0, tz: tz, dist: dist || 300, az: az != null ? az : cam.az, pol: pol != null ? pol : 0.95 }; }
+    window.volarA = volarA;
     window.irVista = function (v) {
       tourSalir();
       if (v === 'general') volarA(0, 10, 780, 0.65, 0.92);
@@ -5863,7 +5864,8 @@ fijarIdioma('es');
             new THREE.MeshBasicMaterial({color:0xffc94d,transparent:true,opacity:.95,side:THREE.DoubleSide}));
           anillo.rotation.x=-Math.PI/2;anillo.position.y=.2;g.add(anillo);
           var luz=new THREE.PointLight(0xffc94d,1.2,65);luz.position.y=14;g.add(luz);
-          g.scale.set(0.95,0.95,0.95);g.visible=false;scene.add(g);
+          var labRuta=makeLabel('▶ RECORRIENDO',{fontSize:52,scale:9,bg:'rgba(240,165,0,.95)',fg:'#0d2438'});labRuta.position.y=13;g.add(labRuta);
+          g.scale.set(1.3,1.3,1.3);g.visible=false;scene.add(g);
           return {node:g,plat:plat,mast:mast};
         })();
         var rutaAnim={pts:[],seg:0,t:0,pause:0,sig:''};
@@ -5893,17 +5895,19 @@ fijarIdioma('es');
           if(!b){rutaAnim.seg=0;rutaAnim.t=0;rutaAnim.pause=2.5;
             minito.node.position.set(rutaAnim.pts[0].x,0,rutaAnim.pts[0].z);return;}
           var dist=Math.max(1,Math.hypot(b.x-a.x,b.z-a.z));
-          rutaAnim.t+=dt*55/dist;
+          rutaAnim.t+=dt*90/dist;
           if(rutaAnim.t>=1){
             rutaAnim.t=0;rutaAnim.seg++;
             minito.node.position.set(b.x,0,b.z);
-            if(b.stop)rutaAnim.pause=1.6;
+            if(b.stop)rutaAnim.pause=1.2;
             if(rutaAnim.seg>=rutaAnim.pts.length-1)rutaAnim.pause=3;
           }else{
             var x=a.x+(b.x-a.x)*rutaAnim.t,z=a.z+(b.z-a.z)*rutaAnim.t;
             minito.node.position.set(x,0,z);
             if(dist>1)minito.node.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
           }
+          if(window.__camModo==='libre'&&window.volarA)
+            window.volarA(minito.node.position.x,minito.node.position.z,235);
           var yObj=b.stop?Math.max(1.2,b.y):1.2;
           minito.plat.position.y+=(yObj-minito.plat.position.y)*Math.min(1,dt*2.2);
           minito.mast.scale.y=minito.plat.position.y;minito.mast.position.y=minito.plat.position.y/2;
@@ -5933,7 +5937,7 @@ fijarIdioma('es');
         }
         var replayTimer=null;
         function pintarReplay(min){
-          limpiarMarcadores();soloRastreado('__ninguno__');
+          limpiarMarcadores();soloRastreado('__ninguno__');if(window.__pararRuta)window.__pararRuta();
           var hh=String(Math.floor(min/60)).padStart(2,'0'),mm=String(min%60).padStart(2,'0');
           document.getElementById('relojDia').textContent=hh+':'+mm;
           var activos=0,escaneos=0;
@@ -5968,7 +5972,7 @@ fijarIdioma('es');
           },220);
         };
         document.getElementById('btnCalor').onclick=function(){
-          limpiarMarcadores();soloRastreado('__ninguno__');
+          limpiarMarcadores();soloRastreado('__ninguno__');if(window.__pararRuta)window.__pararRuta();
           var cuenta={};
           PASADAS.forEach(function(r){r.st.forEach(function(st){cuenta[st[0]]=(cuenta[st[0]]||0)+1;});});
           var locs=Object.keys(cuenta).sort(function(a,b){return cuenta[b]-cuenta[a];});
@@ -5987,7 +5991,7 @@ fijarIdioma('es');
         document.getElementById('btnDiaCompleto').onclick=function(){
           var pk=fPicker.value;
           if(!pk){document.getElementById('extraInfo').textContent='Elige primero un picker en el filtro de arriba 👆';return;}
-          limpiarMarcadores();soloRastreado('__ninguno__');
+          limpiarMarcadores();soloRastreado('__ninguno__');if(window.__pararRuta)window.__pararRuta();
           var suyas=PASADAS.filter(function(r){return r.pk===pk;});
           var paradas=0,pedidos=0;
           suyas.forEach(function(r,ri){
@@ -6173,7 +6177,7 @@ fijarIdioma('es');
               vivos[k].card.style.outline=(filtroLive===k?'3px solid #f0a500':'none');
             }
           });
-          if(filtroLive&&vivos[filtroLive])pintarRutaViva(vivos[filtroLive]);else{limpiarRutaViva();if(window.__pararRuta)window.__pararRuta();}
+          if(filtroLive&&vivos[filtroLive])pintarRutaViva(vivos[filtroLive]);else{limpiarRutaViva();if(!filtroLive&&window.__pararRuta)window.__pararRuta();}
         }
         window.__ocultarVivos=function(){filtroLive='__ninguno__';aplicarFiltro();
           var sel=document.getElementById('selRecorrido');if(sel)sel.value='';};
