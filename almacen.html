@@ -6402,7 +6402,7 @@ fijarIdioma('es');
             .then(procesar)
             .catch(function(){ocultarDemo();box.style.borderColor='#e5534b';box.textContent=L('enVivoError');});
         }
-        cargar();setInterval(cargar,30000);
+        cargar();setInterval(cargar,8000);
         var ultimoTick=performance.now();
         setInterval(function(){
           var now=performance.now(),dt=Math.min(.1,(now-ultimoTick)/1000)*Math.max(velRastreo,.25);
