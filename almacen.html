@@ -5829,6 +5829,7 @@ fijarIdioma('es');
         filtrar();
         function soloRastreado(selP){
           window.__demoCamSel=(selP&&selP.node)?selP:null;
+          if(selP==='__ninguno__'&&window.__ocultarVivos)window.__ocultarVivos();
           datos.forEach(function(q){
             var vis=!!selP&&q===selP;
             if(q.node)q.node.visible=vis;
@@ -6018,7 +6019,7 @@ fijarIdioma('es');
         function ocultarDemo(){window.__liveActivo=true;
           datos.forEach(function(p){if(p.node)p.node.visible=false;if(p.trail)p.trail.visible=false;if(p.card)p.card.style.display='none';});}
         ocultarDemo();
-        window.__verTodosVivos=function(){filtroLive=null;aplicarFiltro();ocultarDemo();};
+        window.__verTodosVivos=function(){window.__selVivo(null,false);ocultarDemo();};
         window.__aplicarSeccion3D=function(){aplicarFiltro();if(window.__seccion!=='vivo')ocultarDemo();};
         function crearNodo(p,css){
           var col=new THREE.Color(css);
@@ -6066,15 +6067,55 @@ fijarIdioma('es');
             v.paletG.add(caja);
           }
         }
+        var rutaViva=[];
+        function limpiarRutaViva(){rutaViva.forEach(function(m){scene.remove(m);});rutaViva=[];}
+        function pintarRutaViva(v){
+          limpiarRutaViva();if(!v||!v.paradasData)return;
+          var pts=[];
+          v.paradasData.forEach(function(st,i){
+            var pt=ptLoc(st.loc);if(!pt)return;pts.push(pt);
+            var m=new THREE.Mesh(new THREE.SphereGeometry(2.2,18,14),
+              new THREE.MeshStandardMaterial({color:0xf0a500,emissive:0x9a6200}));
+            m.position.set(pt.x,Math.max(2,pt.y),pt.z);scene.add(m);rutaViva.push(m);
+            var num=makeLabel(String(i+1),{fontSize:72,scale:7,bg:'rgba(240,165,0,.95)',fg:'#0d2438'});
+            num.position.set(pt.x,Math.max(2,pt.y)+4.5,pt.z);scene.add(num);rutaViva.push(num);
+          });
+          if(pts.length>1){
+            var v3=[];
+            pts.forEach(function(pt,i){
+              if(i>0){var prev=pts[i-1];
+                v3.push(new THREE.Vector3(prev.ax,2.2,prev.z),new THREE.Vector3(prev.ax,2.2,pt.z),
+                        new THREE.Vector3(pt.ax,2.2,pt.z));}
+              v3.push(new THREE.Vector3(pt.x,Math.max(2.2,pt.y),pt.z));});
+            var linea=new THREE.Line(new THREE.BufferGeometry().setFromPoints(v3),
+              new THREE.LineBasicMaterial({color:0xffc94d}));
+            scene.add(linea);rutaViva.push(linea);
+          }
+        }
         function aplicarFiltro(){
           Object.keys(vivos).forEach(function(k){
             var vis=window.__seccion==='vivo'&&(!filtroLive||filtroLive===k);
             vivos[k].node.visible=vis;
-            if(vivos[k].card)vivos[k].card.style.display=vis?'':'none';
+            if(vivos[k].card){
+              vivos[k].card.style.display=window.__seccion==='vivo'?'':'none';
+              vivos[k].card.style.outline=(filtroLive===k?'3px solid #f0a500':'none');
+            }
           });
+          if(filtroLive&&vivos[filtroLive])pintarRutaViva(vivos[filtroLive]);else limpiarRutaViva();
         }
+        window.__ocultarVivos=function(){filtroLive='__ninguno__';aplicarFiltro();
+          var sel=document.getElementById('selRecorrido');if(sel)sel.value='';};
+        window.__selVivo=function(k,volar){
+          filtroLive=k||null;aplicarFiltro();
+          var sel=document.getElementById('selRecorrido');if(sel)sel.value=k||'';
+          var det=document.getElementById('detRecorrido');
+          if(det)det.innerHTML=(k&&vivos[k]&&vivos[k].infoHtml)?vivos[k].infoHtml:'';
+          if(k&&volar&&vivos[k]&&window.__camModo==='libre'&&window.volarA)
+            window.volarA(vivos[k].node.position.x,vivos[k].node.position.z,240);
+        };
         // La cámara (dron/tercera/primera) sigue al vivo seleccionado o al primero en curso
         window.__vivosCam=function(){
+          if(filtroLive==='__ninguno__')return null;
           if(filtroLive&&vivos[filtroLive]&&vivos[filtroLive].node.visible)return vivos[filtroLive];
           var ks=Object.keys(vivos).sort();
           for(var i=0;i<ks.length;i++)if(vivos[ks[i]].node.visible)return vivos[ks[i]];
@@ -6124,11 +6165,16 @@ fijarIdioma('es');
               v.card=document.createElement('div');
               v.card.style.cssText='pointer-events:auto;background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+css+';border-radius:12px;padding:9px 11px;color:#eef3f7;font-size:12px;line-height:1.5;min-width:190px;cursor:pointer';
               v.card.onclick=(function(k){return function(){
-                filtroLive=(filtroLive===k?null:k);aplicarFiltro();
-                if(filtroLive&&window.__camModo==='libre'&&window.volarA)window.volarA(vivos[k].node.position.x,vivos[k].node.position.z,240);
+                window.__selVivo(filtroLive===k?null:k,true);
               };})(key);
               liveHud.appendChild(v.card);
             }
+            v.paradasData=paradas;
+            v.infoHtml='<b>'+(p.recolector||'Sin recolector')+'</b> · '+p.pl+'<br>'
+              +(p.empresa||'')+(p.canal?' / '+p.canal:'')+' · '+(p.pedidos!=null?p.pedidos+' pedidos':'')+' · carga '+piezas+' pzs'
+              +'<hr style="border-color:#2b4d6b">'
+              +(paradas.length?paradas.map(function(st,k){return (k+1)+'. <b>'+st.loc+'</b> · '+(st.hora||'')+' · x'+(st.cantidad||1);}).join('<br>'):'⚠ Sin escaneo aún')
+              +(pend.length?'<br><span style="color:#9fc3dd">Pendientes: '+pend.map(function(x){return x.loc;}).join(' · ')+'</span>':'');
             var ini=String(p.recolector||'?').trim().charAt(0).toUpperCase();
             var sig=pend.length?String(pend[0].loc||'—'):'—';
             v.card.innerHTML='<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:'+css+';align-items:center;justify-content:center;font-weight:bold;color:#0d2438">'+ini+'</span> '
@@ -6148,7 +6194,28 @@ fijarIdioma('es');
               delete vivos[k];
             }
           });
+          if(filtroLive&&filtroLive!=='__ninguno__'&&!vivos[filtroLive])filtroLive=null;
+          var sel=document.getElementById('selRecorrido');
+          if(sel){
+            var firma=lista.map(function(x){return x.pl;}).join('|');
+            if(sel.getAttribute('data-firma')!==firma){
+              sel.setAttribute('data-firma',firma);
+              sel.innerHTML='';
+              var o0=document.createElement('option');o0.value='';
+              o0.textContent='Todas las PL en curso ('+lista.length+')';sel.appendChild(o0);
+              lista.forEach(function(x){
+                var o=document.createElement('option');o.value=x.pl;
+                o.textContent=x.pl+' — '+(x.recolector||'Sin recolector');sel.appendChild(o);
+              });
+            }
+            sel.value=(filtroLive&&filtroLive!=='__ninguno__')?filtroLive:'';
+            sel.onchange=function(){window.__selVivo(sel.value||null,true);};
+          }
           aplicarFiltro();
+          if(filtroLive&&vivos[filtroLive]){
+            var det=document.getElementById('detRecorrido');
+            if(det)det.innerHTML=vivos[filtroLive].infoHtml||'';
+          }
         }
         function cargar(){
           fetch(FB+'?t='+Date.now()).then(function(r){return r.json();})
