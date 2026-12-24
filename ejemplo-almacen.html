@@ -381,13 +381,47 @@ window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo
     .podio .avatar{width:42px;height:42px;} .podio-lugar.p1 .avatar{width:48px;height:48px;}
   }
 
+
+  /* ===== HIGO LA01 destacado + selector de almacén (Rodimiro 2026-12-24) ===== */
+  .marcaWeCharmer { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .wc-logo { color:#1677ff; font-size:24px; font-weight:700; letter-spacing:.2px; line-height:1; }
+  .wc-badge { background:#1677ff; color:#fff; font-size:16px; font-weight:700; border-radius:4px; padding:5px 12px; line-height:1.2; white-space:nowrap; }
+  .wc-nuestro { color:#434343; font-size:13px; font-weight:600; background:#e6f4ff; border:1px solid #91caff; border-radius:4px; padding:4px 10px; white-space:nowrap; }
+  .wc-titulo { border-left:1px solid #e5e7eb; padding-left:12px; }
+  .selAlmacenWrap { display:flex; align-items:center; gap:7px; margin-left:auto; }
+  .selAlmacenWrap label { color:#6b7280; font-size:13px; font-weight:600; }
+  #selAlmacen { background:#fff; border:1px solid #d9d9d9; border-radius:4px; color:#262626; font-size:14px; font-weight:600; padding:6px 10px; cursor:pointer; max-width:240px; }
+  #selAlmacen:focus { outline:none; border-color:#1677ff; box-shadow:0 0 0 2px rgba(22,119,255,.15); }
+  .idiomas { margin-left:0; }
+  #avisoAlmacen { display:none; margin:16px; background:#fff; border:1px solid #ffe58f; border-left:4px solid #faad14; border-radius:4px; padding:18px 20px; color:#262626; font-size:16px; line-height:1.55; }
+  #avisoAlmacen b { color:#ad6800; }
+  body.almacen-sin-datos #avisoAlmacen { display:block; }
+  body.almacen-sin-datos .stats, body.almacen-sin-datos details.prop, body.almacen-sin-datos .busca,
+  body.almacen-sin-datos #escenaWrap, body.almacen-sin-datos #prodBox, body.almacen-sin-datos #pie,
+  body.almacen-sin-datos #tOtras, body.almacen-sin-datos #chipsZonas, body.almacen-sin-datos footer,
+  body.almacen-sin-datos #enVivoBox, body.almacen-sin-datos #camBox, body.almacen-sin-datos #liveHud,
+  body.almacen-sin-datos #hudPickers, body.almacen-sin-datos #velBox, body.almacen-sin-datos #selPL { display:none !important; }
+  @media (max-width:760px){
+    .wc-logo{font-size:20px;} .wc-badge{font-size:14px; padding:4px 9px;}
+    .wc-titulo{border-left:none; padding-left:0;}
+    .selAlmacenWrap{margin-left:0;} #selAlmacen{max-width:190px;}
+  }
 </style>
 </head>
 <body>
 <header>
-  <div>
+  <div class="marcaWeCharmer">
+    <span class="wc-logo">WeCharmer</span>
+    <span class="wc-badge" id="badgeAlmacen">HIGO [美西LA01仓]</span>
+    <span class="wc-nuestro" id="tNuestroAlmacen">Nuestro almacén</span>
+  </div>
+  <div class="wc-titulo">
     <h1 id="tTitulo">Almacén</h1>
     <div class="sub" id="tSub">Inventario e información de rackas</div>
+  </div>
+  <div class="selAlmacenWrap">
+    <label for="selAlmacen" id="lblSelAlmacen">Almacén</label>
+    <select id="selAlmacen" onchange="aplicarAlmacen(this.value)"></select>
   </div>
   <div class="idiomas">
     <button id="btnES" class="on" onclick="fijarIdioma('es')">Español</button>
@@ -401,10 +435,11 @@ window.__seccion=(/almacen-vivo/.test(location.pathname)||location.hash==='#vivo
   <button id="tabVivo" onclick="cambiarSeccion('vivo')">🟢 Almacén en Vivo</button>
   <button id="tabProduccion" onclick="cambiarSeccion('produccion')">📊 Producción de Hoy</button>
 </div>
+<div id="avisoAlmacen" role="status"></div>
 <script>
 function cambiarSeccion(sec){
   window.__seccion=sec;
-  document.body.className='seccion-'+sec;
+  document.body.className='seccion-'+sec+(window.__almacenSinDatos?' almacen-sin-datos':'');
   document.getElementById('tabAlmacen').className=sec==='almacen'?'on':'';
   document.getElementById('tabVivo').className=sec==='vivo'?'on':'';
   document.getElementById('tabProduccion').className=sec==='produccion'?'on':'';
@@ -422,6 +457,31 @@ function cambiarSeccion(sec){
   if(window.__aplicarSeccion3D)window.__aplicarSeccion3D();
   window.dispatchEvent(new Event('resize'));
 }
+/* Selector de almacén: HIGO LA01 es el nuestro; los demás se agregan a ALMACENES cuando el jefe pida sus datos */
+var ALMACENES=[{codigo:'HIGO-LA01',nombre:'HIGO [美西LA01仓]',nuestro:true}];
+window.ALMACENES=ALMACENES;
+function almacenActual(){var c=document.getElementById('selAlmacen').value;for(var i=0;i<ALMACENES.length;i++)if(ALMACENES[i].codigo===c)return ALMACENES[i];return ALMACENES[0];}
+function llenarSelAlmacen(){var sel=document.getElementById('selAlmacen');sel.innerHTML='';ALMACENES.forEach(function(a){var o=document.createElement('option');o.value=a.codigo;o.textContent=a.nombre;sel.appendChild(o);});}
+function textoAvisoAlmacen(a){var zh=document.getElementById('btnZH').classList.contains('on');
+  return zh?('<b>'+a.nombre+'</b> 的数据尚未接入 — 老板需要时再开通。为避免混淆，不显示 HIGO LA01 的数据。')
+           :('Datos de <b>'+a.nombre+'</b> aún no conectados — se activan cuando el jefe los pida. No se muestran datos de HIGO LA01 para no mezclar almacenes.');}
+function aplicarAlmacen(codigo){var a=null;for(var i=0;i<ALMACENES.length;i++)if(ALMACENES[i].codigo===codigo)a=ALMACENES[i];
+  if(!a)a=ALMACENES[0];
+  document.getElementById('selAlmacen').value=a.codigo;
+  document.getElementById('badgeAlmacen').textContent=a.nombre;
+  document.getElementById('tNuestroAlmacen').style.display=a.nuestro?'':'none';
+  window.__almacenSinDatos=!a.nuestro;
+  document.body.classList.toggle('almacen-sin-datos',window.__almacenSinDatos);
+  document.getElementById('avisoAlmacen').innerHTML=textoAvisoAlmacen(a);
+  try{localStorage.setItem('ejemplo_almacen',a.codigo);}catch(e){}
+  window.dispatchEvent(new Event('resize'));}
+window.__idiomaAlmacen=function(){var zh=document.getElementById('btnZH').classList.contains('on');
+  document.getElementById('tNuestroAlmacen').textContent=zh?'我们的仓库':'Nuestro almacén';
+  document.getElementById('lblSelAlmacen').textContent=zh?'仓库':'Almacén';
+  document.getElementById('avisoAlmacen').innerHTML=textoAvisoAlmacen(almacenActual());};
+document.addEventListener('DOMContentLoaded',function(){llenarSelAlmacen();
+  var guardado=null;try{guardado=localStorage.getItem('ejemplo_almacen');}catch(e){}
+  aplicarAlmacen(guardado||'HIGO-LA01');});
 document.addEventListener('DOMContentLoaded',function(){cambiarSeccion(window.__seccion||'almacen');});
 </script>
 
@@ -5474,6 +5534,7 @@ function fijarIdioma(idi) {
   cerrarInfo();
   if (window.__idiomaRastreo) window.__idiomaRastreo();
   if (window.__idiomaProduccion) window.__idiomaProduccion();
+  if (window.__idiomaAlmacen) window.__idiomaAlmacen();
 }
 fijarIdioma('es');
 </script>
