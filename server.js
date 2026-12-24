@@ -1773,7 +1773,7 @@ var servidor = http.createServer(function (req, res) {
     return;
   }
 
-  if (req.method === 'GET' && (ruta === '/almacen' || ruta === '/almacen.html')) {
+  if (req.method === 'GET' && (ruta === '/almacen' || ruta === '/almacen.html' || ruta === '/almacen-vivo' || ruta === '/almacen-vivo.html')) { // dos ventanas, un solo archivo: /almacen inventario, /almacen-vivo solo rastreo de pickers
     if (PAGINA_ALMACEN) {
       enviarPagina(req, res, PAGINA_ALMACEN);
     } else {

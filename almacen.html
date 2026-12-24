@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Sistema de Almacén 3D — H&P</title>
+<title>Almacén — H&P</title>
+<script>window.MODO_VIVO=/almacen-vivo/.test(location.pathname)||/[?&]vivo=1/.test(location.search);if(window.MODO_VIVO)document.title="Almacén en Vivo — H&P";</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -12,7 +13,7 @@
   header img { height: 38px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
   header h1 { font-size: 19px; letter-spacing: .3px; font-weight: 700; }
   header .sub { color: #93a9bc; font-size: 12px; }
-  .idiomas { margin-left: auto; display: flex; gap: 6px; }
+  .idiomas { margin-left: 0; display: flex; gap: 6px; }
   .idiomas button { background: rgba(255,255,255,.06); color: #dbe7f1; border: 1px solid rgba(255,255,255,.25); padding: 5px 13px; border-radius: 999px; font-size: 13.5px; cursor: pointer; }
   .idiomas button.on { background: #f0a500; color: #1a1a1a; border-color: #f0a500; font-weight: 700; }
   .stats { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 14px 0; }
@@ -35,7 +36,7 @@
   .toolbar input[type=range] { width: 80px; }
   .leyenda { position: absolute; left: 8px; bottom: 8px; background: rgba(10,26,41,.88); border: 1px solid rgba(255,255,255,.22); border-radius: 9px; padding: 6px 11px; display: flex; gap: 13px; flex-wrap: wrap; font-size: 12px; color: #c9d8e4; z-index: 5; }
   .leyenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-  #infoCard { position: absolute; right: 10px; bottom: 10px; width: 320px; max-width: 92%; max-height: 78%; overflow-y: auto; background: rgba(8,22,36,.96); border: 1px solid #f0a500; border-radius: 12px; padding: 12px 14px; display: none; z-index: 6; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  #infoCard { position: absolute; right: 10px; bottom: 10px; width: 320px; max-width: 92%; max-height: 78%; overflow-y: auto; background: rgba(8,22,36,.96); border: 1px solid #f0a500; border-radius: 12px; padding: 12px 14px; display: none; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
   #infoCard h3 { color: #ffc94d; font-size: 16.5px; display: flex; justify-content: space-between; align-items: center; }
   #infoCard h3 button { background: none; border: none; color: #93a9bc; font-size: 18px; cursor: pointer; }
   .chip-est { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2.5px 10px; margin: 6px 0; }
@@ -57,6 +58,12 @@
   .chips button { background: #0f2740; color: #dbe7f1; border: 1px solid #21486e; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; }
   footer { padding: 0 14px 8px; color: #6e879c; font-size: 11.5px; }
   #err3d { display: none; position: absolute; inset: 0; background: #0a1a29; color: #fff; padding: 30px; font-size: 16px; z-index: 9; }
+  .ventanaLink { margin-left: auto; background: #f0a500; color: #1a1a1a; font-weight: 800; text-decoration: none; padding: 8px 16px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+  .ventanaLink:hover { background: #ffc94d; }
+  /* Almacén en Vivo = SOLO rastreo de pickers: sin inventario ni info de rackas estorbando */
+  body.vivo .stats, body.vivo details.prop, body.vivo .busca, body.vivo #pie, body.vivo #tOtras, body.vivo #chipsZonas, body.vivo footer, body.vivo .leyenda, body.vivo #btnTour { display: none !important; }
+  body.vivo #infoCard { display: none !important; }
+  body.vivo #escenaWrap { margin-bottom: 12px; }
   @media (max-width: 760px) { header h1 { font-size: 16px; } #infoCard { width: auto; left: 10px; } }
 </style>
 </head>
@@ -66,6 +73,7 @@
     <h1 id="tTitulo">Sistema de Almacén</h1>
     <div class="sub" id="tSub">Simulación tipo WeCharmer con rastreo de folios por caja</div>
   </div>
+  <a id="linkVentana" class="ventanaLink" href="/almacen-vivo">🟢 Almacén en Vivo →</a>
   <div class="idiomas">
     <button id="btnES" class="on" onclick="fijarIdioma('es')">Español</button>
     <button id="btnZH" onclick="fijarIdioma('zh')">中文</button>
@@ -5038,8 +5046,13 @@ function fijarIdioma(idi) {
   IDIOMA = idi;
   document.getElementById('btnES').className = idi === 'es' ? 'on' : '';
   document.getElementById('btnZH').className = idi === 'zh' ? 'on' : '';
-  document.getElementById('tTitulo').textContent = L('titulo');
-  document.getElementById('tSub').textContent = L('sub');
+  var vivo = !!window.MODO_VIVO;
+  document.body.classList.toggle('vivo', vivo);
+  document.getElementById('tTitulo').textContent = vivo ? (idi === 'zh' ? '仓库实时拣货' : 'Almacén en Vivo') : (idi === 'zh' ? L('titulo') : 'Almacén');
+  document.getElementById('tSub').textContent = vivo ? (idi === 'zh' ? '仅拣货员实时跟踪 · 每 2 分钟更新' : 'Solo rastreo de pickers · se actualiza cada 2 minutos') : L('sub');
+  document.title = (vivo ? 'Almacén en Vivo' : 'Almacén') + ' — H&P';
+  var lv = document.getElementById('linkVentana');
+  if (lv) { lv.href = vivo ? '/almacen' : '/almacen-vivo'; lv.textContent = vivo ? '← Almacén' : '🟢 Almacén en Vivo →'; }
   document.getElementById('tLoc').textContent = L('loc');
   document.getElementById('tPzs').textContent = L('pzs');
   document.getElementById('tFrz').textContent = L('frz');
@@ -5285,7 +5298,7 @@ fijarIdioma('es');
       var bordes = [], guiones = [];
       function banda(w, d, x, z, mat) {
         var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
-        m.rotation.x = -Math.PI / 2; m.position.set(x, 0.055, z); scene.add(m); return m;
+        m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); m.renderOrder = -2; m.raycast = function () {}; scene.add(m); return m;
       }
       function pasilloLargo(cx, w) {
         banda(w, LARGO, cx, ZC, matPiso);
@@ -5330,11 +5343,11 @@ fijarIdioma('es');
         var mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1),
           new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: op, depthWrite: false }), lista.length);
         lista.forEach(function (r, ix) {
-          dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.position.set(r[0], 0.085, r[1]);
+          dummy.rotation.set(-Math.PI / 2, 0, 0); dummy.position.set(r[0], 0.045, r[1]);
           dummy.scale.set(r[2], r[3], 1); dummy.updateMatrix(); mesh.setMatrixAt(ix, dummy.matrix);
         });
         dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
-        scene.add(mesh);
+        mesh.renderOrder = -1; mesh.raycast = function () {}; scene.add(mesh);
       }
       instanciar(bordes, 0xd9a40a, 0.4);
       instanciar(guiones, 0x9fc3dd, 0.32);
@@ -5458,7 +5471,7 @@ fijarIdioma('es');
     var last = performance.now();
     
     /* ===== CAPA DE RASTREO DE PICKERS (prototipo, no cambia el diseño) ===== */
-    (function rastreoPickers(){
+    (function rastreoPickers(){ if(!window.MODO_VIVO) return; // Almacén = inventario/info; rastreo solo en Almacén en Vivo
       // Pasillo real de cada racka: entre parejas, nunca dentro de la racka
       function aisleXrack(L){
         if(L<=14){var pr=Math.floor((L-1)/2);var centro=-227.5+4.75+pr*15.195;
@@ -5511,7 +5524,7 @@ fijarIdioma('es');
       ];
       // HUD con el mismo estilo del almacén
       var hud=document.createElement('div');
-      hud.style.cssText='position:absolute;left:10px;bottom:10px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;max-width:96%;font-family:Arial,sans-serif';
+      hud.style.cssText='position:absolute;left:10px;bottom:10px;z-index:20;pointer-events:none;display:flex;gap:8px;flex-wrap:wrap;max-width:96%;font-family:Arial,sans-serif';
       wrap.style.position='relative';wrap.appendChild(hud);
       var velRastreo=1;
       var velBox=document.createElement('div');
@@ -5697,7 +5710,7 @@ fijarIdioma('es');
         g.position.set(p.path[0].x,0,p.path[0].z);g.visible=false;scene.add(g);p.node=g;
         p.seg=0;p.t=0;p.pause=1;p.level=1;
         var card=document.createElement('div');
-        card.style.cssText='background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+p.css+';border-radius:10px;padding:9px 11px;color:#eef3f7;font-size:12px;min-width:205px';
+        card.style.cssText='pointer-events:auto;background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+p.css+';border-radius:10px;padding:9px 11px;color:#eef3f7;font-size:12px;min-width:205px';
         card.innerHTML='<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:'+p.css+';border:2px solid #f0a500;color:#fff;font-weight:bold;align-items:center;justify-content:center;margin-right:6px;vertical-align:middle">'+p.ini+'</span><b style="font-size:14px">'+p.n+'</b> <span style="color:#ffc94d">🦺 picker</span><br>'+p.pl+'<br>'+p.carga
           +'<br><span data-loc style="font-size:18px;font-weight:bold">'+p.stops[0].loc+'</span>'
           +'<br><span data-nivel>Nivel 1 · piso</span> · <span data-hora>'+p.stops[0].hora+'</span>'
@@ -5956,11 +5969,11 @@ fijarIdioma('es');
           return Object.keys(v).sort().map(function(k){return v[k];}).filter(Boolean);}
         var box=document.createElement('div');
         box.id='enVivoBox';
-        box.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:22;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:8px 14px;color:#eef3f7;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;text-align:center;max-width:92%';
+        box.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:22;pointer-events:none;background:rgba(10,26,41,.94);border:1px solid #2b4d6b;border-radius:12px;padding:8px 14px;color:#eef3f7;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;text-align:center;max-width:92%';
         box.textContent='⚪ En vivo: esperando primera lectura del colector…';
         wrap.appendChild(box);
         var liveHud=document.createElement('div');
-        liveHud.style.cssText='position:absolute;right:10px;bottom:10px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:96%;font-family:Arial,sans-serif';
+        liveHud.style.cssText='position:absolute;right:10px;bottom:10px;z-index:20;pointer-events:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:96%;font-family:Arial,sans-serif';
         wrap.appendChild(liveHud);
         var vivos={};var filtroLive=null;
         function ocultarDemo(){window.__liveActivo=true;
@@ -6061,7 +6074,7 @@ fijarIdioma('es');
             v.ultHora=horaUlt;
             if(!v.card){
               v.card=document.createElement('div');
-              v.card.style.cssText='background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+css+';border-radius:12px;padding:9px 11px;color:#eef3f7;font-size:12px;line-height:1.5;min-width:190px;cursor:pointer';
+              v.card.style.cssText='pointer-events:auto;background:rgba(10,26,41,.92);border:1px solid #2b4d6b;border-left:6px solid '+css+';border-radius:12px;padding:9px 11px;color:#eef3f7;font-size:12px;line-height:1.5;min-width:190px;cursor:pointer';
               v.card.onclick=(function(k){return function(){
                 filtroLive=(filtroLive===k?null:k);aplicarFiltro();
                 if(filtroLive&&window.volarA)window.volarA(vivos[k].node.position.x,vivos[k].node.position.z,240);
