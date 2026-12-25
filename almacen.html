@@ -5557,6 +5557,8 @@ fijarIdioma('es');
     var SEC_W = 264.92, SEC_D = 404.49;
     var MARGIN_X = (SEC_W - CONTENT_W) / 2, MARGIN_Z = (SEC_D - CONTENT_D) / 2;
     var SEC_X = -126.83 + SEC_W / 2, SEC_Z = -189.17 + SEC_D / 2;
+    /* Piso A movido en Z (Rodimiro, 2026-12-24): su pasillo central (entre A-25/A-26) coincide con el corte de enmedio de las rackas (52-54, rackZ(53)); las rackas NO se mueven. Desplazamiento = -6*(404.5/99) = -24.515. */
+    var PISO_DZ = -6 * (404.5 / 99);
     function lineX(r) { var b = Math.floor(r / PAIR), w = r % PAIR; return -SEC_W / 2 + MARGIN_X + b * (PAIR_W + AISLE_W) + w * LOC_X + LOC_X / 2; }
     /* La posición 01 empieza del lado del ESCÁNER (Envíos, sur) y la 50 termina en Recibo (norte). */
     function posZ(c) { return SEC_D / 2 - MARGIN_Z - c * LOC_Z - (c >= HALF ? CROSS_W : 0) - LOC_Z / 2; }
@@ -5625,7 +5627,7 @@ fijarIdioma('es');
     var CX_FEDEX = scanBand(0, 0x8b6ff0), CX_UPS = scanBand(2, 0xe08a1e), CX_ONTRAC = scanBand(4, 0x2fbf71);
     flatBand(34, 30, -243, -252, 0x223f5c, 0.05);
 
-    var section = new THREE.Group(); section.position.set(SEC_X, 0, SEC_Z); scene.add(section);
+    var section = new THREE.Group(); section.position.set(SEC_X, 0, SEC_Z + PISO_DZ); scene.add(section);
     var plate = new THREE.Mesh(new THREE.BoxGeometry(SEC_W + 10, 0.24, SEC_D + 10), new THREE.MeshStandardMaterial({ color: 0x122c46, roughness: 1 }));
     plate.position.y = 0.0; section.add(plate);
     var lineMat = new THREE.MeshBasicMaterial({ color: 0xd9a40a });
@@ -5844,7 +5846,7 @@ fijarIdioma('es');
         new THREE.MeshStandardMaterial({ map: texMadera, roughness: 0.95 }), Math.max(1, palPiso + palRack.length));
       var pi = 0;
       pisoOp.forEach(function (cell) {
-        dummy.rotation.set(0, 0, 0); dummy.position.set(lineX(cell.r) + SEC_X, 0.33, posZ(cell.c) + SEC_Z); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        dummy.rotation.set(0, 0, 0); dummy.position.set(lineX(cell.r) + SEC_X, 0.33, posZ(cell.c) + SEC_Z + PISO_DZ); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         palMesh.setMatrixAt(pi++, dummy.matrix);
       });
       palRack.forEach(function (cell) {
@@ -5963,7 +5965,7 @@ fijarIdioma('es');
     var labels = new THREE.Group(); scene.add(labels);
     for (var li = 0; li < ROWS; li++) {
       var lab = makeLabel('A' + String(li + 1).padStart(2, '0'), { fontSize: 60, scale: 7, bg: 'rgba(10,26,41,.28)', fg: '#1677ff' });
-      lab.position.set(SEC_X + lineX(li), 11, SEC_Z + posZ(0) + 10); labels.add(lab);
+      lab.position.set(SEC_X + lineX(li), 11, SEC_Z + PISO_DZ + posZ(0) + 10); labels.add(lab);
     }
     [['FEDEX', CX_FEDEX], ['UPS', CX_UPS], ['ONTRAC', CX_ONTRAC]].forEach(function (z) {
       var s = makeLabel(z[0], { fontSize: 54, scale: 9, bg: 'rgba(10,26,41,.28)', fg: '#fff' });
@@ -5985,7 +5987,7 @@ fijarIdioma('es');
       selBox.scale.set(sx + 0.7, sy + 0.7, sz + 0.7); selBox.position.set(wx, wy, wz); selBox.visible = true;
     }
     function seleccionarPiso(cell) {
-      var wx = SEC_X + lineX(cell.r), wz = SEC_Z + posZ(cell.c), h = cell.est ? alturaPiso(cell.t) : 1;
+      var wx = SEC_X + lineX(cell.r), wz = SEC_Z + PISO_DZ + posZ(cell.c), h = cell.est ? alturaPiso(cell.t) : 1;
       seleccionar(cell, wx, 0.12 + h / 2, wz, LOC_X - 1.4, h, LOC_Z - 1.0);
       var codigo = 'A' + String(cell.r + 1).padStart(2, '0') + '-' + String(cell.c + 1).padStart(2, '0');
       abrirInfo(codigo, cell.clave);
@@ -6010,14 +6012,14 @@ fijarIdioma('es');
       tourSalir();
       if (v === 'general') volarA(0, 10, 780, 0.65, 0.92);
       else if (v === 'arriba') volarA(0, 10, 950, 0.65, 0.12);
-      else if (v === 'seccion') volarA(SEC_X, SEC_Z, 430, 0.65, 0.95);
+      else if (v === 'seccion') volarA(SEC_X, SEC_Z + PISO_DZ, 430, 0.65, 0.95);
       else if (v === 'recibo') volarA(-60, -235, 380, 0.0, 1.05);
       else if (v === 'envios') volarA(0, 250, 380, 3.14, 1.05);
     };
     window.volarALoc = function (clave) {
       if (!clave) return;
       var gm = /^A(\d+)-(\d+)$/.exec(clave);
-      if (gm) { var ln = +gm[1], ps = +gm[2]; if (ln >= 1 && ln <= 11 && ps >= 1 && ps <= 50) { volarA(SEC_X + lineX(ln - 1), SEC_Z + posZ(ps - 1), 200); seleccionarPiso(pisoDatos[(ln - 1) * COLS + (ps - 1)]); } return; }
+      if (gm) { var ln = +gm[1], ps = +gm[2]; if (ln >= 1 && ln <= 11 && ps >= 1 && ps <= 50) { volarA(SEC_X + lineX(ln - 1), SEC_Z + PISO_DZ + posZ(ps - 1), 200); seleccionarPiso(pisoDatos[(ln - 1) * COLS + (ps - 1)]); } return; }
       var rm = /^R(\d+)-(\d+)-(\d+)$/.exec(clave);
       if (rm) { var L3 = +rm[1], N3 = +rm[2], P3 = +rm[3]; volarA(rackX(L3), rackZ(P3), 190); var cell = rackTodas.find(function (x) { return x.L === L3 && x.N === N3 && x.P === P3; }); if (cell) seleccionarRack(cell); return; }
       var rm2 = /^R(\d+)-(\d+)$/.exec(clave);
@@ -6031,8 +6033,8 @@ fijarIdioma('es');
     var tour = null;
     var PARADAS = [
       { tx: 0, tz: 10, dist: 780, az: 0.65, pol: 0.92 },
-      { tx: SEC_X, tz: SEC_Z, dist: 430, az: 0.65, pol: 0.95 },
-      { tx: SEC_X + 40, tz: SEC_Z, dist: 260, az: 1.5, pol: 1.1 },
+      { tx: SEC_X, tz: SEC_Z + PISO_DZ, dist: 430, az: 0.65, pol: 0.95 },
+      { tx: SEC_X + 40, tz: SEC_Z + PISO_DZ, dist: 260, az: 1.5, pol: 1.1 },
       { tx: -60, tz: -60, dist: 620, az: 0.65, pol: 0.95 },
       { tx: 0, tz: 250, dist: 380, az: 3.14, pol: 1.05 }
     ];
@@ -6104,8 +6106,8 @@ fijarIdioma('es');
       function floorPt(A,P){var r=A-1;var b=Math.floor(r/2);
         // pasillo real del piso: entre parejas de líneas, nunca entre locaciones de la pareja
         var gx=(r%2===0)?(b===0?-122.4:SEC_X+gapCenterX(b-1)):SEC_X+gapCenterX(b);
-        return{x:gx,ax:gx,y:1.2,z:SEC_Z+posZ(P-1),level:1};}
-      var CROSS_Z=SEC_Z; // pasillo central del piso, entre posiciones 25 y 26
+        return{x:gx,ax:gx,y:1.2,z:SEC_Z+PISO_DZ+posZ(P-1),level:1};}
+      var CROSS_Z=SEC_Z+PISO_DZ; // pasillo central del piso (25/26) = corte de enmedio de rackas rackZ(53)
       var END_Z_S=rackZ(1)+16, END_Z_N=rackZ(99)-16; // extremos sur (escáner) y norte (Recibo)
       /* Obstáculos: rectángulos {x0,x1,z0,z1} de grupos de racks (partidos por
          los cortes transversales) y de bloques de locaciones de piso
@@ -6124,8 +6126,8 @@ fijarIdioma('es');
         for(var bq=0;bq<7;bq++)grupoRack(-227.5+4.75+bq*15.195,4.5);
         GRUPOS_DER.forEach(function(g,gi){grupoRack(centroDer(gi),g.length===1?2.05:4.5);});
         var hz=(LOC_Z-1.0)/2, hx=(LOC_X-1.4)/2;
-        var zSur0=SEC_Z+posZ(24)-hz, zSur1=SEC_Z+posZ(0)+hz;
-        var zNor0=SEC_Z+posZ(49)-hz, zNor1=SEC_Z+posZ(25)+hz;
+        var zSur0=SEC_Z+PISO_DZ+posZ(24)-hz, zSur1=SEC_Z+PISO_DZ+posZ(0)+hz;
+        var zNor0=SEC_Z+PISO_DZ+posZ(49)-hz, zNor1=SEC_Z+PISO_DZ+posZ(25)+hz;
         for(var b=0;b<5;b++){
           var xa=SEC_X+lineX(2*b)-hx, xb=SEC_X+lineX(2*b+1)+hx;
           obs.push({x0:xa,x1:xb,z0:zSur0,z1:zSur1});
