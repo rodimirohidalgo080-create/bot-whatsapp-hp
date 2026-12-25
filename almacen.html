@@ -7223,9 +7223,9 @@ fijarIdioma('es');
     var mayorLinea2=palabrasMayor.slice(mitadMayor).join(' ');
     h+='<div class="prod-card"><h3>🍩 <span class="oro">'+esc(t('prodReparto'))+'</span></h3><div class="dona-flex">'
       +'<svg width="180" height="180" viewBox="0 0 180 180" role="img">'+segs
-      +'<text x="90" y="66" text-anchor="middle" fill="#6b7280" font-size="10.5"><tspan x="90" dy="0">'+esc(mayorLinea1)+'</tspan>'+(mayorLinea2?'<tspan x="90" dy="13">'+esc(mayorLinea2)+'</tspan>':'')+'</text>'
+      +'<text x="90" y="66" text-anchor="middle" fill="#9fb3c8" font-size="10.5"><tspan x="90" dy="0">'+esc(mayorLinea1)+'</tspan>'+(mayorLinea2?'<tspan x="90" dy="13">'+esc(mayorLinea2)+'</tspan>':'')+'</text>'
       +'<text x="90" y="104" text-anchor="middle" fill="#1677ff" font-size="'+fuenteNombreDona+'" font-weight="900">'+esc(nombreDona)+'</text>'
-      +'<text x="90" y="126" text-anchor="middle" fill="#262626" font-size="17" font-weight="800">'+(datos.totalProductos>0?(Math.max.apply(null,pickers.map(function(p){return p.productos||0;}))/datos.totalProductos*100).toFixed(1):'0.0')+'%</text></svg>'
+      +'<text x="90" y="126" text-anchor="middle" fill="#e8eff5" font-size="17" font-weight="800">'+(datos.totalProductos>0?(Math.max.apply(null,pickers.map(function(p){return p.productos||0;}))/datos.totalProductos*100).toFixed(1):'0.0')+'%</text></svg>'
       +'<div class="dona-leyenda">';
     pickers.forEach(function(p,i){
       var pct=datos.totalProductos>0?((p.productos||0)/datos.totalProductos*100):0;
