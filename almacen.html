@@ -5701,15 +5701,28 @@ fijarIdioma('es');
       rackTodas.push(rc);
       (rc.est ? rackOp : rackTr).push(rc);
     }
-    var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOp.length));
+    /* Túnel de pasillos (Rodimiro, 2026-12-24): niveles 1 y 2 de rackas casi
+       invisibles (opacidad 0.08) para apreciar el túnel y al picker adentro;
+       niveles 3-5 quedan sólidos. Los datos/tarjetas no se pierden. */
+    var rackOpAlta = rackOp.filter(function (cell) { return cell.N > 2; });
+    var rackOpBaja = rackOp.filter(function (cell) { return cell.N <= 2; });
+    var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOpAlta.length));
+    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85, transparent: true, opacity: 0.08, depthWrite: false }), Math.max(1, rackOpBaja.length));
     var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.07, depthWrite: false }), Math.max(1, rackTr.length));
-    rackOpMesh.userData.cells = rackOp; rackTrMesh.userData.cells = rackTr;
-    scene.add(rackOpMesh); scene.add(rackTrMesh);
-    rackOp.forEach(function (cell, ix) {
+    rackOpMesh.userData.cells = rackOpAlta; rackBajaMesh.userData.cells = rackOpBaja; rackTrMesh.userData.cells = rackTr;
+    rackBajaMesh.renderOrder = 1;
+    scene.add(rackOpMesh); scene.add(rackBajaMesh); scene.add(rackTrMesh);
+    rackOpAlta.forEach(function (cell, ix) {
       dummy.rotation.set(0, 0, 0); dummy.position.set(rackX(cell.L), rackY(cell.N), rackZ(cell.P)); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
       rackOpMesh.setMatrixAt(ix, dummy.matrix);
       rackOpMesh.setColorAt(ix, colorEstado(cell.est, cell.est === 2 ? COL_PROB : COL_MAT));
       cell.mesh = rackOpMesh; cell.inst = ix;
+    });
+    rackOpBaja.forEach(function (cell, ix) {
+      dummy.rotation.set(0, 0, 0); dummy.position.set(rackX(cell.L), rackY(cell.N), rackZ(cell.P)); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      rackBajaMesh.setMatrixAt(ix, dummy.matrix);
+      rackBajaMesh.setColorAt(ix, colorEstado(cell.est, cell.est === 2 ? COL_PROB : COL_MAT));
+      cell.mesh = rackBajaMesh; cell.inst = ix;
     });
     rackTr.forEach(function (cell, ix) {
       dummy.rotation.set(0, 0, 0); dummy.position.set(rackX(cell.L), rackY(cell.N), rackZ(cell.P)); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
@@ -5725,25 +5738,40 @@ fijarIdioma('es');
       grupos.forEach(function (gr) {
         gr.offs.forEach(function (off) {
           var frentes = off === 0 ? [gr.c - 2.2, gr.c + 2.2] : [gr.c + off + (off > 0 ? 2.2 : -2.2)];
-          frentes.forEach(function (frente) { for (var nv = 0; nv <= 5; nv++) beams.push([frente, 0.35 + nv * 3.4]); });
+          frentes.forEach(function (frente) { for (var nv = 0; nv <= 5; nv++) beams.push([frente, 0.35 + nv * 3.4, nv]); });
         });
       });
-      var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.55, metalness: 0.25, transparent: true, opacity: 0.92, depthWrite: false }), beams.length);
-      beams.forEach(function (bm3, ix) {
+      /* Vigas de niveles 1-2 (nv 0-2) casi invisibles: se aprecia el túnel */
+      var beamsBaja = beams.filter(function (bm3) { return bm3[2] <= 2; });
+      var beamsAlta = beams.filter(function (bm3) { return bm3[2] > 2; });
+      var beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.55, metalness: 0.25, transparent: true, opacity: 0.92, depthWrite: false }), Math.max(1, beamsAlta.length));
+      beamsAlta.forEach(function (bm3, ix) {
         dummy.rotation.set(0, 0, 0); dummy.position.set(bm3[0], bm3[1], SEC_Z - 12.26); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         beamMesh.setMatrixAt(ix, dummy.matrix);
       });
       scene.add(beamMesh);
+      var beamBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 404.5), new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.55, metalness: 0.25, transparent: true, opacity: 0.08, depthWrite: false }), Math.max(1, beamsBaja.length));
+      beamsBaja.forEach(function (bm3, ix) {
+        dummy.rotation.set(0, 0, 0); dummy.position.set(bm3[0], bm3[1], SEC_Z - 12.26); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        beamBajaMesh.setMatrixAt(ix, dummy.matrix);
+      });
+      beamBajaMesh.renderOrder = 1; beamBajaMesh.raycast = function () {}; scene.add(beamBajaMesh);
       var postes = [];
       grupos.forEach(function (gr) {
         [-4.6, 4.6].forEach(function (ox) { [-190, -95, 0, 95, 190].forEach(function (oz) { postes.push([gr.c + ox, SEC_Z - 12.26 + oz]); }); });
       });
-      var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 17.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x2f5f9e, roughness: 0.5, metalness: 0.35, transparent: true, opacity: 0.94, depthWrite: false }), postes.length);
+      var postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 10.45, 0.6), new THREE.MeshStandardMaterial({ color: 0x2f5f9e, roughness: 0.5, metalness: 0.35, transparent: true, opacity: 0.94, depthWrite: false }), postes.length);
       postes.forEach(function (pt, ix) {
-        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 8.9, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 12.375, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         postMesh.setMatrixAt(ix, dummy.matrix);
       });
       scene.add(postMesh);
+      var postBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 7.15, 0.6), new THREE.MeshStandardMaterial({ color: 0x2f5f9e, roughness: 0.5, metalness: 0.35, transparent: true, opacity: 0.08, depthWrite: false }), postes.length);
+      postes.forEach(function (pt, ix) {
+        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 3.675, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        postBajaMesh.setMatrixAt(ix, dummy.matrix);
+      });
+      postBajaMesh.renderOrder = 1; postBajaMesh.raycast = function () {}; scene.add(postBajaMesh);
       var frontales = [];
       grupos.forEach(function (gr) {
         gr.offs.forEach(function (off) {
@@ -5751,12 +5779,18 @@ fijarIdioma('es');
           frentes.forEach(function (fx) { for (var pz = 5; pz <= 97; pz += 8) frontales.push([fx, rackZ(pz)]); });
         });
       });
-      var frontMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 17.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x2f5f9e, roughness: 0.5, metalness: 0.35, transparent: true, opacity: 0.94, depthWrite: false }), frontales.length);
+      var frontMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 10.45, 0.5), new THREE.MeshStandardMaterial({ color: 0x2f5f9e, roughness: 0.5, metalness: 0.35, transparent: true, opacity: 0.94, depthWrite: false }), frontales.length);
       frontales.forEach(function (pt, ix) {
-        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 8.9, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 12.375, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         frontMesh.setMatrixAt(ix, dummy.matrix);
       });
       scene.add(frontMesh);
+      var frontBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 7.15, 0.5), new THREE.MeshStandardMaterial({ color: 0x2f5f9e, roughness: 0.5, metalness: 0.35, transparent: true, opacity: 0.08, depthWrite: false }), frontales.length);
+      frontales.forEach(function (pt, ix) {
+        dummy.rotation.set(0, 0, 0); dummy.position.set(pt[0], 3.675, pt[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+        frontBajaMesh.setMatrixAt(ix, dummy.matrix);
+      });
+      frontBajaMesh.renderOrder = 1; frontBajaMesh.raycast = function () {}; scene.add(frontBajaMesh);
     })();
     /* Vigas superiores de cada par de racks */
     var beamMat = new THREE.MeshStandardMaterial({ color: 0x33506e, roughness: 0.8, transparent: true, opacity: 0.18, depthWrite: false });
@@ -5794,17 +5828,18 @@ fijarIdioma('es');
         cx.fillRect(w * 0.63, h * 0.79, w * 0.24, 5);
         cx.strokeStyle = 'rgba(90,65,38,.7)'; cx.lineWidth = 5; cx.strokeRect(2, 2, w - 4, h - 4);
       }, 1, 1);
-      [pisoOpMesh, rackOpMesh].forEach(function (m) {
+      [pisoOpMesh, rackOpMesh, rackBajaMesh].forEach(function (m) {
         m.material.map = texCaja; m.material.roughness = 0.88; m.material.needsUpdate = true;
         m.castShadow = true; m.receiveShadow = true;
       });
+      rackBajaMesh.castShadow = false; rackBajaMesh.receiveShadow = false; /* túnel: niveles 1-2 no tapan ni sombrean */
       /* Pallets de madera bajo locaciones ocupadas del piso y nivel 1 de racks */
       var texMadera = texCanvas(256, 128, function (cx, w, h) {
         cx.fillStyle = '#9a743f'; cx.fillRect(0, 0, w, h);
         for (var t = 0; t < 5; t++) { cx.fillStyle = t % 2 ? '#a97f47' : '#8f6a38'; cx.fillRect(0, t * h / 5 + 2, w, h / 5 - 4); }
         for (var i = 0; i < 700; i++) { cx.fillStyle = 'rgba(70,48,20,' + (rnd() * 0.25) + ')'; cx.fillRect(rnd() * w, rnd() * h, 14 + rnd() * 30, 1.4); }
       }, 1, 1);
-      var palPiso = pisoOp.length, palRack = rackOp.filter(function (c) { return c.N === 1; });
+      var palPiso = pisoOp.length, palRack = []; /* pallets nivel 1 fuera: túnel despejado */
       var palMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(LOC_X - 1.1, 0.42, LOC_Z - 0.7),
         new THREE.MeshStandardMaterial({ map: texMadera, roughness: 0.95 }), Math.max(1, palPiso + palRack.length));
       var pi = 0;
@@ -6029,7 +6064,7 @@ fijarIdioma('es');
       pointerV.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerV.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerV, camera);
-      var hits = raycaster.intersectObjects([pisoOpMesh, pisoTrMesh, rackOpMesh, rackTrMesh]);
+      var hits = raycaster.intersectObjects([pisoOpMesh, pisoTrMesh, rackOpMesh, rackBajaMesh, rackTrMesh]);
       if (!hits.length || hits[0].instanceId === undefined) return;
       var cell = hits[0].object.userData.cells[hits[0].instanceId];
       if (!cell) return;
