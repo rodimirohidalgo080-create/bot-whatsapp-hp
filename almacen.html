@@ -5644,12 +5644,13 @@ fijarIdioma('es');
 
     /* ===== Locaciones como cuadros 3D: verde / rojo / transparente ===== */
     var COL_MAT = new THREE.Color(0x53b06a), COL_PROB = new THREE.Color(0xd84f4f), COL_SEL = new THREE.Color(0xf0a500);
-    /* Material en rackas: a la vista el MISMO verde que línea A (Rodimiro,
-       2026-12-24 «EL MISMO COLOR QUE TIENE LA A»): COL_MAT 0x53b06a y
-       congelado COL_PROB 0xd84f4f. Render SIN sombreado (MeshBasicMaterial,
-       sin textura de cartón) para que las caras laterales no se vean
-       más oscuras/oliva que el piso A. Solo el material, no la estructura. */
-    var COL_MAT_RACK = COL_MAT, COL_PROB_RACK = COL_PROB;
+    /* Material en rackas calibrado al verde PERCIBIDO de línea A (Rodimiro,
+       2026-12-24 «ESE VERDE NO ME GUSTA EL MISMO COLOR QUE TIENE LA A»):
+       la A (0x53b06a con luz/textura) se ve saturada; en rackas, sin
+       sombreado ni textura (MeshBasicMaterial), ese hex se ve pálido/menta,
+       así que se usa verde más saturado/oscuro 0x35a852 para percibirse
+       igual. Congelado rojo vivo 0xd63a3a. Solo material, no estructura. */
+    var COL_MAT_RACK = new THREE.Color(0x35a852), COL_PROB_RACK = new THREE.Color(0xd63a3a);
     var dummy = new THREE.Object3D();
     var altoFactor = 1.0;
     function colorEstado(est, base) { var c = base.clone(); var j = 0.92 + rand() * 0.14; c.r *= j; c.g *= j; c.b *= j; return c; }
@@ -5720,7 +5721,7 @@ fijarIdioma('es');
     var rackOpAlta = rackOp.filter(function (cell) { return cell.N > 2; });
     var rackOpBaja = rackOp.filter(function (cell) { return cell.N <= 2; });
     var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshBasicMaterial({}), Math.max(1, rackOpAlta.length)); /* sin sombreado: verde percibido = línea A */
-    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false }), Math.max(1, rackOpBaja.length));
+    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }), Math.max(1, rackOpBaja.length));
     var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.07, depthWrite: false }), Math.max(1, rackTr.length));
     rackOpMesh.userData.cells = rackOpAlta; rackBajaMesh.userData.cells = rackOpBaja; rackTrMesh.userData.cells = rackTr;
     rackBajaMesh.renderOrder = 1;
