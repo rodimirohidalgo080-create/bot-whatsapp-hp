@@ -5644,10 +5644,10 @@ fijarIdioma('es');
 
     /* ===== Locaciones como cuadros 3D: verde / rojo / transparente ===== */
     var COL_MAT = new THREE.Color(0x53b06a), COL_PROB = new THREE.Color(0xd84f4f), COL_SEL = new THREE.Color(0xf0a500);
-    /* Material en rackas resaltado como línea A (Rodimiro, 2026-12-24): verde vivo
-       reforzado solo en cajas ocupadas; estructura (vigas/postes) sin cambio.
-       Congelado sigue rojo distinguible, también reforzado. */
-    var COL_MAT_RACK = new THREE.Color(0.25, 2.6, 0.65), COL_PROB_RACK = new THREE.Color(2.6, 0.35, 0.35);
+    /* Material en rackas: EXACTAMENTE el mismo color que línea A (Rodimiro,
+       2026-12-24 «EL MISMO COLOR QUE TIENE LA A»): COL_MAT 0x53b06a y
+       congelado COL_PROB 0xd84f4f, mismo material y textura que piso A. */
+    var COL_MAT_RACK = COL_MAT, COL_PROB_RACK = COL_PROB;
     var dummy = new THREE.Object3D();
     var altoFactor = 1.0;
     function colorEstado(est, base) { var c = base.clone(); var j = 0.92 + rand() * 0.14; c.r *= j; c.g *= j; c.b *= j; return c; }
@@ -5717,8 +5717,8 @@ fijarIdioma('es');
        niveles 3-5 quedan sólidos. Los datos/tarjetas no se pierden. */
     var rackOpAlta = rackOp.filter(function (cell) { return cell.N > 2; });
     var rackOpBaja = rackOp.filter(function (cell) { return cell.N <= 2; });
-    var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshBasicMaterial({ toneMapped: false }), Math.max(1, rackOpAlta.length)); /* material emisivo: verde/rojo HDR sin luz que lo apague */
-    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }), Math.max(1, rackOpBaja.length));
+    var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOpAlta.length)); /* mismo material que piso A */
+    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.3, 3.1, 3.8), new THREE.MeshStandardMaterial({ roughness: 0.85, transparent: true, opacity: 0.35, depthWrite: false }), Math.max(1, rackOpBaja.length));
     var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.07, depthWrite: false }), Math.max(1, rackTr.length));
     rackOpMesh.userData.cells = rackOpAlta; rackBajaMesh.userData.cells = rackOpBaja; rackTrMesh.userData.cells = rackTr;
     rackBajaMesh.renderOrder = 1;
@@ -5839,7 +5839,7 @@ fijarIdioma('es');
         cx.fillRect(w * 0.63, h * 0.79, w * 0.24, 5);
         cx.strokeStyle = 'rgba(90,65,38,.7)'; cx.lineWidth = 5; cx.strokeRect(2, 2, w - 4, h - 4);
       }, 1, 1);
-      [pisoOpMesh].forEach(function (m) { /* rackas sin textura cartón: material verde/rojo puro emisivo */
+      [pisoOpMesh, rackOpMesh, rackBajaMesh].forEach(function (m) { /* misma textura de caja que línea A */
         m.material.map = texCaja; m.material.roughness = 0.88; m.material.needsUpdate = true;
         m.castShadow = true; m.receiveShadow = true;
       });
