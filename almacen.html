@@ -5644,6 +5644,10 @@ fijarIdioma('es');
 
     /* ===== Locaciones como cuadros 3D: verde / rojo / transparente ===== */
     var COL_MAT = new THREE.Color(0x53b06a), COL_PROB = new THREE.Color(0xd84f4f), COL_SEL = new THREE.Color(0xf0a500);
+    /* Material en rackas resaltado como línea A (Rodimiro, 2026-12-24): verde vivo
+       reforzado solo en cajas ocupadas; estructura (vigas/postes) sin cambio.
+       Congelado sigue rojo distinguible, también reforzado. */
+    var COL_MAT_RACK = new THREE.Color(0.16, 1.55, 0.40), COL_PROB_RACK = new THREE.Color(1.55, 0.30, 0.30);
     var dummy = new THREE.Object3D();
     var altoFactor = 1.0;
     function colorEstado(est, base) { var c = base.clone(); var j = 0.92 + rand() * 0.14; c.r *= j; c.g *= j; c.b *= j; return c; }
@@ -5708,13 +5712,13 @@ fijarIdioma('es');
       rackTodas.push(rc);
       (rc.est ? rackOp : rackTr).push(rc);
     }
-    /* Túnel de pasillos (Rodimiro, 2026-12-24): niveles 1 y 2 de rackas casi
-       invisibles (opacidad 0.08) para apreciar el túnel y al picker adentro;
+    /* Túnel de pasillos (Rodimiro, 2026-12-24): niveles 1 y 2 de rackas
+       transparentes (opacidad 0.22, tinte verde visible) para apreciar el túnel y al picker adentro;
        niveles 3-5 quedan sólidos. Los datos/tarjetas no se pierden. */
     var rackOpAlta = rackOp.filter(function (cell) { return cell.N > 2; });
     var rackOpBaja = rackOp.filter(function (cell) { return cell.N <= 2; });
     var rackOpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, rackOpAlta.length));
-    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85, transparent: true, opacity: 0.08, depthWrite: false }), Math.max(1, rackOpBaja.length));
+    var rackBajaMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ roughness: 0.85, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, rackOpBaja.length));
     var rackTrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.1, 2.9, 3.55), new THREE.MeshStandardMaterial({ color: 0xaebfd2, roughness: 1, transparent: true, opacity: 0.07, depthWrite: false }), Math.max(1, rackTr.length));
     rackOpMesh.userData.cells = rackOpAlta; rackBajaMesh.userData.cells = rackOpBaja; rackTrMesh.userData.cells = rackTr;
     rackBajaMesh.renderOrder = 1;
@@ -5722,13 +5726,13 @@ fijarIdioma('es');
     rackOpAlta.forEach(function (cell, ix) {
       dummy.rotation.set(0, 0, 0); dummy.position.set(rackX(cell.L), rackY(cell.N), rackZ(cell.P)); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
       rackOpMesh.setMatrixAt(ix, dummy.matrix);
-      rackOpMesh.setColorAt(ix, colorEstado(cell.est, cell.est === 2 ? COL_PROB : COL_MAT));
+      rackOpMesh.setColorAt(ix, colorEstado(cell.est, cell.est === 2 ? COL_PROB_RACK : COL_MAT_RACK));
       cell.mesh = rackOpMesh; cell.inst = ix;
     });
     rackOpBaja.forEach(function (cell, ix) {
       dummy.rotation.set(0, 0, 0); dummy.position.set(rackX(cell.L), rackY(cell.N), rackZ(cell.P)); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
       rackBajaMesh.setMatrixAt(ix, dummy.matrix);
-      rackBajaMesh.setColorAt(ix, colorEstado(cell.est, cell.est === 2 ? COL_PROB : COL_MAT));
+      rackBajaMesh.setColorAt(ix, colorEstado(cell.est, cell.est === 2 ? COL_PROB_RACK : COL_MAT_RACK));
       cell.mesh = rackBajaMesh; cell.inst = ix;
     });
     rackTr.forEach(function (cell, ix) {
@@ -5983,7 +5987,7 @@ fijarIdioma('es');
     var selCell = null;
     function restaurarColor(cell) {
       if (!cell || !cell.mesh || cell.est === 0) return;
-      cell.mesh.setColorAt(cell.inst, cell.est === 2 ? COL_PROB : COL_MAT);
+      cell.mesh.setColorAt(cell.inst, cell.tipo === 'rack' ? (cell.est === 2 ? COL_PROB_RACK : COL_MAT_RACK) : (cell.est === 2 ? COL_PROB : COL_MAT));
       if (cell.mesh.instanceColor) cell.mesh.instanceColor.needsUpdate = true;
     }
     function seleccionar(cell, wx, wy, wz, sx, sy, sz) {
