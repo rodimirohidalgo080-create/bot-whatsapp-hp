@@ -8,7 +8,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
 /* Forzar versión nueva: si la URL no trae la versión vigente, recarga una sola vez con ella (sin loop). */
-(function(){var V='2026-12-26b';try{
+(function(){var V='2026-12-26c';try{
   if(location.search.indexOf('v='+V)<0 && !sessionStorage.getItem('hp_horas_v_'+V)){
     sessionStorage.setItem('hp_horas_v_'+V,'1');
     location.replace(location.pathname+'?v='+V);
@@ -245,6 +245,27 @@ function horaStr(ts) {
 function horaCorta(ts) {
   var d = new Date(ts), h = d.getHours(), ap = h >= 12 ? "p.m." : "a.m."; h = h % 12 || 12;
   return h + ":" + ("0" + d.getMinutes()).slice(-2) + " " + ap;
+}
+function fechaMasDias(f, n) { var d = new Date(f + "T00:00:00"); d.setDate(d.getDate() + n); return hoyStr(d); }
+/* Turno que cruza medianoche: una SALIDA (o regreso de comer) de madrugada
+   (antes de las 05:00) pertenece al turno que empezó el día anterior, no a
+   su fecha calendario. Así el día de entrada no sale «missing out» y al otro
+   día no queda la salida huérfana. Los datos crudos no se tocan: solo se
+   calcula _fechaTurno para agrupar/calcular. Sin entrada previa, la salida
+   huérfana se queda en su fecha. Una ENTRADA nunca se mueve de día. */
+function regsConTurno(lista) {
+  var regs = lista.slice().sort(function (a, b) { return a.ts - b.ts; });
+  var turnoFecha = null, abierto = false, enComida = false;
+  return regs.map(function (orig) {
+    var r = {}; for (var k in orig) r[k] = orig[k];
+    var madrugada = turnoFecha && r.fecha === fechaMasDias(turnoFecha, 1) && new Date(r.ts).getHours() < 5;
+    if (r.tipo === "ENTRADA") { r._fechaTurno = r.fecha; turnoFecha = r.fecha; abierto = true; enComida = false; }
+    else if (r.tipo === "SALIDA_COMER" && abierto && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; abierto = false; enComida = true; }
+    else if (r.tipo === "REGRESO_COMER" && enComida && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; abierto = true; enComida = false; }
+    else if (r.tipo === "SALIDA" && (abierto || enComida) && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; turnoFecha = null; abierto = false; enComida = false; }
+    else { r._fechaTurno = r.fecha; if (r.tipo === "REGRESO_COMER") { turnoFecha = r.fecha; abierto = true; enComida = false; } }
+    return r;
+  });
 }
 function $(i) { return document.getElementById(i); }
 function mostrar(id) {
@@ -511,13 +532,16 @@ function verHorasEmpleado(id) {
   var emp = cacheEmpleados[id] || {};
   var lunes = lunesDeSemana(verSemanaOffset), dias = [], nombres = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
   for (var i = 0; i < 7; i++) { var d = new Date(lunes); d.setDate(d.getDate() + i); dias.push(hoyStr(d)); }
-  var porDia = {};
+  var porDia = {}, delEmp = [];
   for (var k in cacheRegistros) {
     var r = cacheRegistros[k];
     if (String(r.empleadoId) !== String(id) && r.nombre !== emp.nombre) continue;
-    if (dias.indexOf(r.fecha) < 0) continue;
-    (porDia[r.fecha] = porDia[r.fecha] || []).push(r);
+    delEmp.push(r);
   }
+  regsConTurno(delEmp).forEach(function (r) {
+    if (dias.indexOf(r._fechaTurno) < 0) return;
+    (porDia[r._fechaTurno] = porDia[r._fechaTurno] || []).push(r);
+  });
   var totalSemana = 0, h = "<div style='text-align:center;font-size:19px;'><b>" + escHtml(emp.nombre || id) + "</b></div>";
   h += "<div style='text-align:center;color:#a9c2d8;font-size:13px;margin:4px 0 8px;'>" + dias[0] + " — " + dias[6] + "</div>";
   dias.forEach(function (f, i) {
@@ -525,7 +549,7 @@ function verHorasEmpleado(id) {
     var diaH = 0;
     for (var j = 0; j + 1 < regs.length; j += 2) diaH += redondear2((regs[j + 1].ts - regs[j].ts) / 3600000);
     totalSemana += diaH;
-    var regsTxt = regs.length ? regs.map(function (r) { return r.tipo + " " + horaCorta(r.ts); }).join(" · ") : "Sin registros";
+    var regsTxt = regs.length ? regs.map(function (r) { return r.tipo + " " + horaCorta(r.ts) + (r._fechaTurno !== r.fecha ? " 🌙" : ""); }).join(" · ") : "Sin registros";
     h += "<div class='vh-dia" + (f === hoyStr() ? " vh-hoy" : "") + "'><span><b>" + nombres[i] + "</b> " + f.slice(5)
        + (f === hoyStr() ? " <b>(Hoy)</b>" : "") + "<br><span class='vh-regs'>" + escHtml(regsTxt) + "</span></span>"
        + "<span class='vh-total'>" + diaH.toFixed(2) + " h</span></div>";
@@ -611,13 +635,18 @@ function resumenSemanal() {
   var lunes = new Date(lunesVal + "T00:00:00");
   var dias = [];
   for (var i = 0; i < 7; i++) { var d = new Date(lunes); d.setDate(d.getDate() + i); dias.push(hoyStr(d)); }
-  var porEmp = {};
+  var porEmp = {}, crudos = {};
   for (var k in cacheRegistros) {
     var r = cacheRegistros[k];
-    if (dias.indexOf(r.fecha) < 0) continue;
-    porEmp[r.nombre] = porEmp[r.nombre] || {};
-    porEmp[r.nombre][r.fecha] = porEmp[r.nombre][r.fecha] || [];
-    porEmp[r.nombre][r.fecha].push(r);
+    (crudos[r.nombre] = crudos[r.nombre] || []).push(r);
+  }
+  for (var nom in crudos) {
+    regsConTurno(crudos[nom]).forEach(function (r) {
+      if (dias.indexOf(r._fechaTurno) < 0) return;
+      porEmp[nom] = porEmp[nom] || {};
+      porEmp[nom][r._fechaTurno] = porEmp[nom][r._fechaTurno] || [];
+      porEmp[nom][r._fechaTurno].push(r);
+    });
   }
   var h = "<table><tr><th>Empleado</th><th>Horas semana</th></tr>";
   window._resumen = [];

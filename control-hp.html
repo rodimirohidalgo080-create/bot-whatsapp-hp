@@ -3578,6 +3578,27 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function fFecha(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
       function pFecha(s) { var p = String(s).split('-'); return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)); }
       function addDias(s, n) { var d = pFecha(s); d.setDate(d.getDate() + n); return fFecha(d); }
+      /* Turno que cruza medianoche (tablet /horas): una SALIDA (o regreso de
+         comer) de madrugada, antes de las 05:00, pertenece al turno que
+         empezó el día anterior, no a su fecha calendario. Así el día de
+         entrada no sale «missing out» y al otro día no queda la salida
+         huérfana. Datos crudos intactos: solo se calcula _fechaTurno para
+         agrupar/calcular. Sin entrada previa, la salida huérfana se queda
+         en su fecha. Una ENTRADA nunca se mueve de día. */
+      function regsConTurno(lista) {
+        var regs = lista.slice().sort(function (a, b) { return a.ts - b.ts; });
+        var turnoFecha = null, abierto = false, enComida = false;
+        return regs.map(function (orig) {
+          var r = {}; for (var k in orig) r[k] = orig[k];
+          var madrugada = turnoFecha && r.fecha === addDias(turnoFecha, 1) && new Date(r.ts).getHours() < 5;
+          if (r.tipo === 'ENTRADA') { r._fechaTurno = r.fecha; turnoFecha = r.fecha; abierto = true; enComida = false; }
+          else if (r.tipo === 'SALIDA_COMER' && abierto && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; abierto = false; enComida = true; }
+          else if (r.tipo === 'REGRESO_COMER' && enComida && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; abierto = true; enComida = false; }
+          else if (r.tipo === 'SALIDA' && (abierto || enComida) && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; turnoFecha = null; abierto = false; enComida = false; }
+          else { r._fechaTurno = r.fecha; if (r.tipo === 'REGRESO_COMER') { turnoFecha = r.fecha; abierto = true; enComida = false; } }
+          return r;
+        });
+      }
       function fechaLarga(s) {
         var d = pFecha(s);
         if (typeof IDIOMA !== 'undefined' && IDIOMA === 'zh') return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + '日一二三四五六'.charAt(d.getDay());
@@ -4578,14 +4599,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             var dL = new Date(); var resta = (dL.getDay() + 6) % 7; dL.setDate(dL.getDate() - resta);
             var dias = [];
             for (var m = 0; m < 7; m++) { var dd = new Date(dL); dd.setDate(dd.getDate() + m); dias.push(fFecha(dd)); }
-            var porEmp = {};
+            var porEmp = {}, crudos = {};
             for (var n = 0; n < regs.length; n++) {
               var rg = regs[n];
-              if (dias.indexOf(rg.fecha) < 0) continue;
               if (puestoPorNombre[String(rg.nombre || '').toLowerCase()] === 'Lumper') continue;
-              porEmp[rg.nombre] = porEmp[rg.nombre] || {};
-              porEmp[rg.nombre][rg.fecha] = porEmp[rg.nombre][rg.fecha] || [];
-              porEmp[rg.nombre][rg.fecha].push(rg);
+              (crudos[rg.nombre] = crudos[rg.nombre] || []).push(rg);
+            }
+            for (var nomT in crudos) {
+              regsConTurno(crudos[nomT]).forEach(function (rg) {
+                if (dias.indexOf(rg._fechaTurno) < 0) return;
+                porEmp[nomT] = porEmp[nomT] || {};
+                porEmp[nomT][rg._fechaTurno] = porEmp[nomT][rg._fechaTurno] || [];
+                porEmp[nomT][rg._fechaTurno].push(rg);
+              });
             }
             h += '<h3>Resumen de la semana (' + esc(fechaCorta(dias[0])) + ' \u2013 ' + esc(fechaCorta(dias[6])) + ') \u2014 forklift drivers</h3>';
             var nombres = [];
@@ -5648,16 +5674,32 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
          3. RELOJ — cálculo de horas
          ========================================================= */
       function registrosDe(pid, fecha) {
-        var lista = [];
+        /* Misma regla de madrugada que la tablet: salida antes de las 05:00
+           con turno abierto del día anterior cuenta a ese día (_min pasa de
+           1440 para que el cálculo cruce medianoche). */
+        var todos = [];
         for (var id in datos.registros) {
           var r = datos.registros[id];
-          if (r.personalId === pid && r.fecha === fecha && !r.anulado) lista.push(copiaId(r, id));
+          if (r.personalId === pid && !r.anulado) todos.push(copiaId(r, id));
         }
-        lista.sort(function (a, b) {
+        todos.sort(function (a, b) {
+          if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
           var d = minDeHora(a.hora) - minDeHora(b.hora);
-          if (d !== 0) return d;
-          return a._id < b._id ? -1 : 1;
+          return d !== 0 ? d : (a._id < b._id ? -1 : 1);
         });
+        var turnoFecha = null, abierto = false, enComida = false, lista = [];
+        todos.forEach(function (r) {
+          var min = minDeHora(r.hora);
+          var madrugada = turnoFecha && r.fecha === addDias(turnoFecha, 1) && min < 300;
+          if (r.accion === 'Entrada') { r._fechaTurno = r.fecha; turnoFecha = r.fecha; abierto = true; enComida = false; }
+          else if (r.accion === 'Inicio comida' && abierto && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; abierto = false; enComida = true; }
+          else if (r.accion === 'Fin comida' && enComida && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; abierto = true; enComida = false; }
+          else if (r.accion === 'Salida' && (abierto || enComida) && (r.fecha === turnoFecha || madrugada)) { r._fechaTurno = turnoFecha; turnoFecha = null; abierto = false; enComida = false; }
+          else { r._fechaTurno = r.fecha; if (r.accion === 'Fin comida') { turnoFecha = r.fecha; abierto = true; enComida = false; } }
+          r._min = min + (r._fechaTurno < r.fecha ? 1440 : 0);
+          if (r._fechaTurno === fecha) lista.push(r);
+        });
+        lista.sort(function (a, b) { return a._min - b._min; });
         return lista;
       }
       /* Devuelve {trabajoMin, comidaMin, huboComida, ultimo, eventos} del día. */
@@ -5666,7 +5708,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var trabajo = 0, comida = 0, huboComida = false;
         var entrada = null, comidaIni = null, ultimo = null, ultimoMin = 0;
         for (var i = 0; i < regs.length; i++) {
-          var r = regs[i], t = minDeHora(r.hora);
+          var r = regs[i], t = (r._min != null ? r._min : minDeHora(r.hora));
           ultimo = r.accion; ultimoMin = t;
           if (r.accion === 'Entrada') { if (entrada === null && comidaIni === null) entrada = t; }
           else if (r.accion === 'Inicio comida') {
@@ -5693,6 +5735,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function estadoAhora(pid, fecha) {
         var hd = horasDia(pid, fecha);
+        if (!hd.eventos && new Date().getHours() < 5) {
+          var hdAyer = horasDia(pid, addDias(fecha, -1));
+          if (hdAyer.ultimo === 'Entrada' || hdAyer.ultimo === 'Fin comida' || hdAyer.ultimo === 'Inicio comida') hd = hdAyer;
+        }
         var est = 'Fuera';
         if (hd.ultimo === 'Entrada' || hd.ultimo === 'Fin comida') est = 'En turno';
         else if (hd.ultimo === 'Inicio comida') est = 'En comida';
@@ -5777,9 +5823,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (!cont || st2 !== 200) return;
             var hoy = fFecha(new Date());
             var porId = {};
+            var ayer = addDias(hoy, -1), esMadrugada = new Date().getHours() < 5;
             for (var k in (regsObj || {})) {
               var r = regsObj[k];
-              if (r.fecha !== hoy) continue;
+              if (r.fecha !== hoy && !(esMadrugada && r.fecha === ayer)) continue;
               (porId[r.empleadoId] = porId[r.empleadoId] || []).push(r);
             }
             function claveNom(n) { return String(n || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '').toLowerCase(); }
@@ -6067,8 +6114,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             var porId = {};
             for (var k in (regsObj || {})) {
               var r = regsObj[k];
-              if (dias.indexOf(r.fecha) < 0) continue;
               (porId[r.empleadoId] = porId[r.empleadoId] || []).push(r);
+            }
+            for (var idT in porId) {
+              porId[idT] = regsConTurno(porId[idT]).filter(function (r) { return dias.indexOf(r._fechaTurno) >= 0; });
             }
             var filas = [];
             for (var id in emps) {
@@ -6076,7 +6125,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               if (!e || e.puesto === 'Lumper') continue;
               var lista = (porId[id] || []).slice().sort(function (a, b) { return a.ts - b.ts; });
               var porDia = {};
-              for (var i = 0; i < lista.length; i++) (porDia[lista[i].fecha] = porDia[lista[i].fecha] || []).push(lista[i]);
+              for (var i = 0; i < lista.length; i++) (porDia[lista[i]._fechaTurno] = porDia[lista[i]._fechaTurno] || []).push(lista[i]);
               var horasDias = [], totalH = 0;
               for (var d2 = 0; d2 < 7; d2++) {
                 var regs = porDia[dias[d2]] || [], desde = null, ms = 0;
@@ -6304,8 +6353,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             var porId = {};
             for (var k in (regsObj || {})) {
               var r = regsObj[k];
-              if (r.fecha < finDesde || r.fecha > finHasta) continue;
               (porId[r.empleadoId] = porId[r.empleadoId] || []).push(r);
+            }
+            for (var idF in porId) {
+              porId[idF] = regsConTurno(porId[idF]).filter(function (r) { return r._fechaTurno >= finDesde && r._fechaTurno <= finHasta; });
             }
             var filas = [], totalCosto = 0;
             for (var id in emps) {
@@ -6313,7 +6364,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               if (!e || e.puesto === 'Lumper') continue;
               var lista = (porId[id] || []).slice().sort(function (a, b) { return a.ts - b.ts; });
               var porDia = {};
-              for (var i = 0; i < lista.length; i++) (porDia[lista[i].fecha] = porDia[lista[i].fecha] || []).push(lista[i]);
+              for (var i = 0; i < lista.length; i++) (porDia[lista[i]._fechaTurno] = porDia[lista[i]._fechaTurno] || []).push(lista[i]);
               var ms = 0;
               for (var f in porDia) {
                 var regs = porDia[f], desde = null;
