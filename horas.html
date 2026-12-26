@@ -8,7 +8,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
 /* Forzar versión nueva: si la URL no trae la versión vigente, recarga una sola vez con ella (sin loop). */
-(function(){var V='2026-12-26a';try{
+(function(){var V='2026-12-26b';try{
   if(location.search.indexOf('v='+V)<0 && !sessionStorage.getItem('hp_horas_v_'+V)){
     sessionStorage.setItem('hp_horas_v_'+V,'1');
     location.replace(location.pathname+'?v='+V);
@@ -153,6 +153,7 @@
       <button class="btn naranja" onclick="registrar('SALIDA_COMER')">🍽️ SALIDA A COMER</button>
       <button class="btn azul" onclick="registrar('REGRESO_COMER')">↩️ REGRESO DE COMER</button>
       <button class="btn rojo" onclick="registrar('SALIDA')">🔴 SALIDA</button>
+      <button class="btn azul" onclick="verMisHoras()">👁 Ver mis horas</button>
       <div class="msg" id="emp-msg"></div>
       <div class="card"><b>Mis registros de hoy</b><div id="emp-hoy"></div></div>
       <button class="btn gris" onclick="salir()">Cambiar de empleado</button>
@@ -163,13 +164,13 @@
   <div id="pantalla-verhoras" class="oculto">
     <div class="oscuro">
       <div class="card">
-        <div style="text-align:center;font-size:20px;"><b>Horas por empleado</b></div>
+        <div style="text-align:center;font-size:20px;"><b id="verhoras-titulo">Horas por empleado</b></div>
         <div style="text-align:center;color:#a9c2d8;font-size:13px;margin-top:2px;">Solo lectura</div>
         <div class="msg" id="verhoras-msg"></div>
         <div id="verhoras-lista"></div>
         <div id="verhoras-detalle" class="oculto"></div>
       </div>
-      <button class="btn gris" onclick="volverNombres()">Volver</button>
+      <button class="btn gris" onclick="volverVerHoras()">Volver</button>
     </div>
   </div>
 
@@ -308,7 +309,7 @@ function entrarConTexto() {
 }
 
 /* ---------- EMPLEADO ---------- */
-function salir() { sesion = null; mostrar("pantalla-inicio"); cargarEmpleadosCache(); }
+function salir() { sesion = null; verDesdeEmpleado = false; verEmpId = null; verSemanaOffset = 0; mostrar("pantalla-inicio"); cargarEmpleadosCache(); }
 setInterval(function () {
   var t = $("reloj-top"); if (t && $("pantalla-inicio").className === "") t.textContent = horaCorta(Date.now());
   var el = $("reloj");
@@ -438,14 +439,15 @@ function pintarRegistros(el, lista) {
 }
 
 /* ---------- VER HORAS POR EMPLEADO (solo lectura) ---------- */
-var verEmpId = null, verSemanaOffset = 0;
+var verEmpId = null, verSemanaOffset = 0, verDesdeEmpleado = false;
 function forzarActualizacion() {
   try { sessionStorage.clear(); } catch (e) {}
   location.replace(location.pathname + '?v=' + Date.now());
 }
 function escHtml(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function mostrarVerHoras() {
-  verEmpId = null; verSemanaOffset = 0;
+  verEmpId = null; verSemanaOffset = 0; verDesdeEmpleado = false;
+  $("verhoras-titulo").textContent = "Horas por empleado";
   mostrar("pantalla-verhoras");
   $("verhoras-detalle").className = "oculto";
   $("verhoras-lista").className = "";
@@ -458,6 +460,32 @@ function mostrarVerHoras() {
       pintarListaVerHoras();
     });
   });
+}
+function verMisHoras() {
+  if (!sesion) return;
+  verDesdeEmpleado = true; verSemanaOffset = 0;
+  $("verhoras-titulo").textContent = "Mis horas";
+  mostrar("pantalla-verhoras");
+  $("verhoras-lista").className = "oculto";
+  $("verhoras-detalle").className = "";
+  $("verhoras-detalle").innerHTML = "";
+  $("verhoras-msg").textContent = "Cargando…";
+  api("/horas/empleados", "GET", null, function (ok, emps) {
+    if (ok && emps) cacheEmpleados = emps;
+    api("/horas/registros", "GET", null, function (ok2, data) {
+      if (ok2 && data) cacheRegistros = data;
+      $("verhoras-msg").textContent = (ok && ok2) ? "" : "No se pudo cargar. Revisa el internet.";
+      if (sesion) verHorasEmpleado(sesion.id);
+    });
+  });
+}
+function volverRegistro() {
+  verDesdeEmpleado = false; verEmpId = null; verSemanaOffset = 0;
+  mostrar("pantalla-empleado");
+  if (sesion) cargarHoyEmpleado();
+}
+function volverVerHoras() {
+  if (verDesdeEmpleado) volverRegistro(); else volverNombres();
 }
 function pintarListaVerHoras() {
   var ids = [];
@@ -505,7 +533,9 @@ function verHorasEmpleado(id) {
   h += "<div class='vh-dia'><span><b>Total semana</b></span><span class='vh-total'>" + totalSemana.toFixed(2) + " h</span></div>";
   h += "<div class='vh-nav'><button class='btn azul' onclick='cambiarSemanaVer(-1)'>‹ Semana anterior</button>"
      + "<button class='btn azul' onclick='cambiarSemanaVer(1)'>Semana siguiente ›</button></div>";
-  h += "<button class='btn gris' onclick='volverListaVerHoras()'>Volver a la lista</button>";
+  h += verDesdeEmpleado
+    ? "<button class='btn gris' onclick='volverRegistro()'>Volver a registrar</button>"
+    : "<button class='btn gris' onclick='volverListaVerHoras()'>Volver a la lista</button>";
   $("verhoras-lista").className = "oculto";
   var det = $("verhoras-detalle");
   det.className = ""; det.innerHTML = h;
@@ -664,6 +694,9 @@ setInterval(function () { if ($("pantalla-inicio").className === "") cargarEmple
     '(sección Horas). Aquí solo se consultan.': '（工时部分）。这里只能查询。',
     'Volver': '返回',
     '👁 Ver horas por empleado': '👁 查看员工工时',
+    '👁 Ver mis horas': '👁 查看我的工时',
+    'Mis horas': '我的工时',
+    'Volver a registrar': '返回打卡',
     '↻ Actualizar': '↻ 更新',
     'Horas por empleado': '员工工时',
     'Solo lectura': '仅查看',
