@@ -6925,7 +6925,7 @@ fijarIdioma('es');
             var vis=window.__seccion==='vivo'&&(!filtroLive||filtroLive===k);
             vivos[k].node.visible=vis;
             if(vivos[k].card){
-              vivos[k].card.style.display=window.__seccion==='vivo'?'':'none';
+              vivos[k].card.style.display=(window.__seccion==='vivo'&&!vivos[k].enArea)?'':'none'; // Rodimiro 2026-12-26: solo PL en picking visibles, en area sin tarjeta
               vivos[k].card.style.outline=(filtroLive===k?'3px solid #1677ff':'none');
             }
           });
@@ -7086,10 +7086,10 @@ fijarIdioma('es');
               delete vivos[k];
             }
           });
-          if(filtroLive&&filtroLive!=='__ninguno__'&&!vivos[filtroLive])filtroLive=null;
+          if(filtroLive&&filtroLive!=='__ninguno__'&&(!vivos[filtroLive]||vivos[filtroLive].enArea))filtroLive=null;
           var sel=document.getElementById('selRecorrido');
           if(sel){
-            var firma=IDIOMA+'|'+lista.map(function(x){return x.pl;}).join('|')+'#'+areaLista.map(function(x){return x.pl;}).join('|');
+            var firma=IDIOMA+'|'+lista.map(function(x){return x.pl;}).join('|');
             if(sel.getAttribute('data-firma')!==firma){
               sel.setAttribute('data-firma',firma);
               sel.innerHTML='';
@@ -7098,10 +7098,6 @@ fijarIdioma('es');
               lista.forEach(function(x){
                 var o=document.createElement('option');o.value=x.pl;
                 o.textContent=x.pl+' — '+(x.recolector||L('sinRecolector'));sel.appendChild(o);
-              });
-              areaLista.forEach(function(x){
-                var o=document.createElement('option');o.value=x.pl;
-                o.textContent='⏳ '+x.pl+' — '+(x.recolector||L('sinRecolector'));sel.appendChild(o);
               });
             }
             sel.value=(filtroLive&&filtroLive!=='__ninguno__')?filtroLive:'';
