@@ -4586,8 +4586,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           for (var i = 0; i < ids.length; i++) {
             var e = emps[ids[i]];
             var tar = e.puesto === 'Lumper' ? 'por contenedor' : (e.tarifa ? fmtDinero(parseFloat(e.tarifa)) + '/h' : '—');
-            h += '<tr><td><b>' + esc(ids[i]) + '</b></td><td>' + esc(e.nombre || '') + '</td><td>' + (e.pin ? esc(e.pin) : 'sin PIN') + '</td><td>' + esc(e.puesto || '—') + '</td><td>' + tar + '</td>' +
-              '<td><button class="btn btn-claro btn-chico" onclick="heEditarPin(\'' + esc(ids[i]) + '\')">PIN</button> <button class="btn btn-claro btn-chico" onclick="heBorrar(\'' + esc(ids[i]) + '\')">Borrar</button></td></tr>';
+            var btnTarifa = (e.puesto !== 'Lumper' && !esSoloVista())
+              ? '<button class="btn btn-ambar btn-chico" onclick="heEditarTarifa(\'' + esc(ids[i]) + '\')">✏️ Tarifa</button> ' : '';
+            h += '<tr><td><b>' + esc(ids[i]) + '</b></td><td>' + esc(e.nombre || '') + '</td><td>' + (e.pin ? esc(e.pin) : 'sin PIN') + '</td><td>' + esc(e.puesto || '—') + '</td><td><b>' + tar + '</b></td>' +
+              '<td>' + btnTarifa + '<button class="btn btn-claro btn-chico" onclick="heEditarPin(\'' + esc(ids[i]) + '\')">PIN</button> <button class="btn btn-claro btn-chico" onclick="heBorrar(\'' + esc(ids[i]) + '\')">Borrar</button></td></tr>';
           }
           el.innerHTML = h + '</table>';
         });
@@ -4660,6 +4662,39 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         fbRaizWrite('PATCH', '/horas/empleados/' + id, { pin: nuevo }, function (st) {
           if (st >= 200 && st < 300) { toast(nuevo ? 'PIN actualizado.' : 'PIN quitado.'); cargarHorasEmpleados(); }
           else toast('No se pudo guardar el PIN.');
+        });
+      }
+      var heTarifaEditId = null;
+      function heEditarTarifa(id) {
+        if (esSoloVista()) { toast(L('Solo vista: no puedes cambiar tarifas.', 'View only: you cannot change rates.', '只读：不能修改时薪。')); return; }
+        heTarifaEditId = id;
+        fbRaiz('/horas/empleados/' + id, function (st, e) {
+          e = e || {};
+          abrirModal('<h2>✏️ ' + L('Tarifa por hora', 'Hourly rate', '时薪') + ' — ' + esc(e.nombre || id) + '</h2><div id="modalError"></div>' +
+            '<p class="ayuda">' + L('Tarifa actual: ', 'Current rate: ', '当前时薪：') + '<b>' + (e.tarifa ? fmtDinero(parseFloat(e.tarifa)) + '/h' : '—') + '</b></p>' +
+            '<label class="campo" for="he_tarifa_nueva">' + L('Nueva tarifa por hora ($)', 'New hourly rate ($)', '新时薪（$）') + '</label>' +
+            '<input type="number" id="he_tarifa_nueva" min="0" step="0.5" inputmode="decimal" value="' + esc(e.tarifa || '') + '">' +
+            '<div class="modal-botones"><button class="btn btn-claro" onclick="cerrarModal()">Cancelar</button>' +
+            '<button class="btn btn-ambar" onclick="heGuardarTarifa()">Guardar tarifa</button></div>');
+          var inp = document.getElementById('he_tarifa_nueva');
+          if (inp) { inp.focus(); inp.select(); }
+        });
+      }
+      function heGuardarTarifa() {
+        if (esSoloVista()) { toast(L('Solo vista: no puedes cambiar tarifas.', 'View only: you cannot change rates.', '只读：不能修改时薪。')); return; }
+        var nueva = parseFloat(val('he_tarifa_nueva'));
+        if (isNaN(nueva) || nueva <= 0) { errorEnModal(L('Escribe una tarifa válida mayor que 0.', 'Enter a valid rate greater than 0.', '请输入大于 0 的有效时薪。')); return; }
+        var id = heTarifaEditId;
+        fbRaiz('/horas/empleados/' + id, function (st0, e0) {
+          var nombre = (e0 && e0.nombre) || id;
+          modalAbierto = false;
+          document.getElementById('modalFondo').className = '';
+          fbRaizWrite('PATCH', '/horas/empleados/' + id, { tarifa: nueva }, function (st) {
+            if (st >= 200 && st < 300) {
+              toast('✔ ' + L('Tarifa actualizada: ', 'Rate updated: ', '时薪已更新：') + nombre + ' ' + fmtDinero(nueva) + '/h');
+              cargarHorasEmpleados();
+            } else toast(L('No se pudo guardar la tarifa.', 'Could not save the rate.', '无法保存时薪。'));
+          });
         });
       }
       function heBorrar(id) {
@@ -5992,7 +6027,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<td>' + (p.activo ? '<span class="etiqueta et-completado">Activo</span>' : '<span class="etiqueta et-inactivo">Inactivo</span>') + '</td>' +
             '<td><div class="fila" style="gap:6px">' +
             '<button class="btn btn-claro btn-chico" onclick="abrirRenombrar(\'' + p._id + '\')">Renombrar</button>' +
-            '<button class="btn btn-claro btn-chico" onclick="abrirTarifa(\'' + p._id + '\')">Cambiar tarifa</button>' +
+            '<button class="btn btn-ambar btn-chico" onclick="abrirTarifa(\'' + p._id + '\')">✏️ Cambiar tarifa</button>' +
             (p.activo
               ? '<button class="btn btn-peligro btn-chico" onclick="cambiarActivo(\'' + p._id + '\', false)">Desactivar</button>'
               : '<button class="btn btn-chico" onclick="cambiarActivo(\'' + p._id + '\', true)">Activar</button>') +
