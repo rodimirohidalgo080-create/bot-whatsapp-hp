@@ -1715,6 +1715,16 @@ try {
   console.log('No se pudo leer ejemplo-hp-connect.html: ' + e.message);
 }
 
+/* EJEMPLO de actualización de CREDIBASE (2026-12-27): diseño cristal
+   azul marino/plateado, sidebar a la orilla y gráficas grandes, datos
+   de ejemplo. Ruta aparte /ejemplo-credibase; no toca el real. */
+var PAGINA_EJEMPLO_CREDIBASE = null;
+try {
+  PAGINA_EJEMPLO_CREDIBASE = fs.readFileSync(path.join(__dirname, 'ejemplo-credibase.html'));
+} catch (e) {
+  console.log('No se pudo leer ejemplo-credibase.html: ' + e.message);
+}
+
 /* La herramienta «Combinar Niveles 2 y 3» se sirve en /combinar (pedida
    por Rodimiro el 2026-12-21): escanear locación por locación en el PDA
    para combinar los SKU repetidos de niveles 2 y 3, con lo congelado
@@ -1840,6 +1850,16 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de ejemplo de H&P Connect no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/ejemplo-credibase' || ruta === '/ejemplo-credibase.html')) { // ejemplo de diseño CREDIBASE, aparte del real
+    if (PAGINA_EJEMPLO_CREDIBASE) {
+      enviarPagina(req, res, PAGINA_EJEMPLO_CREDIBASE);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de ejemplo de CREDIBASE no disponible');
     }
     return;
   }
