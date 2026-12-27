@@ -233,287 +233,254 @@ tbody tr:hover td{background:rgba(240,165,0,.05)}
 .switchrow{color:var(--ink);border-bottom-color:rgba(143,176,204,.13)}
 .sw{background:rgba(143,176,204,.32)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ===== Espejo del real: acceso + barra + pestañas ===== */
+body{padding:18px 22px 70px}
+.wrap{max-width:1420px}
+.banner{max-width:760px;margin:0 auto 14px;padding:7px 16px;font-size:12.5px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(14,40,57,.52);backdrop-filter:blur(18px) saturate(1.2);border:1px solid var(--line);border-radius:24px;padding:12px 18px;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+.logoreal{display:flex;align-items:center;gap:11px}.logoreal .mark{width:52px;height:52px;border-radius:15px;background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--navy);font-weight:950;font-size:19px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(240,165,0,.35)}
+.logoreal .lt{font-weight:950;letter-spacing:.06em;color:#fff;line-height:1.05}.logoreal .lt small{display:block;color:var(--gold2);letter-spacing:.28em;font-size:10px;margin-top:3px}
+.topuser{margin-left:auto;text-align:right}.topuser .nm{font-weight:900;color:#fff}.topuser .rl{color:#a9c2d8;font-size:12.5px}
+.sync{color:#7be495;font-weight:800;font-size:12.5px}.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#35d07f;margin-right:6px;box-shadow:0 0 10px #35d07f}
+.maintabs{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}.maintabs::-webkit-scrollbar{display:none}
+.maintab{flex:none;border:1px solid var(--line);background:rgba(14,40,57,.52);backdrop-filter:blur(14px);color:#c9d8e4;border-radius:999px;padding:11px 18px;font-weight:850;font-size:14px;transition:.25s}
+.maintab:hover{color:#fff;transform:translateY(-2px)}.maintab.on{background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--navy);border-color:transparent;box-shadow:0 12px 28px rgba(240,165,0,.35)}
+.loginwrap{min-height:calc(100vh - 120px);display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;max-width:1180px;margin:0 auto}
+.loginbrand .logoreal .mark{width:86px;height:86px;border-radius:24px;font-size:31px}.loginbrand .lt{font-size:30px}.loginbrand .lt small{font-size:12px}
+.marcatag{color:#c9d8e4;font-size:17px;margin:22px 0 16px}.marcalista{list-style:none;display:grid;gap:12px}
+.marcalista li{color:#e8f1f8;font-weight:750;background:rgba(14,40,57,.45);border:1px solid var(--line);border-radius:16px;padding:14px 18px;backdrop-filter:blur(14px)}
+.marcalista li:before{content:"✓";color:var(--gold2);font-weight:950;margin-right:10px}
+.logincard{background:rgba(14,40,57,.58);backdrop-filter:blur(20px) saturate(1.2);border:1px solid var(--line);border-radius:28px;padding:30px;box-shadow:0 28px 65px rgba(0,0,0,.45)}
+.logincard h1{font-size:38px}.logincard .t2{color:#a9c2d8;margin:6px 0 22px}
+.campo{display:block;font-weight:850;color:#e8f1f8;margin:16px 0 7px;font-size:13.5px}
+.logincard input,.field{width:100%;background:rgba(5,14,26,.55);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#fff;font-size:16px;outline:none}
+.logincard input:focus,.field:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(240,165,0,.18)}
+.btnambar{width:100%;margin-top:24px;border:0;border-radius:999px;padding:16px;background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--navy);font-weight:950;font-size:16.5px;box-shadow:0 16px 34px rgba(240,165,0,.35);transition:.25s}
+.btnambar:hover{transform:translateY(-2px)}.accesopie{text-align:center;color:#8fb0cc;font-size:12.5px;margin-top:18px}
+.langrow{display:flex;justify-content:flex-end;margin-bottom:14px}
+.kpis5{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}.kpis5 .kpi .num{font-size:34px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.mt{margin-top:20px}
+.listrows{display:grid;gap:10px;margin-top:14px}.listrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(5,14,26,.38);border:1px solid rgba(143,176,204,.14);border-radius:14px;padding:12px 14px;color:#e8f1f8}
+.listrow b{color:#fff}.listrow .sp{flex:1}.muted{color:#a9c2d8;font-size:13px}
+.calhead{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:16px 0 8px;color:#8fb0cc;font-weight:900;text-align:center;font-size:12px;letter-spacing:.08em}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.dia{min-height:92px;text-align:left;border:1px solid rgba(143,176,204,.16);background:rgba(5,14,26,.38);border-radius:16px;padding:10px;color:#e8f1f8;transition:.2s}
+.dia:hover{transform:translateY(-3px);border-color:var(--goldline)}.dia.hoy{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,165,0,.16)}
+.dia .n{font-weight:950;font-size:17px;color:#fff}.dia .tot{float:right;color:#8fb0cc;font-size:11px;font-weight:800}
+.cuenta{display:block;margin-top:7px;font-size:11.5px;font-weight:850;border-radius:999px;padding:3px 8px;width:max-content;max-width:100%}
+.cd{background:rgba(240,165,0,.18);color:var(--gold2)}.cc{background:rgba(105,177,255,.18);color:#a9d2ff}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.subtab{border:1px solid var(--line);background:rgba(14,40,57,.5);color:#c9d8e4;border-radius:999px;padding:9px 16px;font-weight:850}
+.subtab.on{background:var(--gold);color:var(--navy);border-color:transparent}
+.fila{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.entre{justify-content:space-between}
+.smallbtn{border:1px solid var(--line);background:rgba(14,40,57,.55);color:#e8f1f8;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px}
+.smallbtn.gold{background:var(--gold);color:var(--navy);border-color:transparent}
+select.field{width:auto;padding:10px 12px}.locked{text-align:center;padding:54px 24px}.locked .lock{font-size:46px}
+.etqtipos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+@media(max-width:1120px){.kpis5{grid-template-columns:repeat(3,1fr)}.loginwrap{grid-template-columns:1fr;gap:22px;padding-top:16px}}
+@media(max-width:820px){body{padding:12px 12px 50px}.cols2{grid-template-columns:1fr}.kpis5{grid-template-columns:repeat(2,1fr)}.dia{min-height:74px;padding:8px}.cuenta{font-size:10px;padding:2px 6px}.topuser{display:none}}
+@media(max-width:520px){.kpis5{grid-template-columns:1fr}.cal{gap:5px}.dia{min-height:62px}.dia .tot{display:none}}
 </style>
 </head>
 <body>
-<nav class="sidebar" id="sidebar" aria-label="Menu"></nav>
-<div class="wrap">
- <div class="banner rise" data-i="banner"></div>
- <header class="rise d1">
-  <div class="brandpill"><span data-i="brand"></span><span class="dot"></span><span class="clock" id="clock"></span></div>
-  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span data-i="search"></span></div>
-  <button class="iconbtn" aria-label="Notificaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="n">3</span></button>
-  <div class="userchip"><span class="ava">R</span><span class="uname">Rody</span></div>
-  <div class="lang"><button id="bEs" class="on" onclick="setLang('es')">ES</button><button id="bZh" onclick="setLang('zh')">中文</button></div>
- </header>
- <div id="sections"></div>
- <div class="foot" data-i="foot"></div>
-</div>
+<div class="wrap"><div id="app"></div><div class="foot" id="foot"></div></div>
 <script>
-var ICONS={
- hoy:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
- cont:'<rect x="3" y="7" width="18" height="11" rx="1.5"/><path d="M7.5 7v11M12 7v11M16.5 7v11"/>',
- muelle:'<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-7h6v7"/>',
- prod:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
- horas:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
- fin:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 8.5c-.7-1-2-1.5-3.5-1.5-2 0-3.2 1-3.2 2.4 0 3.4 6.9 1.8 6.9 4.7 0 1.5-1.5 2.5-3.7 2.5-1.6 0-3-.7-3.8-1.8"/>',
- etiq:'<path d="M3 3h8l10 10-8 8L3 11V3Z"/><circle cx="7.5" cy="7.5" r="1.6"/>',
- conf:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
- layers:'<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
- alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.8v.2"/>',
- users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6M18.5 15.4c1.7.7 2.7 2.2 3.1 4.6"/>',
- box:'<path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
- truck:'<path d="M2 6h13v11H2zM15 10h4l3 3v4h-7"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="18" cy="18.5" r="1.8"/>',
- bolt:'<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>'
-};
-function ic(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n]+'</svg>'}
-var SECS=["hoy","cont","muelle","prod","horas","fin","etiq","conf"];
-var T={
-es:{banner:"EJEMPLO — diseño de prueba · no es el sistema en vivo",brand:"H&P Connect",search:"Buscar contenedor, empleado o SKU…",
- foot:"Ejemplo aparte para aprobar el estilo en todo H&P Connect. No guarda ni cambia datos reales.",
- nav:{hoy:"Hoy",cont:"Contenedores",muelle:"Muelle",prod:"Producción",horas:"Horas",fin:"Finanzas",etiq:"Etiquetas",conf:"Configuración"},
- ex:"ejemplo",live:"EN VIVO",thisWeek:"Esta semana",download:"Descargar reporte",door:"Puerta",boxes:"cajas",nocont:"Sin contenedor",
- hoyT:["Buen día,","Rody"],hoyS:"HIGO · 美西LA01仓 · tu operación de hoy de un vistazo",
- hK1:"Contenedores semana",hK1d:"lunes a domingo",hK2:"Puertas ocupadas",hK2d:"de 12 puertas",hK3:"En turno ahora",hK3d:"personas trabajando",
- hChart:"Movimiento de la semana",hChartS:"Contenedores descargados por día (ejemplo)",hAct:"Actividad reciente",hActS:"Lo último que pasó (ejemplo)",
- hTeam:"Equipo en turno",hTeamS:"Quién está trabajando ahora (ejemplo)",
- acts:[["CSGU7052687 terminó descarga","Puerta 3 · hace 18 min"],["Equipo B entró a turno","Tablet de horas · hace 42 min"],["HASU5104658 en acomodo","Put away · hace 1 h"],["Nueva cita de contenedor","Mañana 8:00 am"]],
- members:[["Equipo A","Descarga · Puerta 3","Trabajando"],["Equipo B","Descarga · Puerta 5","Trabajando"],["Equipo C","Acomodo","Trabajando"],["Equipo D","Picking","Trabajando"]],
- contT:["Control de","contenedores"],contS:"Descargas y acomodo de hoy (ejemplo)",
- cK1:"En almacén",cK1d:"ya llegaron a HIGO",cK2:"En acomodo",cK2d:"descargando / put away",cK3:"Terminados hoy",cK3d:"descarga completa",
- chartTitle:"Descargas por día",chartSub:"Contenedores terminados (ejemplo)",month:"Mes",week:"Semana",legA:"Descargados",legB:"En acomodo",
- listTitle:"Contenedores",fAll:"Todos",fWork:"En descarga",fPut:"En acomodo",fDone:"Terminados",
- stWork:"En descarga",stPut:"En acomodo",stDone:"Terminado",
- monitor:"Monitor de contenedor",mProg:"Recepción",mBoxes:"Cajas (ejemplo)",mDoor:"Puerta (ejemplo)",mState:"Estado",
- donutTitle:"Cobertura de puertas",donutSub:"Puertas ocupadas hoy (ejemplo)",donutCenter:"en almacén",dUnload:"Descargando",dWait:"En espera",dDone:"Terminados",
- mueT:["Muelle en","vivo"],mueS:"Cada puerta en el momento (ejemplo)",
- muK1:"Puertas ocupadas",muK2:"Descargando",muK3:"Libres",muMap:"Mapa del muelle",muMapS:"Puertas y contenedores (ejemplo)",
- free:"Libre",since:"desde",min:"min",
- prodT:["Producción de","hoy"],prodS:"Picking B2C en vivo (ejemplo)",
- pK1:"Órdenes",pK1d:"completadas hoy",pK2:"Productos",pK2d:"piezas picadas",pK3:"Ritmo equipo",pK3d:"productos / min",
- pChart:"Productos por hora",pChartS:"Ritmo del equipo hoy (ejemplo)",pRank:"Ranking de pickers",pRankS:"Órdenes · productos · ritmo (ejemplo)",
- perMin:"prod/min",orders:"órdenes",products:"productos",
- horasT:["Horas del","equipo"],horasS:"Checadas de hoy y total de la semana (ejemplo)",
- hoK1:"En turno",hoK2:"Horas hoy",hoK3:"Horas semana",hoTbl:"Checadas de hoy",hoTblS:"Entrada · comida · salida (ejemplo)",
- thEmp:"Empleado",thIn:"Entrada",thMeal:"Comida",thOut:"Salida",thDay:"Hoy",thWeek:"Semana",working:"Trabajando",
- finT:["Finanzas de la","semana"],finS:"Ingresos y costo de personal (ejemplo)",
- fK1:"Ingresos semana",fK1d:"contenedores y cargas",fK2:"Costo personal",fK2d:"horas del equipo",fK3:"Queda",fK3d:"antes de otros gastos",
- fChart:"Ingresos por día",fChartS:"Semana actual (ejemplo)",fTypes:"Precios por tipo de carga",fTypesS:"Tarifa H&P por carga",
- tCont:"Contenedor",tFloor:"Carga Floor",tMix:"Mixta",tPallet:"Pallet",perLoad:"por carga",loads:"cargas",
- etiqT:["Etiquetas","4×6"],etiqS:"Busca el SKU y revisa la etiqueta (ejemplo)",
- eSearch:"Buscar SKU…",ePrev:"Vista previa",ePrevS:"Etiqueta 4×6 pulgadas",ePrint:"Imprimir etiqueta",eQty:"Cantidad",eLoc:"Locación",
- confT:["Configuración y","cuentas"],confS:"Quién entra y qué puede ver (ejemplo, no cambia nada real)",
- cfAccts:"Cuentas",cfAcctsS:"Permisos por persona (ejemplo)",cfOpts:"Opciones",cfOptsS:"Idioma y avisos (ejemplo)",
- admin:"Administrador",full:"Todo el sistema",acct:"Contadora",onlyLabels:"Solo Etiquetas",viewOnly:"Solo vista · chino",
- oLang:"Idioma del sistema",oLangD:"Español / 中文",oNotif:"Avisos al teléfono",oNotifD:"Contenedores y producción",oRefresh:"Actualización automática",oRefreshD:"Cada 5 segundos",
- months:["Sem 1","Sem 2","Sem 3","Sem 4"],days:["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"],hours:["6a","8a","10a","12p","2p","4p","6p"]},
-zh:{banner:"示例 — 设计预览 · 不是正式系统",brand:"H&P Connect",search:"搜索集装箱、员工或 SKU…",
- foot:"独立示例，用于确认整个 H&P Connect 的样式。不会保存或修改真实数据。",
- nav:{hoy:"今日",cont:"集装箱",muelle:"库门",prod:"生产",horas:"工时",fin:"财务",etiq:"标签",conf:"设置"},
- ex:"示例",live:"实时",thisWeek:"本周",download:"下载报告",door:"库门",boxes:"箱",nocont:"无集装箱号",
- hoyT:["早上好，","Rody"],hoyS:"HIGO · 美西LA01仓 · 一眼看清今天的运营",
- hK1:"本周集装箱",hK1d:"周一到周日",hK2:"占用库门",hK2d:"共 12 个库门",hK3:"当前在岗",hK3d:"正在工作的人数",
- hChart:"本周动态",hChartS:"每日已卸集装箱（示例）",hAct:"最近动态",hActS:"最新发生的事（示例）",
- hTeam:"在岗团队",hTeamS:"现在谁在工作（示例）",
- acts:[["CSGU7052687 卸柜完成","3 号门 · 18 分钟前"],["B 组已打卡上班","工时平板 · 42 分钟前"],["HASU5104658 上架中","上架 · 1 小时前"],["新的集装箱预约","明天上午 8:00"]],
- members:[["A 组","卸柜 · 3 号门","工作中"],["B 组","卸柜 · 5 号门","工作中"],["C 组","上架","工作中"],["D 组","拣货","工作中"]],
- contT:["集装箱","总览"],contS:"今日卸柜与上架（示例）",
- cK1:"已到仓",cK1d:"已到达 HIGO",cK2:"上架中",cK2d:"卸柜 / 上架",cK3:"今日完成",cK3d:"卸柜完成",
- chartTitle:"每日卸柜量",chartSub:"已完成集装箱（示例）",month:"月",week:"周",legA:"已卸柜",legB:"上架中",
- listTitle:"集装箱",fAll:"全部",fWork:"卸柜中",fPut:"上架中",fDone:"已完成",
- stWork:"卸柜中",stPut:"上架中",stDone:"已完成",
- monitor:"集装箱监控",mProg:"收货进度",mBoxes:"箱数（示例）",mDoor:"库门（示例）",mState:"状态",
- donutTitle:"库门占用",donutSub:"今日库门占用（示例）",donutCenter:"已到仓",dUnload:"卸柜中",dWait:"等待中",dDone:"已完成",
- mueT:["库门","实时"],mueS:"每个库门的当前情况（示例）",
- muK1:"占用库门",muK2:"卸柜中",muK3:"空闲",muMap:"库门地图",muMapS:"库门与集装箱（示例）",
- free:"空闲",since:"自",min:"分钟",
- prodT:["今日","生产"],prodS:"B2C 拣货实时（示例）",
- pK1:"订单",pK1d:"今日已完成",pK2:"产品",pK2d:"已拣件数",pK3:"团队速度",pK3d:"产品 / 分钟",
- pChart:"每小时产品",pChartS:"今日团队速度（示例）",pRank:"拣货员排名",pRankS:"订单 · 产品 · 速度（示例）",
- perMin:"件/分钟",orders:"订单",products:"产品",
- horasT:["团队","工时"],horasS:"今日打卡与本周总计（示例）",
- hoK1:"在岗",hoK2:"今日工时",hoK3:"本周工时",hoTbl:"今日打卡",hoTblS:"上班 · 午餐 · 下班（示例）",
- thEmp:"员工",thIn:"上班",thMeal:"午餐",thOut:"下班",thDay:"今日",thWeek:"本周",working:"工作中",
- finT:["本周","财务"],finS:"收入与人工成本（示例）",
- fK1:"本周收入",fK1d:"集装箱与货物",fK2:"人工成本",fK2d:"团队工时",fK3:"结余",fK3d:"其他支出之前",
- fChart:"每日收入",fChartS:"本周（示例）",fTypes:"各类货物价格",fTypesS:"H&P 每票价格",
- tCont:"集装箱",tFloor:"地板装",tMix:"混合",tPallet:"托盘",perLoad:"每票",loads:"票",
- etiqT:["标签","4×6"],etiqS:"搜索 SKU 并预览标签（示例）",
- eSearch:"搜索 SKU…",ePrev:"预览",ePrevS:"4×6 英寸标签",ePrint:"打印标签",eQty:"数量",eLoc:"库位",
- confT:["设置与","账户"],confS:"谁能进入、能看什么（示例，不修改真实设置）",
- cfAccts:"账户",cfAcctsS:"每人权限（示例）",cfOpts:"选项",cfOptsS:"语言与通知（示例）",
- admin:"管理员",full:"整个系统",acct:"会计",onlyLabels:"仅标签",viewOnly:"仅查看 · 中文",
- oLang:"系统语言",oLangD:"Español / 中文",oNotif:"手机通知",oNotifD:"集装箱与生产",oRefresh:"自动刷新",oRefreshD:"每 5 秒",
- months:["第1周","第2周","第3周","第4周"],days:["周一","周二","周三","周四","周五","周六","周日"],hours:["6a","8a","10a","12p","2p","4p","6p"]}
-};
-var CONT=[
- {num:"CSGU7052687",rv:"RV-A002-26110700006",prog:100,st:"done",type:{es:"Mixta",zh:"混合"},door:3,boxes:1240},
- {num:"HASU5104658",rv:"RV-A002-26102600016",prog:100,st:"put",type:{es:"Floor",zh:"地板装"},door:5,boxes:986},
- {num:null,rv:"RV-A002-26121400001",prog:97,st:"work",type:{es:"Pallet",zh:"托盘"},door:2,boxes:764},
- {num:null,rv:"RV-A002-26120900056",prog:100,st:"put",type:{es:"Floor",zh:"地板装"},door:6,boxes:1512},
- {num:null,rv:"RV-A002-26111600002",prog:64,st:"work",type:{es:"Mixta",zh:"混合"},door:7,boxes:1108}
-];
-var DOORS=[{d:1,st:"free"},{d:2,st:"work",num:"RV-A002-26121400001",mins:52},{d:3,st:"done",num:"CSGU7052687",mins:18},{d:4,st:"free"},{d:5,st:"put",num:"HASU5104658",mins:74},{d:6,st:"put",num:"RV-A002-26120900056",mins:41},{d:7,st:"work",num:"RV-A002-26111600002",mins:96},{d:8,st:"free"}];
-var PICKERS=[["David soria",94,536,5.17],["Eduardo Soria",61,441,4.89],["Juanmiguel",57,458,3.89],["Jesús García",38,276,3.42],["Rodi Pimentel",10,111,1.74]];
-var EMP=[["Jose Mata","6:02a","12:30p","—","6.4h","38.2h"],["Miguel Bernabe","6:05a","12:15p","—","6.3h","36.7h"],["Saul Hernandes","5:58a","12:00p","1:27a 🌙","15.2h","41.5h"],["Cesar Cortez","6:10a","12:40p","—","6.2h","34.2h"],["Tania Hurtado","7:00a","12:30p","—","5.4h","29.8h"]];
-var lang="es",sec="hoy",sel=0,filter="all",range="month";
+var lang="es",logged=false,sec="hoy",subCont="calendario",diaSel=null,subReloj="ahora",prodPer="hoy",etqTipo="ubicacion",etqEstilo="estandar";
+function L(es,zh){return lang==="zh"?zh:es}
 function $(id){return document.getElementById(id)}
-function smoothPath(pts){var d="M"+pts[0][0]+","+pts[0][1];
- for(var i=0;i<pts.length-1;i++){var p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
- d+=" C"+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+","+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+" "+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+","+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+" "+p2[0]+","+p2[1];}return d}
-function areaChart(id,a,b,labels,money){
- var W=760,H=250,padL=40,padR=18,padT=22,padB=34,max=Math.max.apply(null,a.concat(b||[]))*1.18;
- function pts(arr){return arr.map(function(v,i){return[padL+i*(W-padL-padR)/(arr.length-1),padT+(H-padT-padB)*(1-v/max)]})}
- var pa=pts(a),base=H-padB,grid="";
- for(var g=0;g<=3;g++){var y=padT+(H-padT-padB)*g/3;grid+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="rgba(143,176,204,.15)" stroke-dasharray="4 6"/>'}
+var TABS=[["hoy","Hoy","今天"],["contenedores","Contenedores","集装箱"],["muelle","Mapa del muelle","码头地图"],["produccion","Producción","生产"],["reloj","Reloj","考勤钟"],["etiquetas","Imprimir etiquetas","打印标签"],["horas","Horas empleados","员工工时"],["finanzas","Finanzas","财务"],["prestamos","Préstamos","贷款"],["admin","Configuración","设置"]];
+function logo(){return '<div class="logoreal"><div class="mark">H&amp;P</div><div class="lt">H&amp;P<small>LOGISTICS SOLUTIONS</small></div></div>'}
+function langBtns(){return '<div class="lang"><button class="'+(lang==="es"?"on":"")+'" onclick="setLang(\'es\')">ES</button><button class="'+(lang==="zh"?"on":"")+'" onclick="setLang(\'zh\')">中文</button></div>'}
+function banner(){return '<div class="banner rise">'+L("EJEMPLO — así se vería el real · datos de ejemplo, no es el sistema en vivo","示例 — 正式系统的样子 · 示例数据，不是正式系统")+'</div>'}
+function refreshBtn(){return '<button class="smallbtn" onclick="render()">↻ '+L("Refrescar","刷新")+'</button>'}
+function head(t,sub,btns){return '<div class="titlerow"><div><h1>'+t+'</h1>'+(sub?'<div class="subtitle">'+sub+'</div>':"")+'</div>'+(btns?'<div class="titlebtns">'+btns+'</div>':"")+'</div>'}
+function kpi(num,lab,det){return '<section class="card kpi"><div class="num">'+num+'</div><div class="lab">'+lab+'</div><div class="det">'+det+'</div></section>'}
+function badge(txt,cls){return '<span class="badge '+(cls||"work")+'">'+txt+'</span>'}
+function table(heads,rows){return '<div class="tblwrap"><table><thead><tr>'+heads.map(function(h){return '<th>'+h+'</th>'}).join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'}
+function bars(data){var max=Math.max.apply(null,data.map(function(d){return d[1]}));
+ return data.map(function(d){return '<div class="rankrow"><div class="who"><div class="nm">'+d[0]+'</div><div class="bar" style="margin-top:8px"><i style="width:'+Math.round(d[1]/max*100)+'%"></i></div></div><div class="speed">'+d[1]+'</div></div>'}).join("")}
+function area(id,a,b,labels){var W=760,H=240,pl=38,pr=16,pt=24,pb=34,max=Math.max.apply(null,a.concat(b||[]))*1.2;
+ function pts(arr){return arr.map(function(v,i){return[pl+i*(W-pl-pr)/(arr.length-1),pt+(H-pt-pb)*(1-v/max)]})}
+ function path(p){return "M"+p.map(function(x){return x[0].toFixed(1)+","+x[1].toFixed(1)}).join(" L")}
+ var pa=pts(a),g="";for(var i=0;i<=3;i++){var y=pt+(H-pt-pb)*i/3;g+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-pr)+'" y2="'+y+'" stroke="rgba(143,176,204,.15)" stroke-dasharray="4 6"/>'}
+ var dots=pa.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#0d2438" stroke="#f0a500" stroke-width="3.5"/><text x="'+p[0]+'" y="'+(p[1]-12)+'" text-anchor="middle" font-size="13" font-weight="850" fill="#ffc94d">'+a[i]+'</text>'}).join("");
  var lab=labels.map(function(l,i){return '<text x="'+pa[i][0]+'" y="'+(H-10)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#a9c2d8">'+l+'</text>'}).join("");
- var dots=pa.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#0d2438" stroke="#f0a500" stroke-width="3.5"/><text x="'+p[0]+'" y="'+(p[1]-13)+'" text-anchor="middle" font-size="13" font-weight="850" fill="#ffc94d">'+(money?"$":"")+a[i].toLocaleString()+'</text>'}).join("");
- var lineB=b?'<path d="'+smoothPath(pts(b))+'" fill="none" stroke="#8fb0cc" stroke-width="3" stroke-linecap="round" opacity=".8"/>':"";
- $(id).innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="ag'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a500" stop-opacity=".38"/><stop offset="1" stop-color="#f0a500" stop-opacity=".02"/></linearGradient></defs>'+grid+
- '<path d="'+smoothPath(pa)+' L'+pa[pa.length-1][0]+','+base+' L'+pa[0][0]+','+base+' Z" fill="url(#ag'+id+')"/>'+lineB+
- '<path d="'+smoothPath(pa)+'" fill="none" stroke="#f0a500" stroke-width="4" stroke-linecap="round"/>'+dots+lab+'</svg>';
-}
-function kpi(icon,num,lab,det,count){return '<div class="card kpi"><div class="top"><span class="ic">'+ic(icon)+'</span><span class="arr">↗</span></div><div class="num"'+(count?' data-count="'+num+'"':"")+'>'+(count?"0":num)+'</div><div class="lab">'+lab+'</div><div class="det">'+det+'</div></div>'}
-function titleRow(t,sub,btns){return '<div class="titlerow"><div><h1>'+t[0]+' <em>'+t[1]+'</em></h1><div class="subtitle">'+sub+'</div></div>'+(btns?'<div class="titlebtns">'+btns+'</div>':"")+'</div>'}
-function teamHTML(members){return members.map(function(m,i){return '<div class="member"><span class="ava">'+String.fromCharCode(65+i)+'</span><div><div class="nm">'+m[0]+'</div><div class="rl">'+m[1]+'</div></div><span class="st">'+m[2]+'</span></div>'}).join("")}
-</script>
-<script>
-function secHoy(t){return titleRow(t.hoyT,t.hoyS,'<button class="pillbtn">'+t.thisWeek+'</button><button class="pillbtn dark"><b>↓</b> '+t.download+'</button>')+
- '<div class="layout"><main><section class="kpis">'+kpi("cont",8,t.hK1,t.hK1d,1)+kpi("muelle",5,t.hK2,t.hK2d,1)+kpi("users",18,t.hK3,t.hK3d,1)+'</section>'+
- '<section class="card chartcard"><div class="cardhead"><div><h3>'+t.hChart+'</h3><div class="hsub">'+t.hChartS+'</div></div></div><div class="chartbox" id="hoyChart"></div></section>'+
- '<section class="card mt"><h3>'+t.hAct+'</h3><div class="hsub">'+t.hActS+'</div><div class="team">'+
- t.acts.map(function(a,i){return '<div class="member"><span class="ava">'+(i+1)+'</span><div><div class="nm">'+a[0]+'</div><div class="rl">'+a[1]+'</div></div></div>'}).join("")+
- '</div></section></main><aside class="rightcol"><section class="card"><h3>'+t.hTeam+'</h3><div class="hsub">'+t.hTeamS+'</div><div class="team">'+teamHTML(t.members)+'</div></section>'+
- donutCard(t)+'</aside></div>'}
-function donutCard(t){return '<section class="card"><h3>'+t.donutTitle+'</h3><div class="hsub">'+t.donutSub+'</div><div class="donutwrap"><div class="donut">'+
- '<svg width="148" height="148" viewBox="0 0 148 148"><circle cx="74" cy="74" r="58" fill="none" stroke="rgba(143,176,204,.16)" stroke-width="17"/>'+
- '<circle cx="74" cy="74" r="58" fill="none" stroke="#f0a500" stroke-width="17" stroke-linecap="round" stroke-dasharray="198 367" transform="rotate(-90 74 74)"/>'+
- '<circle cx="74" cy="74" r="58" fill="none" stroke="#69b1ff" stroke-width="17" stroke-linecap="round" stroke-dasharray="100 367" stroke-dashoffset="-208" transform="rotate(-90 74 74)"/>'+
- '<circle cx="74" cy="74" r="58" fill="none" stroke="#22a565" stroke-width="17" stroke-linecap="round" stroke-dasharray="48 367" stroke-dashoffset="-318" transform="rotate(-90 74 74)"/></svg>'+
- '<div class="center"><b>11</b><span>'+t.donutCenter+'</span></div></div><div class="dlegend">'+
- '<div><i style="background:var(--gold)"></i>'+t.dUnload+'<b>6</b></div><div><i style="background:#8fb0cc"></i>'+t.dWait+'<b>3</b></div><div><i style="background:var(--grn)"></i>'+t.dDone+'<b>2</b></div></div></div></section>'}
-function ringSVG(c){var r=27,circ=2*Math.PI*r,col=c.st==="done"?"#22a565":"#f0a500";
- return '<svg width="66" height="66" viewBox="0 0 66 66"><circle cx="33" cy="33" r="'+r+'" fill="none" stroke="rgba(143,176,204,.18)" stroke-width="7"/><circle cx="33" cy="33" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(circ*c.prog/100).toFixed(1)+' '+circ.toFixed(1)+'"/></svg>'}
-function stLabel(t,st){return st==="done"?t.stDone:st==="put"?t.stPut:t.stWork}
-function stClass(st){return st==="done"?"ok":st==="put"?"wait":"work"}
-function secCont(t){var c=CONT[sel];
- var shown=CONT.map(function(x,i){return i}).filter(function(i){return filter==="all"||CONT[i].st===filter});
- var cards=shown.map(function(i){var x=CONT[i];
-  return '<button class="ccard'+(i===sel?" sel":"")+'" onclick="sel='+i+';render()"><div class="row"><div class="ring">'+ringSVG(x)+'<div class="pct">'+x.prog+'%</div></div>'+
-  '<div><div class="num">'+(x.num||t.nocont)+'</div><div class="rv">'+x.rv+'</div></div></div>'+
-  '<div class="meta"><span>'+x.type[lang]+' · '+t.door+' '+x.door+'</span><span class="badge '+stClass(x.st)+'">'+stLabel(t,x.st)+'</span></div></button>'}).join("");
- function chip(f,lab){return '<button class="chip'+(filter===f?" on":"")+'" onclick="filter=\''+f+'\';render()">'+lab+'</button>'}
- return titleRow(t.contT,t.contS,'<button class="pillbtn">'+t.thisWeek+'</button><button class="pillbtn dark"><b>↓</b> '+t.download+'</button>')+
- '<div class="layout"><main><section class="kpis">'+kpi("cont",11,t.cK1,t.cK1d,1)+kpi("layers",3,t.cK2,t.cK2d,1)+kpi("bolt",2,t.cK3,t.cK3d,1)+'</section>'+
- '<section class="card chartcard"><div class="cardhead"><div><h3>'+t.chartTitle+'</h3><div class="hsub">'+t.chartSub+'</div></div>'+
- '<div class="tabs"><button class="'+(range==="month"?"on":"")+'" onclick="range=\'month\';render()">'+t.month+'</button><button class="'+(range==="week"?"on":"")+'" onclick="range=\'week\';render()">'+t.week+'</button></div></div>'+
- '<div class="chartbox" id="contChart"></div><div class="legend"><span><i style="background:var(--gold)"></i>'+t.legA+'</span><span><i style="background:#8fb0cc"></i>'+t.legB+'</span></div></section>'+
- '<div class="filters"><span class="flab">'+t.listTitle+'</span>'+chip("all",t.fAll)+chip("work",t.fWork)+chip("put",t.fPut)+chip("done",t.fDone)+'</div>'+
- '<section class="cards">'+cards+'</section></main>'+
- '<aside class="rightcol"><section class="monitor"><div class="mhead"><h3>'+t.monitor+'</h3><span class="live"><i></i>'+t.live+'</span></div>'+
- '<div class="boxvisual"><div class="brand">H&amp;P LOGISTICS</div><div class="bignum">'+(c.num||t.nocont)+'</div><div class="dims">'+c.rv+' · '+c.type[lang]+' · 40HQ</div></div>'+
- '<div class="pulse"><svg viewBox="0 0 320 64" preserveAspectRatio="none"><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#f0a500"/><stop offset="1" stop-color="#35d07f"/></linearGradient></defs>'+
- '<path d="M2 40 H70 L88 16 L108 54 L124 40 H196 L212 22 L228 50 L242 40 H318" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+
- '<path class="flow" d="M2 40 H70 L88 16 L108 54 L124 40 H196 L212 22 L228 50 L242 40 H318" fill="none" stroke="url(#pg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'+
- '<div class="mgrid"><div><div class="l">'+t.mProg+'</div><div class="v">'+c.prog+'<small> %</small></div></div>'+
- '<div><div class="l">'+t.mBoxes+'</div><div class="v">'+c.boxes.toLocaleString()+'<small> '+t.boxes+'</small></div></div>'+
- '<div><div class="l">'+t.mDoor+'</div><div class="v">'+t.door+' '+c.door+'</div></div>'+
- '<div><div class="l">'+t.mState+'</div><div class="v" style="font-size:15.5px"><span class="badge '+stClass(c.st)+'">'+stLabel(t,c.st)+'</span></div></div></div></section>'+
- '<section class="card"><h3>'+t.hTeam+'</h3><div class="hsub">'+t.hTeamS+'</div><div class="team">'+teamHTML(t.members)+'</div></section>'+
- donutCard(t)+'</aside></div>'}
-function secMuelle(t){
- var cards=DOORS.map(function(x){
-  var badge=x.st==="free"?'<span class="badge wait">'+t.free+'</span>':'<span class="badge '+stClass(x.st)+'">'+stLabel(t,x.st)+'</span>';
-  return '<div class="card doorcard"><div class="cardhead"><div class="dnum">'+x.d+'</div>'+badge+'</div>'+
-  '<div class="dtime">'+(x.num?x.num+"<br>"+t.since+" "+x.mins+" "+t.min:t.free+" · "+t.ex)+'</div></div>'}).join("");
- var pins=DOORS.map(function(x,i){var cx=70+i*92,col=x.st==="free"?"#7d93a8":x.st==="done"?"#22a565":"#f0a500";
-  return '<rect x="'+(cx-34)+'" y="52" width="68" height="86" rx="10" fill="'+(x.st==="free"?"rgba(14,40,57,.55)":"rgba(5,14,26,.85)")+'" stroke="'+col+'" stroke-width="3"/>'+
-  '<text x="'+cx+'" y="102" text-anchor="middle" font-size="26" font-weight="900" fill="'+(x.st==="free"?"#a9c2d8":"#ffc94d")+'">'+x.d+'</text>'+
-  '<circle cx="'+cx+'" cy="34" r="9" fill="'+col+'"/><path d="M'+cx+' 43 v9" stroke="'+col+'" stroke-width="3"/>'}).join("");
- return titleRow(t.mueT,t.mueS,'<span class="live" style="background:rgba(5,14,26,.55);color:#e8f1f8"><i></i>'+t.live+'</span>')+
- '<section class="kpis">'+kpi("muelle",5,t.muK1,t.ex,1)+kpi("truck",2,t.muK2,t.ex,1)+kpi("box",3,t.muK3,t.ex,1)+'</section>'+
- '<section class="card mt"><h3>'+t.muMap+'</h3><div class="hsub">'+t.muMapS+'</div><div class="mapbox"><svg viewBox="0 0 760 170">'+pins+
- '<line x1="30" y1="152" x2="730" y2="152" stroke="rgba(143,176,204,.32)" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 10"/></svg></div></section>'+
+ return '<div class="chartbox"><svg viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="ag'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0a500" stop-opacity=".38"/><stop offset="1" stop-color="#f0a500" stop-opacity=".02"/></linearGradient></defs>'+g+
+ '<path d="'+path(pa)+' L'+pa[pa.length-1][0]+','+(H-pb)+' L'+pa[0][0]+','+(H-pb)+' Z" fill="url(#ag'+id+')"/>'+
+ (b?'<path d="'+path(pts(b))+'" fill="none" stroke="#8fb0cc" stroke-width="3" stroke-linecap="round"/>':"")+
+ '<path d="'+path(pa)+'" fill="none" stroke="#f0a500" stroke-width="4" stroke-linecap="round"/>'+dots+lab+'</svg></div>'}
+function fechaHoy(){return new Date().toLocaleDateString(lang==="zh"?"zh-CN":"es-MX",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function saludo(){var h=new Date().getHours();return h<12?L("Buenos días","早上好"):h<19?L("Buenas tardes","下午好"):L("Buenas noches","晚上好")}
+
+function loginHTML(){return banner()+'<div class="loginwrap rise"><div class="loginbrand">'+logo()+
+ '<div class="marcatag">H&amp;P Logistics Solutions · '+L("Gestión de contenedores, cargas y personal","集装箱、装车与人员管理")+'</div>'+
+ '<ul class="marcalista"><li>'+L("Control de contenedores y cargas en tiempo real","集装箱与装车实时管理")+'</li>'+
+ '<li>'+L("Reloj de personal con registro fotográfico","带照片记录的员工考勤")+'</li>'+
+ '<li>'+L("Finanzas y reportes para administración","财务与管理报表")+'</li></ul></div>'+
+ '<div class="logincard"><div class="langrow">'+langBtns()+'</div><h1>'+L("Bienvenido","欢迎")+'</h1>'+
+ '<div class="t2">'+L("Inicia sesión para continuar","请登录以继续")+'</div>'+
+ '<label class="campo">'+L("Usuario","用户")+'</label><input value="'+L("ejemplo","示例")+'" autocomplete="off">'+
+ '<label class="campo">'+L("PIN de 4 dígitos","4位PIN码")+'</label><input type="password" value="0000" autocomplete="off">'+
+ '<button class="btnambar" onclick="logged=true;render()">'+L("Entrar al ejemplo","进入示例")+'</button>'+
+ '<div class="accesopie">H&amp;P Logistics Solutions · San Bernardino, CA</div></div></div>'}
+
+function hoyHTML(){
+ var conts=[["CSGU7052687",3,"Completado"],["HASU5104658",5,"Reportado"],["MSKU1999528",2,"Reportado"],["TCLU4829103",7,"Completado"]];
+ var cargas=[["20801",4,"Floor","Completado"],["20802",6,"Pallet","Reportado"],["20803",8,"Mixta","Reportado"]];
+ function lista(arr){return '<div class="listrows">'+arr.map(function(r){return '<div class="listrow"><b>'+r[0]+'</b><span class="muted">'+L("Puerta","码头门")+' <b>'+r[1]+'</b></span>'+(r.length>3?badge(r[2],"wait"):"")+'<span class="sp"></span>'+badge(r[r.length-1],r[r.length-1]==="Completado"?"ok":"work")+'</div>'}).join("")+'</div>'}
+ return head(L("Hoy en <em>H&amp;P</em>","H&amp;P <em>今日</em>"),fechaHoy()+' · '+saludo()+', <b>Rody</b> · '+L("datos de ejemplo","示例数据"),refreshBtn())+
+ '<section class="kpis5">'+kpi("6",L("CONTENEDORES HOY","今日集装箱"),L("Por cobrar: $1,560","应收：$1,560"))+
+ kpi("$1,940",L("MARGEN DE HOY (TRAS LUMPERS)","今日利润（扣搬运工后）"),L("Bruto $2,710 − lumpers $770 · falta restar forklift","总收入 $2,710 − 搬运工 $770"))+
+ kpi("3",L("CARGAS HOY","今日装车"),"Floor 1 · Pallet 1 · Mixta 1 · $430")+
+ kpi("18",L("EN TURNO AHORA","当前在岗"),L("2 en comida","2 人用餐中"))+
+ kpi("1",L("SIN PUERTA ASIGNADA","未分配码头门"),L("Hay registros de hoy sin puerta","今日有记录未分配码头门"))+'</section>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Contenedores de hoy","今日集装箱")+'</h3>'+lista(conts)+'</section>'+
+ '<section class="card"><h3>'+L("Cargas de hoy","今日装车")+'</h3>'+lista(cargas)+'</section></div>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Puertas hoy","今日码头门")+'</h3><div class="listrows">'+
+ [2,3,5,7].map(function(d){return '<div class="listrow"><b>'+L("Puerta","码头门")+' '+d+'</b><span class="sp"></span>'+badge(L("Ocupada","占用"),"work")+'</div>'}).join("")+
+ '<div class="listrow"><b>'+L("Puerta","码头门")+' 1</b><span class="sp"></span>'+badge(L("Libre","空闲"),"ok")+'</div></div></section>'+
+ '<section class="card"><h3>'+L("En turno ahora","当前在岗")+'</h3><div class="listrows">'+
+ [["Jose Mata","6:02a"],["Miguel Bernabe","6:05a"],["Saul Hernandes","5:58a"],["Cesar Cortez","6:10a"]].map(function(e){return '<div class="listrow"><b>'+e[0]+'</b><span class="muted">'+L("desde","自")+' '+e[1]+'</span><span class="sp"></span>'+badge(L("Trabajando","工作中"),"ok")+'</div>'}).join("")+'</div></section></div>'}
+
+function contTabs(){return '<div class="subtabs">'+[["calendario",L("Calendario","日历")],["lista",L("Lista","列表")],["duplicadas",L("Duplicadas","重复")]].map(function(x){return '<button class="subtab'+(subCont===x[0]?" on":"")+'" onclick="subCont=\''+x[0]+'\';diaSel=null;render()">'+x[1]+'</button>'}).join("")+'</div>'}
+function contHTML(){
+ var top=head(L("Contenedores","集装箱"),L("datos de ejemplo","示例数据"),'<button class="pillbtn dark">+ '+L("Agregar contenedor","添加集装箱")+'</button>'+refreshBtn())+contTabs()+
+ '<section class="card"><label class="campo" style="margin-top:0">🔎 '+L("Buscar contenedor o carga","搜索集装箱或装车")+'</label><div class="fila"><input class="field" style="flex:1" placeholder="'+L("Escribe el número… ej. MSMU6993610 o 20801","输入编号…")+'"><button class="smallbtn">'+L("Limpiar","清除")+'</button></div></section>';
+ if(diaSel){
+  var rows=[["CSGU7052687","3",L("Descarga","卸柜"),"Equipo A","1042","—","SL-8841","📷 4","Completado"],["HASU5104658","5",L("Descarga","卸柜"),"Equipo B","2210","—","SL-9020","📷 3","Reportado"],["20801","4",L("Carga","装车"),"Equipo C","1187","MCE1","—","📷 2","Completado"],["20802","6",L("Carga","装车"),"Equipo A","3305","ONT8","—","—","Reportado"]];
+  return top+'<section class="card mt"><div class="fila entre"><h3 style="text-transform:capitalize">'+fechaHoy()+'</h3><div class="fila"><button class="smallbtn" onclick="diaSel=null;render()">‹ '+L("Volver al calendario","返回日历")+'</button><button class="smallbtn">'+L("Reporte del día (PDF)","日报 (PDF)")+'</button><button class="smallbtn">'+L("Reporte del día (CSV)","日报 (CSV)")+'</button></div></div>'+
+  '<div class="hsub" style="margin:10px 0">'+L("Total del día: 4 · 2 descargas · 2 cargas (ejemplo)","今日总计：4 · 2 卸柜 · 2 装车（示例）")+'</div>'+
+  table([L("Número","编号"),L("Puerta","码头门"),L("Operación","操作"),"Lumper",L("Chofer #","司机 #"),L("Destino","目的地"),L("Sello","封条"),L("Fotos","照片"),L("Estado","状态"),""],
+   rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td>'+(i===8?badge(c,c==="Completado"?"ok":"work"):c)+'</td>'}).join("")+'<td><button class="smallbtn">'+L("Editar","编辑")+'</button></td></tr>'}).join(""))+'</section>'}
+ if(subCont==="lista"){
+  var rows2=[["CSGU7052687",fechaHoy(),"3","Completado"],["HASU5104658",fechaHoy(),"5","Reportado"],["MSKU1999528",fechaHoy(),"2","Reportado"]];
+  return top+'<section class="card mt"><h3>'+L("Lista","列表")+'</h3>'+table([L("Número","编号"),L("Fecha","日期"),L("Puerta","码头门"),L("Estado","状态")],rows2.map(function(r){return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+badge(r[3],r[3]==="Completado"?"ok":"work")+'</td></tr>'}).join(""))+'</section>'}
+ if(subCont==="duplicadas")return top+'<section class="card mt"><h3>'+L("Duplicadas","重复")+'</h3><p class="muted" style="margin-top:10px">'+L("Sin duplicadas en el ejemplo.","示例中无重复。")+'</p></section>';
+ var now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1),huecos=(first.getDay()+6)%7,dias=new Date(y,m+1,0).getDate();
+ var mes=now.toLocaleDateString(lang==="zh"?"zh-CN":"es-MX",{month:"long",year:"numeric"});
+ var counts={};counts[now.getDate()]=[2,2];counts[Math.max(1,now.getDate()-1)]=[5,3];counts[Math.max(1,now.getDate()-2)]=[4,1];counts[Math.min(dias,now.getDate()+1)]=[3,0];
+ var cells="";for(var i=0;i<huecos;i++)cells+='<div></div>';
+ for(var d=1;d<=dias;d++){var c=counts[d];cells+='<button class="dia'+(d===now.getDate()?" hoy":"")+'" onclick="diaSel='+d+';render()"><span class="n">'+d+'</span>'+(c?'<span class="tot">Total: '+(c[0]+c[1])+'</span><span class="cuenta cd">'+L("Descargas","卸柜")+': '+c[0]+'</span>'+(c[1]?'<span class="cuenta cc">'+L("Cargas","装车")+': '+c[1]+'</span>':""):"")+'</button>'}
+ var dow=lang==="zh"?["一","二","三","四","五","六","日"]:["LUN","MAR","MIÉ","JUE","VIE","SÁB","DOM"];
+ return top+'<section class="card mt"><div class="fila entre"><button class="smallbtn">‹ '+L("Mes anterior","上个月")+'</button><h3 style="text-transform:capitalize;font-size:20px">'+mes+'</h3><button class="smallbtn">'+L("Mes siguiente","下个月")+' ›</button></div>'+
+ '<div class="calhead">'+dow.map(function(d){return '<div>'+d+'</div>'}).join("")+'</div><div class="cal">'+cells+'</div>'+
+ '<p class="muted" style="margin-top:14px">'+L("Toca un día para ver sus contenedores.","点一天查看集装箱。")+'</p></section>'}
+
+function muelleHTML(){
+ var doors=[[1,null],[2,["MSKU1999528",L("Descarga de contenedor","卸集装箱"),"Reportado","Equipo B","2210","SL-9020","6:14"]],[3,["CSGU7052687",L("Descarga de contenedor","卸集装箱"),"Completado","Equipo A","1042","SL-8841","6:02"]],[4,["20801",L("Carga · Floor","装车 · 地板装"),"Completado","Equipo C","1187","—","7:20"]],[5,["HASU5104658",L("Descarga de contenedor","卸集装箱"),"Reportado","Equipo B","3305","SL-7712","6:31"]],[6,["20802",L("Carga · Pallet","装车 · 托盘"),"Reportado","Equipo A","2044","—","8:05"]],[7,["TCLU4829103",L("Descarga de contenedor","卸集装箱"),"Completado","Equipo C","1560","SL-6508","5:58"]],[8,null]];
+ var cards=doors.map(function(x){var r=x[1];
+  if(!r)return '<section class="card doorcard"><div class="cardhead"><div class="dnum">'+x[0]+'</div>'+badge(L("Libre","空闲"),"ok")+'</div><div class="dtime">'+L("Sin camión ahorita","现在无卡车")+'<br>0 '+L("camiones hoy","今日卡车")+'</div></section>';
+  return '<section class="card doorcard"><div class="cardhead"><div class="dnum">'+x[0]+'</div>'+badge(L("Ocupada","占用"),"work")+'</div>'+
+  '<div style="font-size:21px;font-weight:950;color:#fff;margin-top:8px">'+r[0]+'</div><div class="muted">'+r[1]+' · '+badge(r[2],r[2]==="Completado"?"ok":"work")+'</div>'+
+  '<div class="listrows"><div class="listrow"><span class="muted">Lumper</span><b>'+r[3]+'</b></div><div class="listrow"><span class="muted">'+L("Chofer #","司机 #")+'</span><b>'+r[4]+'</b><span class="sp"></span><span class="muted">'+L("Sello","封条")+'</span><b>'+r[5]+'</b></div><div class="listrow"><span class="muted">'+L("Registrado","登记")+'</span><b>'+r[6]+'</b><span class="sp"></span><span class="muted">1 '+L("camión hoy en esta puerta","今日此门卡车")+'</span></div></div></section>'}).join("");
+ return head(L("Mapa del <em>muelle</em>","码头<em>地图</em>"),L("Qué camión está en cada puerta hoy · 6 de 8 puertas ocupadas · 1 sin puerta asignada (ejemplo)","今天每个码头门的卡车 · 8 个门占用 6 个（示例）"),refreshBtn())+
+ '<section class="card"><b>'+L("Sin puerta asignada (1):","未分配码头门 (1)：")+'</b> <span class="badge wait">20803 · '+L("carga","装车")+'</span></section>'+
  '<section class="doors mt">'+cards+'</section>'}
-function secProd(t){
- var max=PICKERS[0][3];
- var rows=PICKERS.map(function(p,i){
-  return '<div class="rankrow"><span class="pos">'+(i+1)+'</span><div class="who"><div class="nm">'+p[0]+(i===PICKERS.length-1?" 🐢":"")+'</div>'+
-  '<div class="rl">'+p[1]+' '+t.orders+' · '+p[2]+' '+t.products+'</div><div class="bar" style="margin-top:8px"><i style="width:'+Math.round(p[3]/max*100)+'%"></i></div></div>'+
-  '<div class="speed">'+p[3].toFixed(2)+'<small>'+t.perMin+'</small></div></div>'}).join("");
- return titleRow(t.prodT,t.prodS,'<span class="live" style="background:rgba(5,14,26,.55);color:#e8f1f8"><i></i>'+t.live+'</span>')+
- '<section class="kpis">'+kpi("box",260,t.pK1,t.pK1d,1)+kpi("layers",1822,t.pK2,t.pK2d,1)+kpi("bolt","4.31",t.pK3,t.pK3d,0)+'</section>'+
- '<div class="layout mt"><main><section class="card"><h3>'+t.pChart+'</h3><div class="hsub">'+t.pChartS+'</div><div class="chartbox" id="prodChart"></div></section></main>'+
- '<aside class="rightcol"><section class="card"><h3>'+t.pRank+'</h3><div class="hsub">'+t.pRankS+'</div><div class="rank">'+rows+'</div></section></aside></div>'}
-function secHoras(t){
- var rows=EMP.map(function(e){return '<tr><td>'+e[0]+'</td><td>'+e[1]+'</td><td>'+e[2]+'</td><td>'+(e[3]==="—"?'<span class="badge ok">'+t.working+'</span>':e[3])+'</td><td>'+e[4]+'</td><td>'+e[5]+'</td></tr>'}).join("");
- return titleRow(t.horasT,t.horasS,'<button class="pillbtn dark"><b>↓</b> '+t.download+'</button>')+
- '<section class="kpis">'+kpi("users",18,t.hoK1,t.ex,1)+kpi("horas","132.5",t.hoK2,t.ex,0)+kpi("horas","812.4",t.hoK3,t.ex,0)+'</section>'+
- '<section class="card mt"><h3>'+t.hoTbl+'</h3><div class="hsub">'+t.hoTblS+'</div><div class="tblwrap"><table><thead><tr><th>'+t.thEmp+'</th><th>'+t.thIn+'</th><th>'+t.thMeal+'</th><th>'+t.thOut+'</th><th>'+t.thDay+'</th><th>'+t.thWeek+'</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'}
-function secFin(t){
- var types=[[t.tCont,260,6],[t.tFloor,210,3],[t.tMix,190,2],[t.tPallet,30,14]];
- var cards=types.map(function(x){return '<div class="card kpi"><div class="num" style="font-size:36px">$'+x[1]+'</div><div class="lab">'+x[0]+'</div><div class="det">'+t.perLoad+' · '+x[2]+' '+t.loads+' ('+t.ex+')</div></div>'}).join("");
- return titleRow(t.finT,t.finS,'<button class="pillbtn">'+t.thisWeek+'</button><button class="pillbtn dark"><b>↓</b> '+t.download+'</button>')+
- '<section class="kpis">'+kpi("fin","$2,710",t.fK1,t.fK1d,0)+kpi("users","$1,486",t.fK2,t.fK2d,0)+kpi("bolt","$1,224",t.fK3,t.fK3d,0)+'</section>'+
- '<section class="card chartcard"><h3>'+t.fChart+'</h3><div class="hsub">'+t.fChartS+'</div><div class="chartbox" id="finChart"></div></section>'+
- '<div class="filters"><span class="flab">'+t.fTypes+'</span><span style="color:var(--mut);font-weight:700;font-size:13px">'+t.fTypesS+'</span></div>'+
- '<section class="kpis4">'+cards+'</section>'}
-function secEtiq(t){
- return titleRow(t.etiqT,t.etiqS,"")+
- '<div class="layout"><main><section class="card"><h3>'+t.eSearch+'</h3><div class="hsub">'+t.ex+'</div>'+
- '<input class="biginput" id="skuInput" style="margin-top:16px" value="A002-B501-008-A08-001" oninput="updLabel()">'+
- '<div class="grid2" style="margin-top:16px"><div><div class="hsub">'+t.eQty+'</div><input class="biginput" id="qtyInput" value="24" oninput="updLabel()"></div>'+
- '<div><div class="hsub">'+t.eLoc+'</div><input class="biginput" id="locInput" value="R03-01-26" oninput="updLabel()"></div></div>'+
- '<button class="pillbtn dark" style="margin-top:20px" onclick="return false">🖨 '+t.ePrint+'</button></section></main>'+
- '<aside class="rightcol"><section class="card"><h3>'+t.ePrev+'</h3><div class="hsub">'+t.ePrevS+'</div>'+
- '<div class="labelprev"><div class="lbrand"><span>H&amp;P LOGISTICS</span><span>4×6</span></div>'+
- '<div class="lsku" id="labSku"></div><div class="lmeta" id="labMeta"></div><div class="barcode"></div>'+
- '<div class="lmeta" style="text-align:center" id="labCode"></div></div></section></aside></div>'}
-function updLabel(){var s=$("skuInput");if(!s)return;var t=T[lang];
- $("labSku").textContent=s.value||"—";
- $("labMeta").textContent=t.eQty+": "+($("qtyInput").value||"—")+" · "+t.eLoc+": "+($("locInput").value||"—");
- $("labCode").textContent=s.value||""}
-function secConf(t){
- var accts=[["Rody",t.admin,[t.full],"gold"],["Eliza",t.acct,[t.full],""],["Alma",t.onlyLabels,[t.nav.etiq],""],["SEAN",t.viewOnly,[t.nav.hoy,t.nav.cont,t.nav.prod,t.nav.fin],""]];
- var cards=accts.map(function(a,i){return '<div class="card acct"><div class="member" style="padding:0"><span class="ava">'+a[0][0]+'</span><div><div class="nm">'+a[0]+'</div><div class="role">'+a[1]+'</div></div></div>'+
-  '<div class="perms">'+a[2].map(function(p){return '<span class="perm '+a[3]+'">'+p+'</span>'}).join("")+'</div></div>'}).join("");
- function sw(lab,det,on){return '<div class="switchrow"><div>'+lab+'<small>'+det+'</small></div><span class="sw'+(on?" on":"")+'"></span></div>'}
- return titleRow(t.confT,t.confS,"")+
- '<div class="filters" style="margin-top:0"><span class="flab">'+t.cfAccts+'</span><span style="color:var(--mut);font-weight:700;font-size:13px">'+t.cfAcctsS+'</span></div>'+
- '<section class="grid2">'+cards+'</section>'+
- '<section class="card mt"><h3>'+t.cfOpts+'</h3><div class="hsub">'+t.cfOptsS+'</div>'+
- sw(t.oLang,t.oLangD,true)+sw(t.oNotif,t.oNotifD,true)+sw(t.oRefresh,t.oRefreshD,true)+'</section>'}
-</script>
-<script>
-var BUILD={hoy:secHoy,cont:secCont,muelle:secMuelle,prod:secProd,horas:secHoras,fin:secFin,etiq:secEtiq,conf:secConf};
+
+function prodHTML(){
+ var per=[["hoy",L("Hoy","今天")],["semana",L("Semana","本周")],["mes",L("Mes","本月")]];
+ var sub={hoy:L("Hoy","今天"),semana:L("Últimos 7 días","最近7天"),mes:L("Últimos 30 días","最近30天")}[prodPer];
+ var doorRows=[[3,2,1],[5,2,0],[2,1,1],[7,1,0],[4,0,1],[6,0,1]];
+ return head(L("Producción por <em>puerta</em>","按码头门<em>生产</em>"),sub+' · '+L("datos de ejemplo","示例数据"),refreshBtn())+
+ '<div class="subtabs">'+per.map(function(x){return '<button class="subtab'+(prodPer===x[0]?" on":"")+'" onclick="prodPer=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join("")+'</div>'+
+ '<section class="kpis4">'+kpi("9",L("MOVIMIENTOS","动态"),L("contenedores + cargas","集装箱 + 装车"))+kpi("6",L("CONTENEDORES","集装箱"),L("descargas","卸柜"))+kpi("3",L("CARGAS","装车"),"Floor · Pallet · Mixta")+kpi(L("Puerta","码头门")+" 3",L("PUERTA LÍDER","领先码头门"),"3 "+L("movimientos","动态"))+'</section>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Trabajo por hora","每小时工作")+'</h3><div class="hsub">'+L("Contenedores y cargas · Hora pico 8a (ejemplo)","集装箱与装车 · 高峰 8a（示例）")+'</div>'+area("prod",[1,2,3,2,1,0],[0,1,1,1,0,0],["6a","8a","10a","12p","2p","4p"])+'</section>'+
+ '<section class="card"><h3>'+L("Tendencia por día","每日趋势")+'</h3><div class="hsub">'+L("últimos 7 días (ejemplo)","最近7天（示例）")+'</div>'+area("trend",[5,7,6,8,9,4,9],null,lang==="zh"?["一","二","三","四","五","六","日"]:["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"])+'</section></div>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Reparto por puerta","按码头门分配")+'</h3><div class="rank">'+bars(doorRows.map(function(r){return [L("Puerta","码头门")+" "+r[0],r[1]+r[2]]}))+'</div></section>'+
+ '<section class="card"><h3>'+L("Detalle por puerta","码头门明细")+'</h3>'+table([L("Puerta","码头门"),L("Contenedores","集装箱"),L("Cargas","装车"),"Total","%"],doorRows.map(function(r){var t=r[1]+r[2];return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+t+'</td><td>'+Math.round(t/9*100)+'%</td></tr>'}).join("")+'<tr><td><b>Total</b></td><td>6</td><td>3</td><td>9</td><td>100%</td></tr>')+'</section></div>'}
+
+function relojHTML(){
+ var tabs=[["ahora",L("Ahora","现在")],["personal",L("Personal","人员")],["registros",L("Registros","记录")],["semana",L("Semana de pago","工资周")]];
+ var body="";
+ if(subReloj==="ahora")body='<section class="card"><h3>'+L("Hoy","今天")+' — '+fechaHoy()+'</h3><div class="listrows">'+
+  [["Jose Mata","6:02a",L("Trabajando","工作中")],["Miguel Bernabe","6:05a",L("Trabajando","工作中")],["Cesar Cortez","12:40p",L("En comida","用餐中")],["Tania Hurtado","7:00a",L("Trabajando","工作中")]].map(function(e){return '<div class="listrow"><b>'+e[0]+'</b><span class="muted">'+L("desde","自")+' '+e[1]+'</span><span class="sp"></span>'+badge(e[2],e[2]===L("En comida","用餐中")?"wait":"ok")+'</div>'}).join("")+
+  '</div><button class="pillbtn dark" style="margin-top:18px">+ '+L("Registrar movimiento","登记动态")+'</button></section>';
+ else if(subReloj==="personal")body='<section class="card"><div class="fila entre"><h3>'+L("Trabajadores","员工")+'</h3><button class="pillbtn dark">+ '+L("Agregar trabajador","添加员工")+'</button></div>'+
+  table([L("Nombre","姓名"),L("Pago por hora","时薪"),L("Estado","状态"),L("Acciones","操作")],
+  [["Jose Mata","$20",L("Activo","在职")],["Miguel Bernabe","$19",L("Activo","在职")],["Saul Hernandes","$20",L("Activo","在职")],["Cesar Cortez","$18",L("Activo","在职")]].map(function(e){return '<tr><td><b>'+e[0]+'</b></td><td>'+e[1]+'</td><td>'+badge(e[2],"ok")+'</td><td><button class="smallbtn">'+L("Renombrar","改名")+'</button> <button class="smallbtn">'+L("Cambiar tarifa","改时薪")+'</button> <button class="smallbtn">'+L("Desactivar","停用")+'</button></td></tr>'}).join(""))+'</section>';
+ else if(subReloj==="registros")body='<section class="card"><h3>'+L("Movimientos del día","今日动态")+'</h3>'+
+  table([L("Trabajador","员工"),L("Movimiento","动态"),L("Hora","时间"),""],[["Jose Mata",L("Entrada","上班"),"6:02a"],["Cesar Cortez",L("Salida a comer","午餐外出"),"12:40p"],["Miguel Bernabe",L("Entrada","上班"),"6:05a"]].map(function(e){return '<tr><td><b>'+e[0]+'</b></td><td>'+e[1]+'</td><td>'+e[2]+'</td><td><button class="smallbtn">'+L("Anular","取消")+'</button></td></tr>'}).join(""))+'</section>';
+ else body='<section class="card"><div class="fila entre"><h3>'+L("Semana de pago","工资周")+'</h3><div class="fila"><button class="smallbtn">‹ '+L("Semana anterior","上一周")+'</button><button class="smallbtn">'+L("Semana siguiente","下一周")+' ›</button><button class="smallbtn gold">'+L("Descargar Excel (CSV)","下载 Excel (CSV)")+'</button></div></div>'+
+  table([L("Trabajador","员工"),L("Horas","工时"),L("Pago por hora","时薪"),L("Costo","成本")],[["Jose Mata","38.2","$20","$764"],["Miguel Bernabe","36.7","$19","$697"],["Saul Hernandes","41.5","$20","$830"]].map(function(e){return '<tr><td><b>'+e[0]+'</b></td><td>'+e[1]+'</td><td>'+e[2]+'</td><td>'+e[3]+'</td></tr>'}).join(""))+
+  '<h3 style="margin-top:22px">Forklift drivers — '+L("app de la tablet","平板应用")+'</h3><p class="muted" style="margin-top:8px">'+L("Horas de la tablet (ejemplo).","平板工时（示例）。")+'</p></section>';
+ return head(L("Reloj del <em>personal</em>","员工<em>考勤钟</em>"),L("datos de ejemplo","示例数据"),refreshBtn())+
+ '<div class="subtabs">'+tabs.map(function(x){return '<button class="subtab'+(subReloj===x[0]?" on":"")+'" onclick="subReloj=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join("")+'</div>'+body}
+
+function etiqHTML(){
+ var tipos=[["ubicacion",L("Ubicación","库位")],["nosistema","📦 "+L("No está en el sistema","不在系统")],["picking","🏷 Picking 4×4"],["estante","🗄 "+L("Estante 4×2","货架 4×2")],["caja",L("Caja","箱子")],["articulo",L("Artículo","物品")],["mensaje","💬 "+L("Mensaje","消息")],["letrero","🅰 "+L("Letrero de pasillo","通道牌")]];
+ var estilos=[["estandar",L("Estándar","标准")],["qrgrande","QR "+L("grande","大")],["codigogrande",L("Código grande","大代码")],["estante",L("Estante","货架")],["horizontal",L("Horizontal","横向")]];
+ var campo=etqTipo==="caja"?L("CÓDIGO DE CAJA","箱子代码"):etqTipo==="articulo"?L("NÚMERO DE ARTÍCULO","物品编号"):etqTipo==="mensaje"?L("MENSAJE","消息"):etqTipo==="letrero"?L("NÚMERO DE PASILLO","通道号"):L("CÓDIGO DE UBICACIÓN","库位代码");
+ return head(L("Imprimir <em>etiquetas</em>","打印<em>标签</em>"),L("Genera una etiqueta con código QR para una ubicación, caja o artículo — y luego imprímela.","生成库位、箱子或物品的二维码标签，然后打印。"),refreshBtn())+
+ '<div class="etqtipos">'+tipos.map(function(x){return '<button class="subtab'+(etqTipo===x[0]?" on":"")+'" onclick="etqTipo=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join("")+'</div>'+
+ '<div class="layout"><main><section class="card"><label class="campo" style="margin-top:0">'+campo+'</label><input class="field" id="etqCodigo" value="R03-01-26" oninput="updEtq()">'+
+ '<label class="campo">'+L("Imprimir una línea completa de ubicaciones","打印一整排库位")+'</label><div class="fila"><input class="field" style="flex:1" placeholder="DESDE — E09-01"><input class="field" style="flex:1" placeholder="HASTA — E09-12"></div>'+
+ '<label class="campo">'+L("Estilo","样式")+'</label><div class="etqtipos">'+estilos.map(function(x){return '<button class="subtab'+(etqEstilo===x[0]?" on":"")+'" onclick="etqEstilo=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join("")+'</div>'+
+ '<label class="campo">'+L("Detalles","详情")+'</label><div class="listrows"><label class="listrow"><input type="checkbox" checked> '+L("Mostrar fecha/hora","显示日期/时间")+'</label><label class="listrow"><input type="checkbox"> '+L("Pie de FS","FS 页脚")+'</label><label class="listrow"><input type="checkbox"> '+L("Flechas ↓ ↓ junto al QR","QR 旁 ↓ ↓ 箭头")+'</label><label class="listrow"><input type="checkbox"> '+L("Flechas hacia arriba ↑ ↑","向上箭头 ↑ ↑")+'</label></div>'+
+ '<div class="fila" style="margin-top:18px"><button class="pillbtn dark">🏷️ '+L("Imprimir etiqueta","打印标签")+'</button><button class="smallbtn">'+L("Imprimir un rango de ubicaciones","打印库位范围")+'</button><button class="smallbtn">📄 '+L("Descargar PDF","下载 PDF")+'</button></div>'+
+ '<p class="muted" style="margin-top:14px">'+L("Cada ubicación se imprime como su propia etiqueta en un solo diálogo. El QR contiene el código de ubicación.","每个库位打印为自己的标签。二维码包含库位代码。")+'</p></section></main>'+
+ '<aside class="rightcol"><section class="card"><h3>'+L("Vista previa","预览")+'</h3><div class="labelprev"><div class="lbrand"><span>LOCATION</span><span>H&amp;P</span></div><div class="lsku" id="labSku">R03-01-26</div><div class="barcode"></div><div class="lmeta" style="text-align:center" id="labCode">R03-01-26</div></div></section></aside></div>'}
+function updEtq(){var v=$("etqCodigo").value||"—";$("labSku").textContent=v;$("labCode").textContent=v}
+
+function horasHTML(){
+ var emps=[[101,"Jose Mata","Forklift","$20"],[102,"Miguel Bernabe",L("Labor general","普通工"),"$19"],[103,"Saul Hernandes","Forklift","$20"],[104,"Tania Hurtado","Scanner","$18"]];
+ var regs=[["Jose Mata","6:02a","12:30p","1:00p","—"],["Saul Hernandes","5:58a","12:00p","12:30p","1:27a 🌙"],["Tania Hurtado","7:00a","12:30p","1:00p","—"]];
+ return head("🕐 "+L("Horas de empleados <em>(app de registro)</em>","员工工时 <em>（登记应用）</em>"),L("datos de ejemplo · sin PIN reales","示例数据 · 无真实 PIN"),refreshBtn())+
+ '<section class="card"><h3>'+L("Empleados de la app","应用员工")+'</h3>'+
+ table([L("Núm.","编号"),L("Nombre","姓名"),"PIN",L("Puesto","岗位"),L("Tarifa","时薪"),""],emps.map(function(e){return '<tr><td>'+e[0]+'</td><td><b>'+e[1]+'</b></td><td>••••</td><td>'+e[2]+'</td><td>'+e[3]+'</td><td><button class="smallbtn">PIN</button> <button class="smallbtn">'+L("Borrar","删除")+'</button></td></tr>'}).join(""))+
+ '<h3 style="margin-top:24px">'+L("Agregar empleado","添加员工")+'</h3><div class="fila" style="margin-top:12px"><input class="field" style="flex:1" placeholder="'+L("Nombre","姓名")+'"><button class="pillbtn dark">'+L("Agregar empleado","添加员工")+'</button></div></section>'+
+ '<section class="card mt"><h3>'+L("Registros de hoy","今日记录")+' ('+fechaHoy()+')</h3>'+
+ table([L("Empleado","员工"),L("Entrada","上班"),L("Salida a comer","午餐外出"),L("Regreso","返回"),L("Salida","下班"),L("Foto","照片")],regs.map(function(e){return '<tr><td><b>'+e[0]+'</b></td><td>'+e[1]+'</td><td>'+e[2]+'</td><td>'+e[3]+'</td><td>'+e[4]+'</td><td><button class="smallbtn">'+L("Ver foto","看照片")+'</button></td></tr>'}).join(""))+'</section>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Resumen de la semana — forklift drivers","本周汇总 — 叉车司机")+'</h3><div class="rank">'+bars([["Saul Hernandes",42],["Jose Mata",38]])+'</div></section>'+
+ '<section class="card"><h3>Lumpers — '+L("llegada y salida de hoy (se pagan por contenedor)","今日到达与离开（按集装箱付费）")+'</h3><div class="listrows"><div class="listrow"><b>'+L("Equipo A","A 组")+'</b><span class="muted">5:55a — 2:10p</span></div><div class="listrow"><b>'+L("Equipo B","B 组")+'</b><span class="muted">6:10a — '+L("trabajando","工作中")+'</span></div></div></section></div>'}
+
+function finHTML(){
+ return head(L("Finanzas","财务"),L("Ingresos, costos y lo que te queda, en el rango elegido · datos de ejemplo","所选范围内的收入、成本与结余 · 示例数据"),refreshBtn())+
+ '<section class="card"><div class="fila"><label class="campo" style="margin:0">'+L("Desde:","从：")+'</label><input class="field" type="date" style="width:auto"><label class="campo" style="margin:0">'+L("Hasta:","到：")+'</label><input class="field" type="date" style="width:auto"></div></section>'+
+ '<section class="kpis4 mt">'+kpi("$2,710",L("INGRESOS","收入"),L("6 descargas × $260 · Cargas: $1,150","6 卸柜 × $260 · 装车：$1,150"))+
+ kpi("$770",L("PAGO A LUMPERS","搬运工费用"),L("por contenedor/carga, no por persona","按集装箱/装车，不按人"))+
+ kpi("$716",L("COSTO DE PERSONAL","人工成本"),L("Reloj + Forklift drivers: horas del Reloj + app de la tablet","考勤 + 叉车司机工时"))+
+ kpi("$1,224",L("LO QUE TE QUEDA","您的净收入"),L("Ingresos − lumpers − personal","收入 − 搬运工 − 人工"))+'</section>'+
+ '<section class="card mt"><h3>'+L("Gráficas","图表")+'</h3><div class="hsub">'+L("Ingresos vs costo por día (ejemplo)","每日收入与成本（示例）")+'</div>'+area("fin",[260,470,390,680,520,730,410],[180,260,240,360,300,390,250],lang==="zh"?["一","二","三","四","五","六","日"]:["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"])+
+ '<p class="muted">'+L("Lumpers y personal se llevan el 55% de los ingresos en este rango.","搬运工与人工占本范围收入的 55%。")+'</p></section>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Detalle por trabajador","员工明细")+'</h3>'+
+ table([L("Trabajador","员工"),L("Horas","工时"),L("Pago por hora","时薪"),L("Costo","成本")],[["Jose Mata","8.0","$20","$160"],["Miguel Bernabe","7.5","$19","$143"],["Tania Hurtado","6.0","$18","$108"]].map(function(e){return '<tr><td><b>'+e[0]+'</b></td><td>'+e[1]+'</td><td>'+e[2]+'</td><td>'+e[3]+'</td></tr>'}).join("")+'<tr><td><b>Total</b></td><td>21.5</td><td></td><td>$411</td></tr>')+'</section>'+
+ '<section class="card"><h3>'+L("Costo por trabajador","每位员工成本")+'</h3><div class="rank">'+bars([["Jose Mata",160],["Miguel Bernabe",143],["Tania Hurtado",108]])+'</div>'+
+ '<h3 style="margin-top:20px">Forklift drivers — '+L("app de la tablet","平板应用")+'</h3><p class="muted" style="margin-top:8px">'+L("Horas de la app «Registro de Horas» en el rango elegido, todas a tarifa regular (sin overtime ni doble). Los lumpers no van aquí: se pagan por contenedor.","所选范围内登记应用工时，均为正常时薪。搬运工不在此：按集装箱付费。")+'</p></section></div>'}
+
+function prestamosHTML(){return head(L("Préstamos","贷款"),L("Sección personal del Admin","管理员个人板块"),"")+
+ '<section class="card locked"><div class="lock">🔒</div><h3 style="font-size:22px;margin:12px 0">'+L("Solo Admin","仅管理员")+'</h3><p class="muted">'+L("En el ejemplo no se muestran datos de préstamos.","示例中不显示贷款数据。")+'</p></section>'}
+
+function adminHTML(){
+ var users=[["Rody","Admin","Español",L("Todo el sistema","整个系统")],["Eliza",L("Contadora","会计"),"Español",L("Todo el sistema","整个系统")],["Alma","Scanner","Español",L("Imprimir etiquetas","打印标签")],["SEAN",L("Solo vista","只读"),"中文",L("Hoy · Contenedores · Producción · Finanzas","今日 · 集装箱 · 生产 · 财务")]];
+ return head(L("Configuración","设置"),L("datos de ejemplo · no cambia nada real","示例数据 · 不修改真实设置"),refreshBtn())+
+ '<section class="card"><h3>'+L("Enlaces rápidos","快捷链接")+'</h3><p class="muted" style="margin:8px 0 14px">'+L("Accesos directos a las páginas de H&P, para abrirlas o compartirlas en un toque.","H&P 页面的快捷方式，一键打开或分享。")+'</p>'+
+ '<div class="fila"><button class="smallbtn gold">'+L("Página de empleos (link limpio)","招聘页（干净链接）")+'</button><button class="smallbtn">'+L("Empleos (sistema)","招聘（系统）")+'</button><button class="smallbtn">'+L("Tablet de horas","工时平板")+'</button><button class="smallbtn">Bot de WhatsApp</button></div></section>'+
+ '<section class="card mt"><div class="fila entre"><h3>'+L("Usuarios del sistema","系统用户")+'</h3><button class="pillbtn dark">+ '+L("Crear usuario","创建用户")+'</button></div>'+
+ table([L("Nombre","姓名"),L("Rol","角色"),L("Idioma","语言"),L("Herramientas","工具"),L("Acciones","操作")],users.map(function(u){return '<tr><td><b>'+u[0]+'</b></td><td>'+u[1]+'</td><td><select class="field"><option'+(u[2]==="Español"?" selected":"")+'>Español</option><option'+(u[2]==="中文"?" selected":"")+'>中文</option></select></td><td>'+u[3]+'</td><td><button class="smallbtn">'+L("Herramientas","工具")+'</button> <button class="smallbtn">'+L("Cambiar PIN","改 PIN")+'</button></td></tr>'}).join(""))+'</section>'+
+ '<div class="cols2 mt"><section class="card"><h3>'+L("Puertas del muelle","码头门")+'</h3><p class="muted" style="margin:8px 0">'+L("Escribe las puertas separadas por coma. Son las que aparecen al registrar un contenedor.","用逗号分隔写码头门。登记集装箱时显示。")+'</p><label class="campo">'+L("Puertas","码头门")+'</label><input class="field" value="1, 2, 3, 4, 5, 6, 7, 8"><button class="smallbtn gold" style="margin-top:14px">'+L("Guardar puertas","保存码头门")+'</button></section>'+
+ '<section class="card"><h3>'+L("Tarifa de descarga","卸柜费率")+'</h3><p class="muted" style="margin:8px 0">'+L("Lo que se cobra por cada contenedor de descarga completado. Se usa en Finanzas.","每个完成卸柜的收费。用于财务。")+'</p><label class="campo">'+L("Tarifa por contenedor ($)","每个集装箱费率 ($)")+'</label><input class="field" type="number" value="260"><button class="smallbtn gold" style="margin-top:14px">'+L("Guardar tarifa","保存费率")+'</button></section></div>'+
+ '<section class="card mt"><h3>'+L("Precios de cargas","装车价格")+'</h3><p class="muted" style="margin:8px 0">'+L("Lo que se cobra por cada carga según su estilo. Se usa en Finanzas, en el tablero Hoy y en el reporte PDF del día.","按类型收取的装车费。用于财务、今日看板和日报 PDF。")+'</p>'+
+ '<div class="grid2"><div><label class="campo">Floor / piso ($)</label><input class="field" type="number" value="210"></div><div><label class="campo">Pallet ($)</label><input class="field" type="number" value="30"></div><div><label class="campo">Mixta ($)</label><input class="field" type="number" value="190"></div></div>'+
+ '<p class="muted" style="margin-top:16px">'+L("Pago a los lumpers: es por contenedor o por carga, en total (no por persona; se reparte entre los que sean) y se resta solo en los reportes.","搬运工付款：按集装箱或装车总计（不按人），仅在报表中扣除。")+'</p>'+
+ '<div class="grid2"><div><label class="campo">'+L("Pago lumpers por descarga ($)","卸柜搬运工付款 ($)")+'</label><input class="field" type="number" value="180"></div><div><label class="campo">'+L("Pago lumpers — Floor ($)","搬运工付款 — Floor ($)")+'</label><input class="field" type="number" value="160"></div></div>'+
+ '<button class="smallbtn gold" style="margin-top:16px">'+L("Guardar precios","保存价格")+'</button></section>'}
+
+var BUILD={hoy:hoyHTML,contenedores:contHTML,muelle:muelleHTML,produccion:prodHTML,reloj:relojHTML,etiquetas:etiqHTML,horas:horasHTML,finanzas:finHTML,prestamos:prestamosHTML,admin:adminHTML};
 function render(){
- var t=T[lang];
  document.documentElement.lang=lang==="zh"?"zh-CN":"es";
- document.querySelectorAll("[data-i]").forEach(function(el){el.textContent=t[el.getAttribute("data-i")]});
- $("bEs").className=lang==="es"?"on":"";$("bZh").className=lang==="zh"?"on":"";
- var sb='<div class="logo">H&amp;P</div>'+SECS.map(function(s){
-  return '<button class="snav'+(s===sec?" on":"")+'" title="'+t.nav[s]+'" aria-label="'+t.nav[s]+'" onclick="go(\''+s+'\')">'+ic(s)+'</button>'}).join("")+
-  '<div class="sp"></div><div class="ava">R</div>';
- $("sidebar").innerHTML=sb;
- $("sections").innerHTML='<section class="section on rise">'+BUILD[sec](t)+'</section>';
- if(sec==="hoy")areaChart("hoyChart",[3,5,4,7,6,8,5],[2,4,4,6,5,7,4],t.days,false);
- if(sec==="cont"){var s=range==="month"?{a:[18,26,22,34],b:[12,19,17,27],l:t.months}:{a:[4,6,5,8,7,9,6],b:[3,4,5,6,5,8,4],l:t.days};
-  areaChart("contChart",s.a,s.b,s.l,false)}
- if(sec==="prod")areaChart("prodChart",[120,210,260,300,280,240,150],null,t.hours,false);
- if(sec==="fin")areaChart("finChart",[260,470,390,680,520,730,410],null,t.days,true);
- if(sec==="etiq")updLabel();
- document.querySelectorAll("[data-count]").forEach(function(el){
-  var target=+el.getAttribute("data-count"),start=null;
-  function step(ts){if(!start)start=ts;var p=Math.min(1,(ts-start)/900);
-   el.textContent=Math.round(target*(1-Math.pow(1-p,3))).toLocaleString();
-   if(p<1)requestAnimationFrame(step)}
-  requestAnimationFrame(step)});
- tick();
+ $("foot").textContent=L("Ejemplo aparte tal cual se vería el real. No guarda ni cambia datos reales.","与正式系统一样的独立示例。不会保存或修改真实数据。");
+ if(!logged){$("app").innerHTML=loginHTML();return}
+ $("app").innerHTML=banner()+
+ '<div class="topbar rise">'+logo()+'<div class="topuser"><div class="nm">Rody</div><div class="rl">Admin</div></div>'+
+ '<span class="sync"><i></i>'+L("conectado","已连接")+'</span>'+langBtns()+
+ '<button class="smallbtn" onclick="logged=false;render()">'+L("Salir","退出")+'</button></div>'+
+ '<nav class="maintabs">'+TABS.map(function(x){return '<button class="maintab'+(sec===x[0]?" on":"")+'" onclick="go(\''+x[0]+'\')">'+L(x[1],x[2])+'</button>'}).join("")+'</nav>'+
+ '<section class="section on rise">'+BUILD[sec]()+'</section>';
 }
 function go(s){sec=s;render();window.scrollTo({top:0,behavior:"smooth"})}
 function setLang(l){lang=l;render()}
-function tick(){var d=new Date(),c=$("clock");if(c)c.textContent=d.toLocaleTimeString(lang==="zh"?"zh-CN":"es-MX",{hour:"numeric",minute:"2-digit"})}
-render();setInterval(tick,30000);
+render();
 </script>
 </body>
 </html>
