@@ -1704,6 +1704,17 @@ try {
   console.log('No se pudo leer ejemplo-contenedores.html: ' + e.message);
 }
 
+/* EJEMPLO de diseño de TODO H&P Connect (2026-12-27): estilo cristal
+   azul marino/dorado en las 8 secciones, sin Vacíos, para que Rodimiro
+   lo apruebe ANTES de tocar el sistema real. Ruta aparte
+   /ejemplo-hp-connect; no toca /control. */
+var PAGINA_EJEMPLO_HP_CONNECT = null;
+try {
+  PAGINA_EJEMPLO_HP_CONNECT = fs.readFileSync(path.join(__dirname, 'ejemplo-hp-connect.html'));
+} catch (e) {
+  console.log('No se pudo leer ejemplo-hp-connect.html: ' + e.message);
+}
+
 /* La herramienta «Combinar Niveles 2 y 3» se sirve en /combinar (pedida
    por Rodimiro el 2026-12-21): escanear locación por locación en el PDA
    para combinar los SKU repetidos de niveles 2 y 3, con lo congelado
@@ -1819,6 +1830,16 @@ var servidor = http.createServer(function (req, res) {
     } else {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Página de ejemplo de contenedores no disponible');
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (ruta === '/ejemplo-hp-connect' || ruta === '/ejemplo-hp-connect.html')) { // ejemplo de diseño, aparte del sistema en vivo
+    if (PAGINA_EJEMPLO_HP_CONNECT) {
+      enviarPagina(req, res, PAGINA_EJEMPLO_HP_CONNECT);
+    } else {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Página de ejemplo de H&P Connect no disponible');
     }
     return;
   }
