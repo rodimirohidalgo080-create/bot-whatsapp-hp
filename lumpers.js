@@ -10,6 +10,28 @@
 var crypto = require('crypto');
 var GRUPOS_BASE = ['Yiyo', 'Flaco', 'Terrones'];
 var MANAGERS = { '9096096706': 'Jose Mata', '9096095635': 'Jose Mata' };
+/* Tarifas lumpers (orden Rodimiro 2026-12-30): descarga $180,
+   carga Floor $160, Mixta $90. Pallet sale de /vl/config/pagosLumpers
+   si esta configurado; si no, queda fuera (sin monto). */
+var TARIFAS = { Descarga: 180, Floor: 160, Mixta: 90 };
+function finanzasDe(lista, sem, pl) {
+  var tarifas = { Descarga: TARIFAS.Descarga, Floor: TARIFAS.Floor, Mixta: TARIFAS.Mixta };
+  var pallet = parseFloat(pl && pl.Pallet) || 0;
+  if (pallet > 0) tarifas.Pallet = pallet;
+  var detalle = [], total = 0, conteo = {}, porGrupo = {};
+  lista.forEach(function (x) {
+    if (!(x.fecha >= sem.desde && x.fecha <= sem.hasta)) return;
+    var tipo = x.operacion === 'Carga' ? (x.tipoCarga || 'Carga sin tipo') : 'Descarga';
+    var monto = tarifas.hasOwnProperty(tipo) ? tarifas[tipo] : null;
+    if (monto != null) { total += monto; conteo[tipo] = (conteo[tipo] || 0) + 1; }
+    var g = x.grupo || 'Sin grupo';
+    if (!porGrupo[g]) porGrupo[g] = { grupo: g, total: 0, registros: 0 };
+    porGrupo[g].registros++; if (monto != null) porGrupo[g].total += monto;
+    detalle.push({ numero: x.numero, fecha: x.fecha, tipo: tipo, monto: monto, grupo: g, lumper: x.lumper || '' });
+  });
+  return { semana: sem, tarifas: tarifas, total: total, conteo: conteo, detalle: detalle,
+    porGrupo: Object.keys(porGrupo).map(function (k) { return porGrupo[k]; }).sort(function (a, b) { return b.total - a.total; }) };
+}
 
 function digitos(t) { return String(t || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); }
 function slug(g) { return String(g || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -105,6 +127,8 @@ function crear(dep) {
             });
             lista.sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)) || (b.creado || 0) - (a.creado || 0); });
             var salida = { cuenta: publica(c), grupos: Object.keys(grupos).map(function (k) { return grupos[k].nombre; }).sort(), semana: sem, contenedores: lista.slice(0, 400) };
+            fb('GET', '/vl/config/pagosLumpers', null, function (e5, s5, pl) {
+            salida.finanzas = finanzasDe(lista, sem, pl || {});
             if (c.rol !== 'lumper') {
               salida.cuentas = Object.keys(cuentas).map(function (t) { var u = cuentas[t]; return { nombre: u.nombre, telefono: t, grupo: u.grupo, rol: rolDe(t, u), activo: u.activo !== false }; });
               fb('GET', '/reportesDiarios', null, function (e4, s4, reps) {
@@ -113,6 +137,7 @@ function crear(dep) {
                 cb(null, salida);
               });
             } else cb(null, salida);
+            });
           });
         });
       });

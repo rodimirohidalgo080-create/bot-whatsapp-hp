@@ -42,6 +42,7 @@ small{opacity:.75}.thumb{width:64px;height:64px;object-fit:cover;border-radius:8
   <div id="prev2"></div><button onclick="subirReporte(this)">Subir reporte</button>
   <div class="ok" id="ok3"></div><div id="listaReportes"></div></div>
  <div class="card" id="cardCuentas" style="display:none"><h2>Cuentas</h2><div id="listaCuentas"></div></div>
+ <div class="card"><h2 id="tituloFinanzas">💰 Finanzas de mi equipo</h2><div id="finanzas"></div></div>
  <div class="card"><h2 id="tituloLista">Contenedores de mi equipo</h2><div id="lista"></div></div>
 </div></div>
 <script>
@@ -69,8 +70,13 @@ async function cargar(){var d=await api('/api/lumper/datos',SES);window.D=d;
  $('rol').textContent=d.cuenta.rol==='manager'?'Manager':d.cuenta.rol==='admin'?'Admin':'Lumper';
  $('semana').textContent='Semana '+d.semana.desde+' al '+d.semana.hasta;
  $('tituloLista').textContent=d.cuenta.rol==='lumper'?'Contenedores de mi equipo':'Contenedores de la semana (todos)';
+ $('tituloFinanzas').textContent=d.cuenta.rol==='lumper'?'💰 Finanzas de mi equipo':'💰 Finanzas de la semana (todos los equipos)';
  $('cardReporte').style.display=d.cuenta.rol==='lumper'?'none':'block';
  $('cardCuentas').style.display=d.cuenta.rol==='lumper'?'none':'block';
+ var f=d.finanzas||{total:0,detalle:[],conteo:{},tarifas:{},porGrupo:[]};
+ $('finanzas').innerHTML='<div style="font-size:2rem;font-weight:800" class="oro">$'+f.total.toLocaleString('en-US')+'</div><small>Semana '+esc(d.semana.desde)+' al '+esc(d.semana.hasta)+' · Descarga $180 · Floor $160 · Mixta $90'+(f.tarifas.Pallet?' · Pallet $'+f.tarifas.Pallet:'')+' · total del equipo, por contenedor/carga</small>'
+ +(d.cuenta.rol!=='lumper'&&f.porGrupo.length?f.porGrupo.map(g=>'<div class="row"><div><b>'+esc(g.grupo)+'</b><br><small>'+g.registros+' registro(s)</small></div><b>$'+g.total.toLocaleString('en-US')+'</b></div>').join(''):'')
+ +(f.detalle.length?f.detalle.map(x=>'<div class="row"><div><b>'+esc(x.numero)+'</b><span class="chip">'+esc(x.tipo)+'</span><br><small>'+esc(x.fecha)+(d.cuenta.rol!=='lumper'?' · '+esc(x.grupo):'')+(x.lumper?' · '+esc(x.lumper):'')+'</small></div><b>'+(x.monto==null?'sin tarifa':'$'+x.monto)+'</b></div>').join(''):'<br><small>Sin contenedores esta semana.</small>');
  $('lista').innerHTML=d.contenedores.length?d.contenedores.map(c=>'<div class="row"><div><b>'+esc(c.numero)+'</b><span class="chip">'+esc(c.operacion||'Descarga')+'</span><br><small>'+esc(c.fecha||'')+(c.puerta?' · Puerta '+esc(c.puerta):'')+(c.destino?' · '+esc(c.destino):'')+(c.tipoCarga?' · '+esc(c.tipoCarga):'')+' · '+esc(c.lumper||'')+'</small></div><div>📷 '+(c.numFotos||0)+'</div></div>').join(''):'<small>Sin contenedores todavía.</small>';
  if(d.reportes)$('listaReportes').innerHTML=d.reportes.map(r=>'<div class="row"><div><b>'+esc(r.fecha)+'</b><br><small>'+esc(r.subidoPor||'')+' · '+esc(r.estado||'')+((r.anomalias&&r.anomalias.length)?' · ⚠️ '+esc(r.anomalias.join('; ')):'')+'</small></div><div>📷 '+(r.numFotos||0)+'</div></div>').join('');
  if(d.cuentas)$('listaCuentas').innerHTML=d.cuentas.map(u=>'<div class="row"><div><b>'+esc(u.nombre)+'</b><span class="chip">'+esc(u.grupo||'')+'</span><br><small>'+esc(u.telefono)+' · '+esc(u.rol)+(u.activo?'':' · desactivada')+'</small></div>'+(d.cuenta.rol==='admin'?'<button style="width:auto;margin:0;padding:8px 12px" onclick="toggleCuenta(\''+u.telefono+'\','+(!u.activo)+')">'+(u.activo?'Desactivar':'Activar')+'</button>':'')+'</div>').join('');
