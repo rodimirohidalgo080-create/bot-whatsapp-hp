@@ -916,7 +916,7 @@ tr:nth-child(even) td{background:rgba(143,176,204,.05)}
 .lum-foto-btn:active{background:rgba(240,165,0,.25)}
 .lum-foto-btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .lum-foto-cuenta{color:var(--hp-mut);font-weight:700;margin-top:8px}
-.lum-ok{background:rgba(53,208,127,.14);border:1px solid rgba(53,208,127,.45);color:#9df0c2;border-radius:12px;padding:11px;margin-top:12px;font-weight:700}
+.ico-sis{width:16px;height:16px;vertical-align:-3px;flex:none}.lum-foto-btn svg{width:22px;height:22px;flex:none}h2.sec .ico-sis,label.campo .ico-sis{width:20px;height:20px;vertical-align:-4px}.lum-ok{background:rgba(53,208,127,.14);border:1px solid rgba(53,208,127,.45);color:#9df0c2;border-radius:12px;padding:11px;margin-top:12px;font-weight:700}
 /* Modal siempre cerrable en iPhone (2026-12-30): encima de la barra de
    pestanas (z60), scroll interno completo y X fija visible. */
 #modalFondo{z-index:70;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -4222,8 +4222,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (modalAbierto) cerrarModal(); else render();
       }
 
-      function encabezadoHTML() {
-        var ICONOS = {
+      var ICONOS_SISTEMA = {
           hoy: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
           contenedores: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
           muelle: '<path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M2 21h20M8 7h8M8 11h8"/>',
@@ -4235,9 +4234,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           prestamos: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
           vacios: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
           reportar: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-          semana: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+          semana: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.8v3.4M16 2.8v3.4M7.5 13.5h.01M12 13.5h.01M16.5 13.5h.01M7.5 17h.01M12 17h.01M16.5 17h.01"/>',
+          persona: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.4-5 7-5s6.2 1.6 7 5"/>',
+          galeria: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-4 4 3 3-2 6 4"/>',
+          reporte: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>',
           admin: '<circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>'
         };
+      function iconoSistema(nombre) {
+        return '<svg class="ico-sis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS_SISTEMA[nombre] || ICONOS_SISTEMA.hoy) + '</svg>';
+      }
+      function encabezadoHTML() {
+        var ICONOS = ICONOS_SISTEMA;
         var CORTOS = {
           hoy: L('Hoy', 'Today', '今天'), contenedores: L('Contenedores', 'Containers', '集装箱'),
           muelle: L('Muelle', 'Dock', '码头'), produccion: L('Producción', 'Production', '生产'),
@@ -5029,31 +5036,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       function lumperTarjetaHTML(c, conFotos) {
         var carga = /carga/i.test(c.operacion || '');
         var meta = [];
-        if (c.creado) meta.push('🕐 ' + new Date(c.creado).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }));
-        else if (c.fecha) meta.push('🗓️ ' + esc(c.fecha));
+        if (c.creado) meta.push(iconoSistema('reloj') + ' ' + new Date(c.creado).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }));
+        else if (c.fecha) meta.push(iconoSistema('semana') + ' ' + esc(c.fecha));
         if (c.puerta) meta.push('Puerta ' + esc(c.puerta));
         if (c.tipoCarga) meta.push(esc(c.tipoCarga));
         if (c.destino) meta.push('Destino ' + esc(c.destino));
-        if (c.lumper) meta.push('👤 ' + esc(c.lumper));
+        if (c.lumper) meta.push(iconoSistema('persona') + ' ' + esc(c.lumper));
         if (!esLumper() || sesion.rolLumper !== 'lumper') { if (c.grupo) meta.push('Equipo ' + esc(c.grupo)); }
         var h = '<div class="lum-cont' + (carga ? ' carga' : '') + '"><div class="lum-cab">' +
           '<span class="lum-num">' + esc(c.numero) + '</span>' +
           '<span class="lum-op' + (carga ? ' carg' : '') + '">' + esc(c.operacion || 'Descarga') + '</span>' +
-          '<span style="margin-left:auto;font-weight:800">📷 ' + (c.numFotos || 0) + '</span></div>';
+          '<span style="margin-left:auto;font-weight:800">' + iconoSistema('reportar') + ' ' + (c.numFotos || 0) + '</span></div>';
         if (meta.length) h += '<div class="lum-meta">' + meta.join(' · ') + '</div>';
         if (conFotos && c.fotos && c.fotos.length) h += '<div class="lum-fotos">' + c.fotos.map(function (f) { return '<img loading="lazy" src="' + f + '" alt="">'; }).join('') + '</div>';
         return h + '</div>';
       }
       function lumperFotoBtnsHTML(baseId, previaId) {
         return '<div class="lum-foto-btns">' +
-          '<label class="lum-foto-btn" for="' + baseId + 'Cam">📷 Cámara<input type="file" id="' + baseId + 'Cam" accept="image/*" capture="environment" onchange="lumperAgregarFotos(this,\'' + baseId + '\',\'' + previaId + '\')"></label>' +
-          '<label class="lum-foto-btn" for="' + baseId + 'Gal">🖼️ Galería<input type="file" id="' + baseId + 'Gal" accept="image/*" multiple onchange="lumperAgregarFotos(this,\'' + baseId + '\',\'' + previaId + '\')"></label>' +
+          '<label class="lum-foto-btn" for="' + baseId + 'Cam">' + iconoSistema('reportar') + ' Cámara<input type="file" id="' + baseId + 'Cam" accept="image/*" capture="environment" onchange="lumperAgregarFotos(this,\'' + baseId + '\',\'' + previaId + '\')"></label>' +
+          '<label class="lum-foto-btn" for="' + baseId + 'Gal">' + iconoSistema('galeria') + ' Galería<input type="file" id="' + baseId + 'Gal" accept="image/*" multiple onchange="lumperAgregarFotos(this,\'' + baseId + '\',\'' + previaId + '\')"></label>' +
           '</div><div class="lum-foto-cuenta" id="' + previaId + 'Cuenta">' + ((lumperFotosSel[baseId] || []).length ? (lumperFotosSel[baseId].length + ' foto(s) elegida(s). Puedes agregar más con Cámara o Galería.') : '') + '</div>' +
           '<div class="lum-previa" id="' + previaId + '">' + (lumperFotosSel[baseId] || []).map(function (f) { return '<img src="' + URL.createObjectURL(f) + '" alt="">'; }).join('') + '</div>';
       }
       function lumperVistaHTML() {
         var d = lumperDatos;
-        if (!d) return '<div class="contenido"><div class="tarjeta"><h2 class="sec">📦 Lumpers</h2><p class="ayuda">Cargando tus contenedores…</p><button class="btn btn-ambar" onclick="cargarLumperDatos(true)">↻ Refrescar</button></div></div>';
+        if (!d) return '<div class="contenido"><div class="tarjeta"><h2 class="sec">' + iconoSistema('contenedores') + ' Lumpers</h2><p class="ayuda">Cargando tus contenedores…</p><button class="btn btn-ambar" onclick="cargarLumperDatos(true)">↻ Refrescar</button></div></div>';
         var lumper = d.cuenta.rol === 'lumper';
         var alcance = lumper ? 'mi equipo' : 'todos los equipos';
         var h = '<div class="contenido">';
@@ -5063,25 +5070,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '<div class="lum-kpis"><div class="lum-kpi"><div class="n">' + (d.hoy || []).length + '</div><div class="t">Contenedores hoy</div></div>' +
             '<div class="lum-kpi"><div class="n">$' + Number(f0.total || 0).toLocaleString('en-US') + '</div><div class="t">Finanzas de la semana</div></div></div>';
           h += (d.hoy && d.hoy.length) ? d.hoy.map(function (c) { return lumperTarjetaHTML(c, true); }).join('')
-            : '<div class="tarjeta"><p class="vacio-msg">📦 Todavía no hay contenedores reportados hoy.</p></div>';
+            : '<div class="tarjeta"><p class="vacio-msg">' + iconoSistema('contenedores') + ' Todavía no hay contenedores reportados hoy.</p></div>';
         } else if (vista === 'reportar') {
           h += '<h1 class="pag">Reportar contenedor o carga</h1><p class="ayuda">Sube fotos con la cámara o de la galería. El sistema lee el número; si no se lee, escríbelo.</p>' +
             '<div class="tarjeta"><div id="lumErr1"></div><div id="lumOk1"></div>' +
-            '<label class="campo">📸 Fotos</label>' + lumperFotoBtnsHTML('lumFotos', 'lumPrevia1') +
+            '<label class="campo">' + iconoSistema('reportar') + ' Fotos</label>' + lumperFotoBtnsHTML('lumFotos', 'lumPrevia1') +
             '<label class="campo" for="lumNumero">Número (solo si no se lee en la foto)</label>' +
             '<input type="text" id="lumNumero" autocapitalize="characters" placeholder="Ejemplo: MSMU1234567 o 13870LD">' +
             '<label class="campo" for="lumPuerta">Puerta (opcional)</label>' +
             '<input type="text" id="lumPuerta" inputmode="numeric" placeholder="Ejemplo: 13">' +
             '<div style="margin-top:16px"><button class="btn btn-ambar" style="width:100%;font-size:1.1rem" onclick="lumperReportar(this)">Subir y registrar</button></div></div>' +
-            '<div class="tarjeta"><h2 class="sec">👥 Agregar compañero a mi equipo</h2><div id="lumOk2"></div>' +
+            '<div class="tarjeta"><h2 class="sec">' + iconoSistema('horas') + ' Agregar compañero a mi equipo</h2><div id="lumOk2"></div>' +
             '<label class="campo" for="lumCompNombre">Nombre del compañero</label><input type="text" id="lumCompNombre" placeholder="Ejemplo: Juan Pérez">' +
             '<label class="campo" for="lumCompTel">Su número de teléfono</label><input type="tel" id="lumCompTel" inputmode="tel" placeholder="909-555-1234">' +
             '<div style="margin-top:14px"><button class="btn btn-claro" style="width:100%" onclick="lumperCompanero(this)">Agregar compañero</button></div></div>';
           if (!lumper) {
             var hoyLA = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-            h += '<div class="tarjeta"><h2 class="sec">📋 Subir reporte diario (Daily Load Report)</h2>' +
+            h += '<div class="tarjeta"><h2 class="sec">' + iconoSistema('reporte') + ' Subir reporte diario (Daily Load Report)</h2>' +
               '<p class="ayuda">Foto de la hoja del día. Rocket la lee, verifica contra el sistema y avisa si hay anomalía.</p><div id="lumOk3"></div>' +
-              '<label class="campo">📸 Foto de la hoja</label>' + lumperFotoBtnsHTML('lumFotosRep', 'lumPrevia3') +
+              '<label class="campo">' + iconoSistema('reportar') + ' Foto de la hoja</label>' + lumperFotoBtnsHTML('lumFotosRep', 'lumPrevia3') +
               '<label class="campo" for="lumFechaRep">Fecha del reporte</label><input type="date" id="lumFechaRep" value="' + hoyLA + '">' +
               '<div style="margin-top:14px"><button class="btn btn-ambar" style="width:100%" onclick="lumperSubirReporte(this)">Subir reporte</button></div></div>';
           }
@@ -5102,14 +5109,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         } else if (vista === 'semana') {
           h += '<h1 class="pag">Semana · ' + alcance + '</h1><p class="ayuda">Del ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.</p>';
           h += (d.contenedores && d.contenedores.length) ? d.contenedores.map(function (c) { return lumperTarjetaHTML(c, false); }).join('')
-            : '<div class="tarjeta"><p class="vacio-msg">🗓️ Sin contenedores esta semana.</p></div>';
+            : '<div class="tarjeta"><p class="vacio-msg">' + iconoSistema('semana') + ' Sin contenedores esta semana.</p></div>';
           if (!lumper && d.reportes) {
-            h += '<div class="tarjeta"><h2 class="sec">📋 Reportes diarios subidos</h2>' + (d.reportes.length ? d.reportes.map(function (r) {
-              return '<div class="lum-row"><div><b>' + esc(r.fecha) + '</b><br><span class="ayuda">' + esc(r.subidoPor || '') + ' · ' + esc(r.estado || '') + ((r.anomalias && r.anomalias.length) ? ' · ⚠️ ' + esc(r.anomalias.join('; ')) : '') + '</span></div><span class="lum-monto">📷 ' + (r.numFotos || 0) + '</span></div>';
+            h += '<div class="tarjeta"><h2 class="sec">' + iconoSistema('reporte') + ' Reportes diarios subidos</h2>' + (d.reportes.length ? d.reportes.map(function (r) {
+              return '<div class="lum-row"><div><b>' + esc(r.fecha) + '</b><br><span class="ayuda">' + esc(r.subidoPor || '') + ' · ' + esc(r.estado || '') + ((r.anomalias && r.anomalias.length) ? ' · ⚠️ ' + esc(r.anomalias.join('; ')) : '') + '</span></div><span class="lum-monto">' + iconoSistema('reportar') + ' ' + (r.numFotos || 0) + '</span></div>';
             }).join('') : '<p class="vacio-msg">Todavía no hay reportes subidos.</p>') + '</div>';
           }
           if (!lumper && d.cuentas) {
-            h += '<div class="tarjeta"><h2 class="sec">👥 Cuentas de lumpers</h2>' + d.cuentas.map(function (u) {
+            h += '<div class="tarjeta"><h2 class="sec">' + iconoSistema('horas') + ' Cuentas de lumpers</h2>' + d.cuentas.map(function (u) {
               return '<div class="lum-row"><div><b>' + esc(u.nombre) + '</b> <span class="lum-op">' + esc(u.grupo || '') + '</span><br><span class="ayuda">' + esc(u.telefono) + ' · ' + esc(u.rol) + (u.activo ? '' : ' · desactivada') + '</span></div>' +
                 (d.cuenta.rol === 'admin' ? '<button class="btn btn-claro btn-chico" onclick="lumperToggleCuenta(\'' + esc(u.telefono) + '\',' + (!u.activo) + ')">' + (u.activo ? 'Desactivar' : 'Activar') + '</button>' : '') + '</div>';
             }).join('') + '</div>';
