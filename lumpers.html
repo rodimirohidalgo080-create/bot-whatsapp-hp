@@ -27,6 +27,7 @@ small{opacity:.75}.thumb{width:64px;height:64px;object-fit:cover;border-radius:8
 <div id="app" style="display:none">
  <div class="card"><b id="quien"></b> <span class="chip" id="rol"></span><div><small id="semana"></small></div>
  <button class="sec" onclick="salir()">Salir</button></div>
+ <div class="card"><h2 id="tituloHoy">📦 Hoy</h2><div id="hoy"></div></div>
  <div class="card"><h2>📸 Reportar contenedor o carga</h2>
   <label>Fotos (cámara o galería)</label><input id="fotos" type="file" accept="image/*" capture="environment" multiple onchange="previa(this,'prev1')">
   <div id="prev1"></div>
@@ -69,6 +70,8 @@ async function cargar(){var d=await api('/api/lumper/datos',SES);window.D=d;
  $('quien').textContent=d.cuenta.nombre+' · Grupo '+d.cuenta.grupo;
  $('rol').textContent=d.cuenta.rol==='manager'?'Manager':d.cuenta.rol==='admin'?'Admin':'Lumper';
  $('semana').textContent='Semana '+d.semana.desde+' al '+d.semana.hasta;
+ $('tituloHoy').textContent=d.cuenta.rol==='lumper'?'📦 Hoy · mi equipo':'📦 Hoy · todos los equipos';
+ $('hoy').innerHTML=(d.hoy&&d.hoy.length)?d.hoy.map(c=>'<div class="row"><div><b style="font-size:1.15rem">'+esc(c.numero)+'</b><span class="chip">'+esc(c.operacion||'Descarga')+'</span><br><small>'+(c.creado?new Date(c.creado).toLocaleTimeString('es-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' · ':'')+(c.puerta?'Puerta '+esc(c.puerta)+' · ':'')+(c.tipoCarga?esc(c.tipoCarga)+' · ':'')+(c.destino?esc(c.destino)+' · ':'')+esc(c.lumper||'')+(d.cuenta.rol!=='lumper'&&c.grupo?' · '+esc(c.grupo):'')+'</small>'+((c.fotos&&c.fotos.length)?'<div>'+c.fotos.map(f=>'<img class="thumb" loading="lazy" src="'+f+'">').join('')+'</div>':'')+'</div><div>📷 '+(c.numFotos||0)+'</div></div>').join(''):'<small>Sin contenedores reportados hoy.</small>';
  $('tituloLista').textContent=d.cuenta.rol==='lumper'?'Contenedores de mi equipo':'Contenedores de la semana (todos)';
  $('tituloFinanzas').textContent=d.cuenta.rol==='lumper'?'💰 Finanzas de mi equipo':'💰 Finanzas de la semana (todos los equipos)';
  $('cardReporte').style.display=d.cuenta.rol==='lumper'?'none':'block';

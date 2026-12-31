@@ -1,11 +1,13 @@
 'use strict';
 /* Prueba en memoria: registro, login, grupo, reportar, manager, reporte, desactivar. */
 var assert = require('assert'), crypto = require('crypto');
-var db = { vl: { contenedores: { x1: { numero: 'MSKU1234567', fecha: '2026-12-30', operacion: 'Descarga', lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2 },
-  x2: { numero: 'TCLU7654321', fecha: '2026-12-30', operacion: 'Descarga', lumper: 'Otro Flaco', grupo: 'Flaco', grupoSlug: 'flaco', numFotos: 1 },
-  x3: { numero: '13870LD', fecha: '2026-12-30', operacion: 'Carga', tipoCarga: 'Floor', lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2 },
+var db = { vl: { contenedores: { x1: { numero: 'MSKU1234567', fecha: '2026-12-30', operacion: 'Descarga', puerta: '13', creado: 1798670000000, lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2, fotos: { f1: true, f2: true } },
+  x2: { numero: 'TCLU7654321', fecha: '2026-12-30', operacion: 'Descarga', puerta: '14', creado: 1798671000000, lumper: 'Otro Flaco', grupo: 'Flaco', grupoSlug: 'flaco', numFotos: 1, fotos: { f3: true } },
+  x3: { numero: '13870LD', fecha: '2026-12-30', operacion: 'Carga', tipoCarga: 'Floor', destino: 'GYR3', puerta: '16', creado: 1798672000000, lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2, fotos: { f4: true } },
   x4: { numero: '13866LD', fecha: '2026-12-29', operacion: 'Carga', tipoCarga: 'Mixta', lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2 },
-  x5: { numero: '13850LD', fecha: '2026-12-20', operacion: 'Carga', tipoCarga: 'Floor', lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2 } }, config: { lumpers: {}, pagosLumpers: {} } }, fotosVL: {} };
+  x5: { numero: '13850LD', fecha: '2026-12-20', operacion: 'Carga', tipoCarga: 'Floor', lumper: 'Companero Yiyo', grupo: 'Yiyo', grupoSlug: 'yiyo', numFotos: 2 } }, config: { lumpers: {}, pagosLumpers: {} } },
+  fotosVL: { MSKU1234567: { f1: { data: 'data:image/jpeg;base64,AAA' }, f2: { data: 'data:image/jpeg;base64,BBB' }, fX: { data: 'data:image/jpeg;base64,XXX' } },
+    TCLU7654321: { f3: { data: 'data:image/jpeg;base64,CCC' } }, '13870LD': { f4: { data: 'data:image/jpeg;base64,DDD' } } } };
 function get(p) { return p.split('/').filter(Boolean).reduce(function (o, k) { return o && o[k]; }, db); }
 function set(p, v) { var ks = p.split('/').filter(Boolean), o = db; ks.slice(0, -1).forEach(function (k) { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = v; }
 var seq = 0;
@@ -38,6 +40,15 @@ function p(fn, body) { return new Promise(function (res, rej) { fn(body, functio
   assert.strictEqual(d.finanzas.total, 430, 'finanzas lumper solo equipo semana: 180+160+90');
   assert.strictEqual(d.finanzas.detalle.length, 3, 'detalle finanzas lumper');
   assert.ok(!d.finanzas.detalle.some(function (x) { return x.numero === 'TCLU7654321'; }), 'finanzas no ve otro equipo');
+  assert.strictEqual(d.hoyFecha, '2026-12-30'); assert.strictEqual(d.hoy.length, 2, 'hoy lumper solo equipo');
+  assert.ok(!d.hoy.some(function (x) { return x.numero === 'TCLU7654321'; }), 'hoy no ve otro equipo');
+  var hoyCarga = d.hoy.filter(function (x) { return x.numero === '13870LD'; })[0];
+  assert.strictEqual(hoyCarga.puerta, '16'); assert.strictEqual(hoyCarga.destino, 'GYR3'); assert.strictEqual(hoyCarga.tipoCarga, 'Floor');
+  assert.strictEqual(hoyCarga.lumper, 'Companero Yiyo'); assert.ok(hoyCarga.creado > 0, 'hoy trae hora');
+  assert.deepStrictEqual(hoyCarga.fotos, ['data:image/jpeg;base64,DDD'], 'hoy trae fotos ligadas');
+  var hoyDesc = d.hoy.filter(function (x) { return x.numero === 'MSKU1234567'; })[0];
+  assert.strictEqual(hoyDesc.fotos.length, 3, 'hoy fotos ligadas incl. la recien reportada');
+  assert.ok(hoyDesc.fotos.indexOf('data:image/jpeg;base64,XXX') === -1, 'hoy no trae fotos no ligadas del numero');
   /* manager Jose Mata en memoria */
   var mt = '9096096706', mh = hash(mt, '4321');
   var mc = await p(L.registro, { nombre: 'Jose Mata', telefono: mt, pinHash: mh, grupo: 'Manager' });
@@ -46,6 +57,8 @@ function p(fn, body) { return new Promise(function (res, rej) { fn(body, functio
   assert.strictEqual(md.contenedores.length, 4, 'manager ve semana completa');
   assert.strictEqual(md.finanzas.total, 610, 'finanzas manager todos: 430+180');
   assert.strictEqual(md.finanzas.porGrupo.length, 2, 'finanzas por grupo');
+  assert.strictEqual(md.hoy.length, 3, 'hoy manager todos los equipos');
+  assert.ok(md.hoy.some(function (x) { return x.numero === 'TCLU7654321' && x.grupo === 'Flaco'; }), 'hoy manager ve Flaco');
   var rep = await p(L.subirReporte, { telefono: mt, pinHash: mh, fotos: [foto], fecha: '2026-12-30' });
   assert.strictEqual(rep.estado, 'pendiente revision'); assert.ok(db.reportesDiarios[rep.id]);
   await assert.rejects(p(L.subirReporte, { telefono: tel, pinHash: pinHash, fotos: [foto] }), /manager/);

@@ -126,7 +126,14 @@ function crear(dep) {
               if (c.rol === 'lumper' ? deEquipo : enSemana) lista.push(Object.assign({ id: id }, x));
             });
             lista.sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)) || (b.creado || 0) - (a.creado || 0); });
-            var salida = { cuenta: publica(c), grupos: Object.keys(grupos).map(function (k) { return grupos[k].nombre; }).sort(), semana: sem, contenedores: lista.slice(0, 400) };
+            var salida = { cuenta: publica(c), grupos: Object.keys(grupos).map(function (k) { return grupos[k].nombre; }).sort(), semana: sem, hoyFecha: hoy, contenedores: lista.slice(0, 400) };
+            /* Hoy: reportados hoy por su equipo (manager/admin: todos),
+               con hasta 3 fotos ligadas por registro, ligero en chafitas. */
+            salida.hoy = lista.filter(function (x) { return x.fecha === hoy; }).slice(0, 100).map(function (x) {
+              return { id: x.id, numero: x.numero, operacion: x.operacion || 'Descarga', puerta: x.puerta || '', tipoCarga: x.tipoCarga || '', destino: x.destino || '', fecha: x.fecha, creado: x.creado || 0, lumper: x.lumper || '', grupo: x.grupo || '', numFotos: x.numFotos || 0, fotosIds: Object.keys(x.fotos || {}), fotos: [] };
+            });
+            var pendientesHoy = salida.hoy.length;
+            function trasHoy() {
             fb('GET', '/vl/config/pagosLumpers', null, function (e5, s5, pl) {
             salida.finanzas = finanzasDe(lista, sem, pl || {});
             if (c.rol !== 'lumper') {
@@ -137,6 +144,17 @@ function crear(dep) {
                 cb(null, salida);
               });
             } else cb(null, salida);
+            });
+            }
+            if (!pendientesHoy) trasHoy();
+            else salida.hoy.forEach(function (h) {
+              fb('GET', '/fotosVL/' + h.numero, null, function (e6, s6, fotos) {
+                fotos = fotos || {};
+                var ids = h.fotosIds.length ? h.fotosIds : Object.keys(fotos);
+                h.fotos = ids.slice(0, 3).map(function (id) { return fotos[id] && fotos[id].data; }).filter(Boolean);
+                delete h.fotosIds;
+                if (--pendientesHoy === 0) trasHoy();
+              });
             });
           });
         });
