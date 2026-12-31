@@ -16,7 +16,7 @@ button.sec{background:transparent;color:#f0a500;border:1px solid #f0a500}button:
 small{opacity:.75}.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;margin:4px}
 </style></head><body><div class="wrap">
 <h1>H&amp;P <span class="oro">Lumpers</span></h1><div class="sub">Contenedores y cargas de tu equipo</div>
-<div id="auth" class="card">
+<div id="auth" class="card" style="display:none">
  <div class="tabs"><button id="tabLogin" onclick="modo('login')">Entrar</button><button id="tabReg" class="off" onclick="modo('registro')">Registrarme</button></div>
  <div id="fNombre" style="display:none"><label>Tu nombre</label><input id="nombre" autocomplete="name" placeholder="Ejemplo: Juan Pérez"></div>
  <label>Número de teléfono</label><input id="telefono" inputmode="tel" autocomplete="tel" placeholder="909-555-1234">
@@ -104,7 +104,7 @@ async function subirReporte(btn){btn.disabled=true;try{
  ok('ok3','✅ Reporte '+r.fecha+' subido ('+r.fotos+' foto). Rocket lo verifica y marca anomalías.');await cargar();
 }catch(e){ok('ok3',e.message)}btn.disabled=false}
 async function toggleCuenta(tel,activo){await api('/api/lumper/desactivar',Object.assign({},SES,{objetivo:tel,activo:activo}));await cargar()}
-function salir(){SES=null;localStorage.removeItem('hp_lumper');location.reload()}
+function salir(){SES=null;localStorage.removeItem('hp_lumper');location.href='/control'}
 $('fechaRep').value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
-try{var g=JSON.parse(localStorage.getItem('hp_lumper')||'null');if(g){SES=g;cargar().catch(()=>{SES=null})}}catch(e){}
+try{var g=JSON.parse(localStorage.getItem('hp_lumper')||'null');if(g){SES=g;cargar().catch(()=>{SES=null;localStorage.removeItem('hp_lumper');location.href='/control'})}else{location.href='/control'}}catch(e){location.href='/control'}
 </script></body></html>

@@ -4844,12 +4844,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           '<div class="t1">' + L('Bienvenido', 'Welcome', '欢迎') + '</div>' +
           '<div class="t2">' + L('Inicia sesión para continuar', 'Sign in to continue', '请登录以继续') + '</div>' +
           '<div id="loginError"></div>' +
-          '<label class="campo" for="loginUsuario">' + L('Usuario', 'User', '用户') + '</label>' +
+          '<label class="campo" id="labLoginUsuario" for="loginUsuario">' + L('Usuario', 'User', '用户') + '</label>' +
           '<input type="text" id="loginUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + L('Escribe tu usuario', 'Type your username', '输入用户名') + '" onkeydown="if(event.keyCode===13)entrar()">' +
-          '<label class="campo" for="loginPin">' + L('PIN de 4 dígitos', '4-digit PIN', '4位PIN码') + '</label>' +
+          '<label class="campo" id="labLoginPin" for="loginPin">' + L('PIN de 4 dígitos', '4-digit PIN', '4位PIN码') + '</label>' +
           '<input type="password" id="loginPin" class="pin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.keyCode===13)entrar()">' +
-          '<div style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">' + L('Entrar al sistema', 'Sign in', '登录系统') + '</button></div>' +
-          '<div style="margin-top:14px;text-align:center"><a href="/lumpers" style="color:#f0a500;font-weight:700">📦 Lumpers: reporta tu contenedor o carga aquí</a></div>' +
+          '<div id="btnSistemaWrap" style="margin-top:20px"><button class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrar()">' + L('Entrar al sistema', 'Sign in', '登录系统') + '</button></div>' +
+          '<div style="margin-top:18px;border-top:1px solid rgba(240,165,0,.35);padding-top:14px">' +
+          '<div style="display:flex;gap:8px"><button id="tabSistema" class="btn btn-ambar" style="flex:1" onclick="loginModo(\'sistema\')">Sistema</button>' +
+          '<button id="tabLumper" class="btn" style="flex:1" onclick="loginModo(\'lumper\')">📦 Lumpers</button></div>' +
+          '<div id="loginLumper" style="display:none;margin-top:12px">' +
+          '<div style="display:flex;gap:8px"><button id="tabLLogin" class="btn btn-ambar" style="flex:1" onclick="lumperModo(\'login\')">Entrar</button>' +
+          '<button id="tabLReg" class="btn" style="flex:1" onclick="lumperModo(\'registro\')">Registrarme</button></div>' +
+          '<div id="lumperError"></div>' +
+          '<div id="lfNombre" style="display:none"><label class="campo" for="lumperNombre">Tu nombre</label>' +
+          '<input type="text" id="lumperNombre" autocomplete="name" placeholder="Ejemplo: Juan Pérez"></div>' +
+          '<label class="campo" for="lumperTelefono">Número de teléfono</label>' +
+          '<input type="tel" id="lumperTelefono" inputmode="tel" autocomplete="tel" placeholder="909-555-1234">' +
+          '<div id="lfGrupo" style="display:none"><label class="campo" for="lumperGrupo">¿A qué grupo perteneces?</label>' +
+          '<input type="text" id="lumperGrupo" list="gruposLumpers" placeholder="Yiyo, Flaco, Terrones...">' +
+          '<datalist id="gruposLumpers"><option>Yiyo</option><option>Flaco</option><option>Terrones</option></datalist></div>' +
+          '<label class="campo" for="lumperPin">PIN de 4 dígitos <span id="lumperPinNota" style="display:none">(créalo tú)</span></label>' +
+          '<input type="password" id="lumperPin" class="pin" maxlength="4" inputmode="numeric" placeholder="••••" onkeydown="if(event.keyCode===13)entrarLumper()">' +
+          '<div style="margin-top:16px"><button id="btnLumper" class="btn btn-ambar" style="width:100%;font-size:1.15rem" onclick="entrarLumper()">Entrar como lumper</button></div>' +
+          '</div></div>' +
           '<div class="acceso-pie">H&amp;P Logistics Solutions · San Bernardino, CA</div>' +
           '</div></div>';
       }
@@ -4871,6 +4888,56 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           document.getElementById('loginError').innerHTML = '<div class="error">' + L('Usuario o PIN incorrecto. Inténtalo de nuevo.', 'Incorrect username or PIN. Please try again.', '用户名或PIN码错误，请重试。') + '</div>';
           document.getElementById('loginPin').value = '';
         }
+      }
+
+      var loginEsLumper = false, lumperEsRegistro = false;
+      function loginModo(m) {
+        loginEsLumper = m === 'lumper';
+        var ids = ['labLoginUsuario','loginUsuario','labLoginPin','loginPin','btnSistemaWrap'];
+        for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e) e.style.display = loginEsLumper ? 'none' : ''; }
+        var l = document.getElementById('loginLumper'); if (l) l.style.display = loginEsLumper ? 'block' : 'none';
+        var ts = document.getElementById('tabSistema'), tl = document.getElementById('tabLumper');
+        if (ts) ts.className = 'btn' + (loginEsLumper ? '' : ' btn-ambar');
+        if (tl) tl.className = 'btn' + (loginEsLumper ? ' btn-ambar' : '');
+      }
+      function lumperModo(m) {
+        lumperEsRegistro = m === 'registro';
+        var ids = ['lfNombre','lfGrupo','lumperPinNota'];
+        for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e) e.style.display = lumperEsRegistro ? 'block' : 'none'; }
+        var a = document.getElementById('tabLLogin'), b = document.getElementById('tabLReg'), btn = document.getElementById('btnLumper');
+        if (a) a.className = 'btn' + (lumperEsRegistro ? '' : ' btn-ambar');
+        if (b) b.className = 'btn' + (lumperEsRegistro ? ' btn-ambar' : '');
+        if (btn) btn.textContent = lumperEsRegistro ? 'Crear mi cuenta' : 'Entrar como lumper';
+      }
+      function lumperPinHash(tel, pin) {
+        var d = String(tel).replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(d + ':' + pin)).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        });
+      }
+      function entrarLumper() {
+        var tel = val('lumperTelefono'), pin = val('lumperPin');
+        var err = document.getElementById('lumperError');
+        function falla(m) { if (err) err.innerHTML = '<div class="error">' + esc(m) + '</div>'; }
+        if (!/^\d{4}$/.test(pin || '')) { falla('El PIN debe ser de 4 dígitos'); return; }
+        lumperPinHash(tel, pin).then(function (hash) {
+          var body = { telefono: tel, pinHash: hash };
+          var paso = Promise.resolve();
+          if (lumperEsRegistro) {
+            body.nombre = val('lumperNombre'); body.grupo = val('lumperGrupo');
+            paso = fetch('/api/lumper/registro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+              .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'Error'); }); });
+          }
+          return paso.then(function () {
+            return fetch('/api/lumper/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          }).then(function (r) {
+            return r.json().then(function (j) {
+              if (!r.ok || j.error) throw new Error(j.error || 'Teléfono o PIN incorrecto');
+              try { localStorage.setItem('hp_lumper', JSON.stringify(body)); } catch (e) {}
+              location.href = '/lumpers';
+            });
+          });
+        }).catch(function (e) { falla(e.message || 'Sin señal, intenta de nuevo'); });
       }
       function salir() { sesion = null; diaSel = null; IDIOMA = 'es'; try { localStorage.removeItem('hp_sesion'); localStorage.removeItem('hp_vista'); } catch (e) {} render(); }
 
