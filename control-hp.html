@@ -854,7 +854,9 @@ tr:nth-child(even) td{background:rgba(143,176,204,.05)}
 .hp-sidebar .usuario{text-align:left;padding:10px 8px 4px;border-top:1px solid var(--hp-line)}
 .hp-sidebar .usuario .nombre{font-weight:800;color:#fff;font-size:.98rem}
 .hp-sidebar .usuario .rol{color:var(--hp-gold2);font-weight:700;font-size:.85rem}
-.hp-topbar{display:flex;align-items:center;gap:12px;padding:16px 22px 0;max-width:1420px;margin:0 auto}
+.hp-topbar{position:sticky;top:0;z-index:65;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 22px 10px;max-width:1420px;margin:0 auto;background:linear-gradient(180deg,rgba(10,31,48,.92),rgba(10,31,48,.78));backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);border-bottom:1px solid var(--hp-line)}
+.hp-topbar .sync{flex:1;min-width:0}
+.hp-cerrar-sesion{flex:none;min-height:44px;padding:10px 16px;font-weight:900;white-space:nowrap}
 .hp-topbar .sync{font-size:.85rem;color:var(--hp-mut)}
 .hp-topbar .sync b{color:#8fe3a8}
 .hp-topbar .sync b.fallo{color:#ff9d9d}
@@ -883,7 +885,8 @@ tr:nth-child(even) td{background:rgba(143,176,204,.05)}
  .hp-nav{flex-direction:column;gap:3px;width:auto;min-width:64px;padding:8px 10px;font-size:11px;text-align:center}
  .hp-nav:hover{transform:none}
  .contenido,.pdash{padding:14px 12px 40px}
- .hp-topbar{padding:12px 12px 0}
+ .hp-topbar{padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px}
+ .hp-cerrar-sesion{padding:10px 14px;font-size:.95rem}
  .hp-bars{gap:8px}
 }
 @media print{.hp-sidebar,.hp-topbar{display:none!important}body.logged #app{padding-left:0}}
@@ -4206,8 +4209,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         h += '<div class="sp"></div>' +
           '<div class="usuario"><div class="nombre">' + esc(sesion.nombre) + '</div>' +
           '<div class="rol">' + esc(sesion.rol) + '</div></div>' +
-          '<button class="btn btn-claro btn-chico hp-salir" onclick="salir()">' + L('Salir', 'Log out', '退出') + '</button></aside>';
-        h += '<div class="hp-topbar"><div class="sync" id="syncTxt"></div></div>';
+          '<button class="btn btn-claro btn-chico hp-salir" onclick="salir()">' + L('Cerrar sesión', 'Log out', '退出登录') + '</button></aside>';
+        h += '<div class="hp-topbar"><div class="sync" id="syncTxt"></div>' +
+          '<button type="button" class="btn btn-claro hp-cerrar-sesion" onclick="salir()">' + L('Cerrar sesión', 'Log out', '退出登录') + '</button></div>';
         setTimeout(pintarSync, 0);
         return h;
       }

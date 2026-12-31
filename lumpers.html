@@ -2,7 +2,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>H&P · Lumpers</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0d2438;color:#eef4fa;min-height:100dvh}
-.wrap{max-width:760px;margin:0 auto;padding:18px 14px calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+#app>.card:first-child{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:20;background:rgba(13,36,56,.96)}
 h1{font-size:1.5rem;margin:6px 0 2px}.oro{color:#f0a500}.sub{opacity:.8;margin-bottom:16px}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(240,165,0,.35);border-radius:16px;padding:16px;margin:12px 0;}
 label{display:block;margin:10px 0 4px;font-weight:600}input,select{width:100%;padding:13px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font-size:1.15rem}
@@ -26,7 +27,7 @@ small{opacity:.75}.thumb{width:64px;height:64px;object-fit:cover;border-radius:8
 </div>
 <div id="app" style="display:none">
  <div class="card"><b id="quien"></b> <span class="chip" id="rol"></span><div><small id="semana"></small></div>
- <button class="sec" onclick="salir()">Salir</button></div>
+ <button class="sec" onclick="salir()">Cerrar sesión</button></div>
  <div class="card"><h2 id="tituloHoy">📦 Hoy</h2><div id="hoy"></div></div>
  <div class="card"><h2>📸 Reportar contenedor o carga</h2>
   <label>Fotos (cámara o galería)</label><input id="fotos" type="file" accept="image/*" capture="environment" multiple onchange="previa(this,'prev1')">
