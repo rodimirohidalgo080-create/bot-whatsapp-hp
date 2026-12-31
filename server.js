@@ -1791,11 +1791,9 @@ try {
   console.log('No se pudo leer combinar.html: ' + e.message);
 }
 
-/* Cuentas de lumpers + manager Jose Mata (2026-12-30): pagina
-   /lumpers y API /api/lumper/*, mismos datos /vl del bot. */
-var PAGINA_LUMPERS = null;
-try { PAGINA_LUMPERS = fs.readFileSync(path.join(__dirname, 'lumpers.html')); }
-catch (e) { console.log('No se pudo leer lumpers.html: ' + e.message); }
+/* Cuentas de lumpers + manager Jose Mata (2026-12-30): un solo
+   sistema H&P Connect (/control) con permisos por rol; /lumpers
+   redirige a /control. API /api/lumper/*, mismos datos /vl. */
 var LUMPERS = require('./lumpers').crear({
   fb: fb, leerNumeroDeFoto: leerNumeroDeFoto, hoyLA: hoyLA,
   normalizarNumero: normalizarNumero, extraerContenedor: extraerContenedor,
@@ -1858,8 +1856,8 @@ var servidor = http.createServer(function (req, res) {
   }
 
   if (req.method === 'GET' && (ruta === '/lumpers' || ruta === '/lumpers.html')) {
-    if (PAGINA_LUMPERS) enviarPagina(req, res, PAGINA_LUMPERS);
-    else { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Pagina de lumpers no disponible'); }
+    res.writeHead(302, { 'Location': '/control' });
+    res.end();
     return;
   }
   if (req.method === 'POST' && ruta.indexOf('/api/lumper/') === 0) { apiLumper(req, res, ruta); return; }

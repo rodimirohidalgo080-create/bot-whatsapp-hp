@@ -890,6 +890,28 @@ tr:nth-child(even) td{background:rgba(143,176,204,.05)}
  .hp-bars{gap:8px}
 }
 @media print{.hp-sidebar,.hp-topbar{display:none!important}body.logged #app{padding-left:0}}
+/* Lumpers dentro del mismo sistema (2026-12-30): mismo diseño,
+   solo permisos restringidos. Sin blur extra: teléfonos chafitas. */
+.lum-kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.lum-kpi{background:var(--hp-glass);border:1px solid var(--hp-line);border-radius:20px;padding:16px}
+.lum-kpi .n{font-size:2rem;font-weight:900;color:var(--hp-gold2);line-height:1}
+.lum-kpi .t{color:var(--hp-mut);font-weight:700;margin-top:6px}
+.lum-cont{background:var(--hp-glass);border:1px solid var(--hp-line);border-left:5px solid var(--hp-gold);border-radius:18px;padding:14px;margin-bottom:10px}
+.lum-cont.carga{border-left-color:#35d07f}
+.lum-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lum-num{font-size:1.35rem;font-weight:900;color:#fff;word-break:break-all}
+.lum-op{font-size:.8rem;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(240,165,0,.18);color:var(--hp-gold2)}
+.lum-op.carg{background:rgba(53,208,127,.18);color:#7fe3ae}
+.lum-meta{color:var(--hp-mut);margin-top:6px;font-weight:600}
+.lum-fotos{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
+.lum-fotos img{width:92px;height:92px;object-fit:cover;border-radius:12px;flex:none}
+.lum-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--hp-line)}
+.lum-row:last-child{border-bottom:0}.lum-monto{font-weight:900;color:var(--hp-gold2);white-space:nowrap}
+.lum-tarifas{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin:12px 0}
+.lum-tarifa{background:rgba(5,14,26,.45);border:1px solid var(--hp-line);border-radius:16px;padding:12px;text-align:center}
+.lum-tarifa .m{font-size:1.5rem;font-weight:900;color:var(--hp-gold2)}.lum-tarifa .t{color:var(--hp-mut);font-weight:700}
+.lum-previa{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lum-previa img{width:76px;height:76px;object-fit:cover;border-radius:12px}
+.lum-ok{background:rgba(53,208,127,.14);border:1px solid rgba(53,208,127,.45);color:#9df0c2;border-radius:12px;padding:11px;margin-top:12px;font-weight:700}
 /* Modal siempre cerrable en iPhone (2026-12-30): encima de la barra de
    pestanas (z60), scroll interno completo y X fija visible. */
 #modalFondo{z-index:70;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -3646,6 +3668,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var scrollBloqueado = 0;
       var editandoCont = null;
       var ultimoSync = '';
+      var lumperCred = null; /* {telefono,pinHash} cuentas actuales */
+      var lumperDatos = null; /* solo datos permitidos de /api/lumper/datos */
+      var lumperCargando = false;
 
       /* ---------- Utilidades ---------- */
       function esc(s) {
@@ -3721,8 +3746,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         { k: 'finanzas', n: 'Finanzas', en: 'Finances', zh: '财务' },
         { k: 'prestamos', n: 'Préstamos', en: 'Loans', zh: '贷款' },
         { k: 'vacios', n: 'Vacíos WeCharmer', en: 'WeCharmer empties', zh: '空箱上报' },
+        { k: 'reportar', n: 'Reportar contenedor', en: 'Report container', zh: '上报集装箱' },
+        { k: 'semana', n: 'Semana', en: 'Week', zh: '本周' },
         { k: 'admin', n: 'Configuración', en: 'Settings', zh: '设置' }
       ];
+      /* Un solo sistema, permisos por cuenta (como WeCharmer):
+         Lumper solo Hoy/Reportar/Finanzas/Semana de su equipo;
+         Manager Jose Mata lo mismo pero todos los equipos + reportes;
+         Admin del sistema todo. */
+      var PERMISOS_LUMPER = ['hoy', 'reportar', 'finanzas', 'semana'];
+      function esLumper() { return !!(sesion && sesion.tipo === 'lumper'); }
+      function esManagerLumper() { return esLumper() && sesion.rolLumper === 'manager'; }
+      function esAdminLumper() { return esLumper() && sesion.rolLumper === 'admin'; }
       var IDIOMA = 'es';
       function L(es, en, zh) { return IDIOMA === 'en' ? en : (IDIOMA === 'zh' ? zh : es); }
 
@@ -3842,6 +3877,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function idiomaLogin(c) { IDIOMA = c; render(); }
       function permisosDe(u) {
+        if (u && u.tipo === 'lumper') return PERMISOS_LUMPER.slice();
         var todas = [];
         for (var i = 0; i < HERRAMIENTAS.length; i++) todas.push(HERRAMIENTAS[i].k);
         if (!u) return [];
@@ -3866,6 +3902,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function puede(v) {
         if (!sesion) return false;
+        if (esLumper()) return PERMISOS_LUMPER.indexOf(v) >= 0;
+        if (v === 'reportar' || v === 'semana') return esAdmin();
         if (v === 'prestamos') return esAdmin();
         if (v === 'vacios') return esAdmin();
         var u = ((datos.config || {}).usuarios || {})[sesion.id];
@@ -3881,7 +3919,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '';
         for (var i = 0; i < HERRAMIENTAS.length; i++) {
           var t = HERRAMIENTAS[i];
-          if (t.k === 'prestamos' || t.k === 'vacios') continue;
+          if (t.k === 'prestamos' || t.k === 'vacios' || t.k === 'reportar' || t.k === 'semana') continue;
           var on = marcados.indexOf(t.k) >= 0 ? ' checked' : '';
           h += '<label style="display:block;margin:7px 0;font-size:1rem;cursor:pointer">' +
             '<input type="checkbox" id="' + prefijo + '_' + t.k + '"' + on + ' style="width:20px;height:20px;vertical-align:-3px;margin-right:8px">' + esc(nombreHerr(t)) + '</label>';
@@ -3976,7 +4014,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         fb('GET', '/prestamos', null, function (st, r) { if (st === 200) { datos.prestamos = r || {}; } fin(); });
       }
       function btnRefrescarHTML() { return '<button class="btn btn-claro" onclick="refrescarAhora()">↻ Refrescar</button>'; }
-      function refrescarAhora() { cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
+      function refrescarAhora() { if (esLumper()) { cargarLumperDatos(true); return; } cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
       function limpiarFiltroCont() {
         filtroContTxt = '';
         var i = document.getElementById('filtroCont');
@@ -3992,6 +4030,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (el2) el2.innerHTML = listaResultadosHTML();
       }
       function refrescar() {
+        if (esLumper()) { cargarLumperDatos(false); return; }
         var antes = JSON.stringify(datos);
         cargarTodo(function () {
           if (JSON.stringify(datos) === antes && cargado) { pintarSync(); return; }
@@ -4021,7 +4060,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
          en el siguiente ciclo. */
       var horasPollJSON = null;
       function refrescarHorasApp() {
-        if (!sesion) return;
+        if (!sesion || sesion.tipo === 'lumper') return;
         fbRaiz('/horas/empleados', function (st1, emps) {
           if (st1 !== 200) return;
           fbRaiz('/horas/registros', function (st2, regs) {
@@ -4149,12 +4188,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (!sesion) { document.body.classList.remove('logged'); app.innerHTML = loginHTML(); return; }
         document.body.classList.add('logged');
         if (!puede(vista)) {
-          var ps0 = permisosDe(((datos.config || {}).usuarios || {})[sesion.id]);
+          var ps0 = esLumper() ? PERMISOS_LUMPER : permisosDe(((datos.config || {}).usuarios || {})[sesion.id]);
           vista = ps0.length ? ps0[0] : 'contenedores';
         }
         var scYRender = (document.body.style.position === 'fixed') ? scrollBloqueado : (window.scrollY || 0);
         var h = encabezadoHTML();
-        if (vista === 'hoy') h += '<div class="contenido" style="padding-bottom:0">' + graficaSemanaRealHTML() + '</div>' + hoyHTML();
+        if (esLumper()) h += lumperVistaHTML();
+        else if (vista === 'hoy') h += '<div class="contenido" style="padding-bottom:0">' + graficaSemanaRealHTML() + '</div>' + hoyHTML();
         else if (vista === 'contenedores') h += diaSel ? diaHTML() : calendarioHTML();
         else if (vista === 'muelle') h += '<div class="contenido" style="padding-bottom:0">' + graficaSemanaRealHTML() + '</div>' + muelleHTML();
         else if (vista === 'produccion') h += produccionHTML();
@@ -4164,6 +4204,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         else if (vista === 'finanzas') h += finanzasHTML();
         else if (vista === 'prestamos') h += prestamosHTML();
         else if (vista === 'vacios') h += vaciosHTML();
+        else if (vista === 'reportar' || vista === 'semana') h += lumperVistaHTML();
         else if (vista === 'admin') h += adminHTML();
         app.innerHTML = h;
         if (saltoVista) { saltoVista = false; fijarScroll(0); }
@@ -4187,6 +4228,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           finanzas: '<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9.2c-.6-1-1.7-1.4-3-1.4-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.7"/>',
           prestamos: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
           vacios: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
+          reportar: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+          semana: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
           admin: '<circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>'
         };
         var CORTOS = {
@@ -4195,6 +4238,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           reloj: L('Reloj', 'Clock', '考勤钟'), etiquetas: L('Etiquetas', 'Labels', '标签'),
           horas: L('Horas', 'Hours', '工时'), finanzas: L('Finanzas', 'Finances', '财务'),
           prestamos: L('Préstamos', 'Loans', '贷款'), vacios: L('Vacíos', 'Empties', '空箱'),
+          reportar: L('Reportar', 'Report', '上报'), semana: L('Semana', 'Week', '本周'),
           admin: L('Config.', 'Settings', '设置')
         };
         var h = '<aside class="hp-sidebar">' +
@@ -4208,7 +4252,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         h += '<div class="sp"></div>' +
           '<div class="usuario"><div class="nombre">' + esc(sesion.nombre) + '</div>' +
-          '<div class="rol">' + esc(sesion.rol) + '</div></div>' +
+          '<div class="rol">' + esc(sesion.rol + (sesion.grupo ? ' · Grupo ' + sesion.grupo : '')) + '</div></div>' +
           '<button class="btn btn-claro btn-chico hp-salir" onclick="salir()">' + L('Cerrar sesión', 'Log out', '退出登录') + '</button></aside>';
         h += '<div class="hp-topbar"><div class="sync" id="syncTxt"></div>' +
           '<button type="button" class="btn btn-claro hp-cerrar-sesion" onclick="salir()">' + L('Cerrar sesión', 'Log out', '退出登录') + '</button></div>';
@@ -4919,6 +4963,45 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
         });
       }
+      function lumperApi(ruta, body) {
+        var intento = 0;
+        function unaVez() {
+          return fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'Error'); return j; }); })
+            .catch(function (e) {
+              if (e && e.message && /PIN|Telefono|Teléfono|registr|desactivada|grupo|nombre/i.test(e.message)) throw e;
+              if (++intento < 3) return new Promise(function (res) { setTimeout(res, 1500 * intento); }).then(unaVez);
+              throw new Error('Sin señal, intenta de nuevo');
+            });
+        }
+        return unaVez();
+      }
+      function activarSesionLumper(cred, d) {
+        lumperCred = cred; lumperDatos = d;
+        var rol = d.cuenta.rol === 'manager' ? 'Manager' : (d.cuenta.rol === 'admin' ? 'Admin' : 'Lumper');
+        sesion = { id: 'lumper:' + d.cuenta.telefono, nombre: d.cuenta.nombre, rol: rol, tipo: 'lumper', rolLumper: d.cuenta.rol, grupo: d.cuenta.grupo, telefono: d.cuenta.telefono };
+        try { localStorage.setItem('hp_lumper', JSON.stringify(cred)); localStorage.removeItem('hp_sesion'); } catch (e) {}
+        vista = 'hoy'; diaSel = null; cargado = true; errorConexion = false; ultimoSync = ahoraTexto();
+        render();
+      }
+      function cargarLumperDatos(avisar) {
+        if (!lumperCred || lumperCargando) return;
+        if (modalAbierto) return;
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+        lumperCargando = true;
+        lumperApi('/api/lumper/datos', lumperCred).then(function (d) {
+          lumperCargando = false;
+          var antes = JSON.stringify(lumperDatos);
+          lumperDatos = d; ultimoSync = ahoraTexto(); errorConexion = false;
+          if (sesion && sesion.tipo === 'lumper') {
+            sesion.nombre = d.cuenta.nombre; sesion.grupo = d.cuenta.grupo; sesion.rolLumper = d.cuenta.rol;
+            sesion.rol = d.cuenta.rol === 'manager' ? 'Manager' : (d.cuenta.rol === 'admin' ? 'Admin' : 'Lumper');
+          }
+          if (JSON.stringify(d) !== antes) render(); else pintarSync();
+          if (avisar) toast('Datos actualizados.');
+        }).catch(function () { lumperCargando = false; errorConexion = true; pintarSync(); });
+      }
       function entrarLumper() {
         var tel = val('lumperTelefono'), pin = val('lumperPin');
         var err = document.getElementById('lumperError');
@@ -4929,21 +5012,158 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var paso = Promise.resolve();
           if (lumperEsRegistro) {
             body.nombre = val('lumperNombre'); body.grupo = val('lumperGrupo');
-            paso = fetch('/api/lumper/registro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-              .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || 'Error'); }); });
+            paso = lumperApi('/api/lumper/registro', body);
           }
-          return paso.then(function () {
-            return fetch('/api/lumper/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-          }).then(function (r) {
-            return r.json().then(function (j) {
-              if (!r.ok || j.error) throw new Error(j.error || 'Teléfono o PIN incorrecto');
-              try { localStorage.setItem('hp_lumper', JSON.stringify(body)); } catch (e) {}
-              location.href = '/lumpers';
-            });
-          });
+          return paso.then(function () { return lumperApi('/api/lumper/datos', body); })
+            .then(function (d) { activarSesionLumper({ telefono: tel, pinHash: hash }, d); });
         }).catch(function (e) { falla(e.message || 'Sin señal, intenta de nuevo'); });
       }
-      function salir() { sesion = null; diaSel = null; IDIOMA = 'es'; try { localStorage.removeItem('hp_sesion'); localStorage.removeItem('hp_vista'); } catch (e) {} render(); }
+
+      /* ===== Vistas restringidas dentro del mismo H&P Connect ===== */
+      function lumperTarjetaHTML(c, conFotos) {
+        var carga = /carga/i.test(c.operacion || '');
+        var meta = [];
+        if (c.creado) meta.push('🕐 ' + new Date(c.creado).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }));
+        else if (c.fecha) meta.push('🗓️ ' + esc(c.fecha));
+        if (c.puerta) meta.push('Puerta ' + esc(c.puerta));
+        if (c.tipoCarga) meta.push(esc(c.tipoCarga));
+        if (c.destino) meta.push('Destino ' + esc(c.destino));
+        if (c.lumper) meta.push('👤 ' + esc(c.lumper));
+        if (!esLumper() || sesion.rolLumper !== 'lumper') { if (c.grupo) meta.push('Equipo ' + esc(c.grupo)); }
+        var h = '<div class="lum-cont' + (carga ? ' carga' : '') + '"><div class="lum-cab">' +
+          '<span class="lum-num">' + esc(c.numero) + '</span>' +
+          '<span class="lum-op' + (carga ? ' carg' : '') + '">' + esc(c.operacion || 'Descarga') + '</span>' +
+          '<span style="margin-left:auto;font-weight:800">📷 ' + (c.numFotos || 0) + '</span></div>';
+        if (meta.length) h += '<div class="lum-meta">' + meta.join(' · ') + '</div>';
+        if (conFotos && c.fotos && c.fotos.length) h += '<div class="lum-fotos">' + c.fotos.map(function (f) { return '<img loading="lazy" src="' + f + '" alt="">'; }).join('') + '</div>';
+        return h + '</div>';
+      }
+      function lumperVistaHTML() {
+        var d = lumperDatos;
+        if (!d) return '<div class="contenido"><div class="tarjeta"><h2 class="sec">📦 Lumpers</h2><p class="ayuda">Cargando tus contenedores…</p><button class="btn btn-ambar" onclick="cargarLumperDatos(true)">↻ Refrescar</button></div></div>';
+        var lumper = d.cuenta.rol === 'lumper';
+        var alcance = lumper ? 'mi equipo' : 'todos los equipos';
+        var h = '<div class="contenido">';
+        if (vista === 'hoy') {
+          var f0 = d.finanzas || { total: 0 };
+          h += '<h1 class="pag">Hoy · ' + alcance + '</h1><p class="ayuda">' + esc(d.cuenta.nombre) + ' · Grupo ' + esc(d.cuenta.grupo) + ' · Semana ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '</p>' +
+            '<div class="lum-kpis"><div class="lum-kpi"><div class="n">' + (d.hoy || []).length + '</div><div class="t">Contenedores hoy</div></div>' +
+            '<div class="lum-kpi"><div class="n">$' + Number(f0.total || 0).toLocaleString('en-US') + '</div><div class="t">Finanzas de la semana</div></div></div>';
+          h += (d.hoy && d.hoy.length) ? d.hoy.map(function (c) { return lumperTarjetaHTML(c, true); }).join('')
+            : '<div class="tarjeta"><p class="vacio-msg">📦 Todavía no hay contenedores reportados hoy.</p></div>';
+        } else if (vista === 'reportar') {
+          h += '<h1 class="pag">Reportar contenedor o carga</h1><p class="ayuda">Sube fotos con la cámara o de la galería. El sistema lee el número; si no se lee, escríbelo.</p>' +
+            '<div class="tarjeta"><div id="lumErr1"></div><div id="lumOk1"></div>' +
+            '<label class="campo" for="lumFotos">📸 Fotos (cámara o galería)</label>' +
+            '<input type="file" id="lumFotos" accept="image/*" capture="environment" multiple onchange="lumperPrevia(this,\'lumPrevia1\')"><div class="lum-previa" id="lumPrevia1"></div>' +
+            '<label class="campo" for="lumNumero">Número (solo si no se lee en la foto)</label>' +
+            '<input type="text" id="lumNumero" autocapitalize="characters" placeholder="Ejemplo: MSMU1234567 o 13870LD">' +
+            '<label class="campo" for="lumPuerta">Puerta (opcional)</label>' +
+            '<input type="text" id="lumPuerta" inputmode="numeric" placeholder="Ejemplo: 13">' +
+            '<div style="margin-top:16px"><button class="btn btn-ambar" style="width:100%;font-size:1.1rem" onclick="lumperReportar(this)">Subir y registrar</button></div></div>' +
+            '<div class="tarjeta"><h2 class="sec">👥 Agregar compañero a mi equipo</h2><div id="lumOk2"></div>' +
+            '<label class="campo" for="lumCompNombre">Nombre del compañero</label><input type="text" id="lumCompNombre" placeholder="Ejemplo: Juan Pérez">' +
+            '<label class="campo" for="lumCompTel">Su número de teléfono</label><input type="tel" id="lumCompTel" inputmode="tel" placeholder="909-555-1234">' +
+            '<div style="margin-top:14px"><button class="btn btn-claro" style="width:100%" onclick="lumperCompanero(this)">Agregar compañero</button></div></div>';
+          if (!lumper) {
+            var hoyLA = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+            h += '<div class="tarjeta"><h2 class="sec">📋 Subir reporte diario (Daily Load Report)</h2>' +
+              '<p class="ayuda">Foto de la hoja del día. Rocket la lee, verifica contra el sistema y avisa si hay anomalía.</p><div id="lumOk3"></div>' +
+              '<label class="campo" for="lumFotosRep">📸 Foto de la hoja</label>' +
+              '<input type="file" id="lumFotosRep" accept="image/*" capture="environment" multiple onchange="lumperPrevia(this,\'lumPrevia3\')"><div class="lum-previa" id="lumPrevia3"></div>' +
+              '<label class="campo" for="lumFechaRep">Fecha del reporte</label><input type="date" id="lumFechaRep" value="' + hoyLA + '">' +
+              '<div style="margin-top:14px"><button class="btn btn-ambar" style="width:100%" onclick="lumperSubirReporte(this)">Subir reporte</button></div></div>';
+          }
+        } else if (vista === 'finanzas') {
+          var f = d.finanzas || { total: 0, detalle: [], tarifas: {}, porGrupo: [] };
+          h += '<h1 class="pag">Finanzas · ' + alcance + '</h1><p class="ayuda">Solo los contenedores de ' + (lumper ? 'tu equipo' : 'todos los equipos') + ', semana ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.</p>' +
+            '<div class="tarjeta"><div class="lum-kpi" style="border:0;background:transparent;padding:0"><div class="n" style="font-size:2.6rem">$' + Number(f.total || 0).toLocaleString('en-US') + '</div><div class="t">Total de la semana</div></div>' +
+            '<div class="lum-tarifas"><div class="lum-tarifa"><div class="m">$180</div><div class="t">Descarga</div></div>' +
+            '<div class="lum-tarifa"><div class="m">$160</div><div class="t">Carga Floor</div></div>' +
+            '<div class="lum-tarifa"><div class="m">$90</div><div class="t">Mixta</div></div>' +
+            (f.tarifas && f.tarifas.Pallet ? '<div class="lum-tarifa"><div class="m">$' + esc(f.tarifas.Pallet) + '</div><div class="t">Pallet</div></div>' : '') + '</div>';
+          if (!lumper && f.porGrupo && f.porGrupo.length) h += '<h2 class="sec">Por equipo</h2>' + f.porGrupo.map(function (g) {
+            return '<div class="lum-row"><div><b>' + esc(g.grupo) + '</b><br><span class="ayuda">' + g.registros + ' registro(s)</span></div><span class="lum-monto">$' + Number(g.total || 0).toLocaleString('en-US') + '</span></div>';
+          }).join('');
+          h += '<h2 class="sec">Detalle</h2>' + ((f.detalle && f.detalle.length) ? f.detalle.map(function (x) {
+            return '<div class="lum-row"><div><b>' + esc(x.numero) + '</b> <span class="lum-op">' + esc(x.tipo) + '</span><br><span class="ayuda">' + esc(x.fecha) + (!lumper && x.grupo ? ' · ' + esc(x.grupo) : '') + (x.lumper ? ' · ' + esc(x.lumper) : '') + '</span></div><span class="lum-monto">' + (x.monto == null ? 'sin tarifa' : '$' + x.monto) + '</span></div>';
+          }).join('') : '<p class="vacio-msg">Sin contenedores esta semana.</p>') + '</div>';
+        } else if (vista === 'semana') {
+          h += '<h1 class="pag">Semana · ' + alcance + '</h1><p class="ayuda">Del ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.</p>';
+          h += (d.contenedores && d.contenedores.length) ? d.contenedores.map(function (c) { return lumperTarjetaHTML(c, false); }).join('')
+            : '<div class="tarjeta"><p class="vacio-msg">🗓️ Sin contenedores esta semana.</p></div>';
+          if (!lumper && d.reportes) {
+            h += '<div class="tarjeta"><h2 class="sec">📋 Reportes diarios subidos</h2>' + (d.reportes.length ? d.reportes.map(function (r) {
+              return '<div class="lum-row"><div><b>' + esc(r.fecha) + '</b><br><span class="ayuda">' + esc(r.subidoPor || '') + ' · ' + esc(r.estado || '') + ((r.anomalias && r.anomalias.length) ? ' · ⚠️ ' + esc(r.anomalias.join('; ')) : '') + '</span></div><span class="lum-monto">📷 ' + (r.numFotos || 0) + '</span></div>';
+            }).join('') : '<p class="vacio-msg">Todavía no hay reportes subidos.</p>') + '</div>';
+          }
+          if (!lumper && d.cuentas) {
+            h += '<div class="tarjeta"><h2 class="sec">👥 Cuentas de lumpers</h2>' + d.cuentas.map(function (u) {
+              return '<div class="lum-row"><div><b>' + esc(u.nombre) + '</b> <span class="lum-op">' + esc(u.grupo || '') + '</span><br><span class="ayuda">' + esc(u.telefono) + ' · ' + esc(u.rol) + (u.activo ? '' : ' · desactivada') + '</span></div>' +
+                (d.cuenta.rol === 'admin' ? '<button class="btn btn-claro btn-chico" onclick="lumperToggleCuenta(\'' + esc(u.telefono) + '\',' + (!u.activo) + ')">' + (u.activo ? 'Desactivar' : 'Activar') + '</button>' : '') + '</div>';
+            }).join('') + '</div>';
+          }
+        }
+        return h + '</div>';
+      }
+      function lumperMsg(id, m, ok) { var e = document.getElementById(id); if (e) e.innerHTML = m ? '<div class="' + (ok ? 'lum-ok' : 'error') + '">' + esc(m) + '</div>' : ''; }
+      function lumperPrevia(input, id) {
+        var e = document.getElementById(id); if (!e) return;
+        e.innerHTML = Array.prototype.map.call(input.files, function (f) { return '<img src="' + URL.createObjectURL(f) + '" alt="">'; }).join('');
+      }
+      function lumperLeerFotos(input) {
+        var files = Array.prototype.slice.call(input.files, 0, 10);
+        return Promise.all(files.map(function (f) {
+          return new Promise(function (res, rej) {
+            var img = new Image();
+            img.onload = function () {
+              var cv = document.createElement('canvas'), m = 1024, e = Math.min(1, m / Math.max(img.width, img.height));
+              cv.width = Math.round(img.width * e); cv.height = Math.round(img.height * e);
+              cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+              res(cv.toDataURL('image/jpeg', .72));
+            };
+            img.onerror = rej; img.src = URL.createObjectURL(f);
+          });
+        }));
+      }
+      function lumperReportar(btn) {
+        btn.disabled = true; lumperMsg('lumErr1', ''); lumperMsg('lumOk1', 'Leyendo fotos…', true);
+        lumperLeerFotos(document.getElementById('lumFotos')).then(function (fotos) {
+          if (!fotos.length) throw new Error('Elige una foto');
+          var body = { telefono: lumperCred.telefono, pinHash: lumperCred.pinHash, fotos: fotos, numero: val('lumNumero'), puerta: val('lumPuerta') };
+          return lumperApi('/api/lumper/reportar', body);
+        }).then(function (r) {
+          lumperMsg('lumOk1', '✅ Registrado: ' + r.registrados.map(function (x) { return x.numero + ' (' + x.totalFotos + ' fotos)'; }).join(', '), true);
+          vista = 'hoy'; cargarLumperDatos(false); setTimeout(render, 600);
+        }).catch(function (e) { lumperMsg('lumOk1', ''); lumperMsg('lumErr1', e.message); }).then(function () { btn.disabled = false; });
+      }
+      function lumperCompanero(btn) {
+        btn.disabled = true;
+        lumperApi('/api/lumper/companero', { telefono: lumperCred.telefono, pinHash: lumperCred.pinHash, companeroNombre: val('lumCompNombre'), companeroTelefono: val('lumCompTel') })
+          .then(function () { lumperMsg('lumOk2', '✅ Compañero agregado a tu equipo', true); cargarLumperDatos(false); })
+          .catch(function (e) { lumperMsg('lumOk2', e.message); }).then(function () { btn.disabled = false; });
+      }
+      function lumperSubirReporte(btn) {
+        btn.disabled = true;
+        lumperLeerFotos(document.getElementById('lumFotosRep')).then(function (fotos) {
+          if (!fotos.length) throw new Error('Elige la foto de la hoja');
+          return lumperApi('/api/lumper/reporte', { telefono: lumperCred.telefono, pinHash: lumperCred.pinHash, fotos: fotos, fecha: val('lumFechaRep') });
+        }).then(function (r) {
+          lumperMsg('lumOk3', '✅ Reporte ' + r.fecha + ' subido (' + r.fotos + ' foto). Rocket lo verifica y marca anomalías.', true);
+          cargarLumperDatos(false);
+        }).catch(function (e) { lumperMsg('lumOk3', e.message); }).then(function () { btn.disabled = false; });
+      }
+      function lumperToggleCuenta(tel, activo) {
+        lumperApi('/api/lumper/desactivar', { telefono: lumperCred.telefono, pinHash: lumperCred.pinHash, objetivo: tel, activo: activo })
+          .then(function () { cargarLumperDatos(false); }).catch(function (e) { toast(e.message); });
+      }
+      function salir() {
+        var eraLumper = esLumper();
+        sesion = null; diaSel = null; IDIOMA = 'es'; lumperCred = null; lumperDatos = null;
+        try { localStorage.removeItem('hp_sesion'); localStorage.removeItem('hp_vista'); localStorage.removeItem('hp_lumper'); } catch (e) {}
+        if (eraLumper && !datos.config) { cargado = false; cargarTodo(function () { render(); }); }
+        else render();
+      }
 
       /* =========================================================
          2. CONTENEDORES — calendario y vista del día
@@ -6806,7 +7026,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       /* =========================================================
          ARRANQUE + SONDEO CADA 5 SEGUNDOS
          ========================================================= */
-      cargarTodo(function () {
+      var credLumperGuardada = null;
+      try { credLumperGuardada = JSON.parse(localStorage.getItem('hp_lumper') || 'null'); } catch (e) {}
+      if (credLumperGuardada && credLumperGuardada.telefono && credLumperGuardada.pinHash) {
+        lumperCred = credLumperGuardada; cargado = true;
+        lumperApi('/api/lumper/datos', lumperCred).then(function (d) { activarSesionLumper(lumperCred, d); })
+          .catch(function () { try { localStorage.removeItem('hp_lumper'); } catch (e) {} lumperCred = null; cargado = false; cargarTodo(function () { render(); }); });
+      } else cargarTodo(function () {
         try {
           var guardada = JSON.parse(localStorage.getItem('hp_sesion') || 'null');
           var usuariosBoot = (datos.config && datos.config.usuarios) || {};
@@ -6819,7 +7045,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       });
       iniciarTraductorYBloqueo();
       setInterval(refrescar, 5000);
-      setInterval(function () { if (typeof vista !== 'undefined' && vista === 'finanzas' && typeof sesion !== 'undefined' && sesion) cargarFinanzasApp(); }, 30000);
+      setInterval(function () { if (typeof vista !== 'undefined' && vista === 'finanzas' && typeof sesion !== 'undefined' && sesion && sesion.tipo !== 'lumper') cargarFinanzasApp(); }, 30000);
       setInterval(refrescarHorasApp, 30000);
       setInterval(refrescarVacios, 30000);
 
