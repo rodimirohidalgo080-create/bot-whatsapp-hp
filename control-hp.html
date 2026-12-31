@@ -911,6 +911,11 @@ tr:nth-child(even) td{background:rgba(143,176,204,.05)}
 .lum-tarifa{background:rgba(5,14,26,.45);border:1px solid var(--hp-line);border-radius:16px;padding:12px;text-align:center}
 .lum-tarifa .m{font-size:1.5rem;font-weight:900;color:var(--hp-gold2)}.lum-tarifa .t{color:var(--hp-mut);font-weight:700}
 .lum-previa{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lum-previa img{width:76px;height:76px;object-fit:cover;border-radius:12px}
+.lum-foto-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;position:relative}
+.lum-foto-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:14px 10px;border-radius:16px;border:1px solid var(--hp-line);background:rgba(5,14,26,.45);color:#fff;font-size:1.1rem;font-weight:900;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.lum-foto-btn:active{background:rgba(240,165,0,.25)}
+.lum-foto-btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.lum-foto-cuenta{color:var(--hp-mut);font-weight:700;margin-top:8px}
 .lum-ok{background:rgba(53,208,127,.14);border:1px solid rgba(53,208,127,.45);color:#9df0c2;border-radius:12px;padding:11px;margin-top:12px;font-weight:700}
 /* Modal siempre cerrable en iPhone (2026-12-30): encima de la barra de
    pestanas (z60), scroll interno completo y X fija visible. */
@@ -3670,6 +3675,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var ultimoSync = '';
       var lumperCred = null; /* {telefono,pinHash} cuentas actuales */
       var lumperDatos = null; /* solo datos permitidos de /api/lumper/datos */
+      var lumperFotosSel = { lumFotos: [], lumFotosRep: [] }; /* fotos elegidas camara+galeria */
       var lumperCargando = false;
 
       /* ---------- Utilidades ---------- */
@@ -5038,6 +5044,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (conFotos && c.fotos && c.fotos.length) h += '<div class="lum-fotos">' + c.fotos.map(function (f) { return '<img loading="lazy" src="' + f + '" alt="">'; }).join('') + '</div>';
         return h + '</div>';
       }
+      function lumperFotoBtnsHTML(baseId, previaId) {
+        return '<div class="lum-foto-btns">' +
+          '<label class="lum-foto-btn" for="' + baseId + 'Cam">📷 Cámara<input type="file" id="' + baseId + 'Cam" accept="image/*" capture="environment" onchange="lumperAgregarFotos(this,\'' + baseId + '\',\'' + previaId + '\')"></label>' +
+          '<label class="lum-foto-btn" for="' + baseId + 'Gal">🖼️ Galería<input type="file" id="' + baseId + 'Gal" accept="image/*" multiple onchange="lumperAgregarFotos(this,\'' + baseId + '\',\'' + previaId + '\')"></label>' +
+          '</div><div class="lum-foto-cuenta" id="' + previaId + 'Cuenta">' + ((lumperFotosSel[baseId] || []).length ? (lumperFotosSel[baseId].length + ' foto(s) elegida(s). Puedes agregar más con Cámara o Galería.') : '') + '</div>' +
+          '<div class="lum-previa" id="' + previaId + '">' + (lumperFotosSel[baseId] || []).map(function (f) { return '<img src="' + URL.createObjectURL(f) + '" alt="">'; }).join('') + '</div>';
+      }
       function lumperVistaHTML() {
         var d = lumperDatos;
         if (!d) return '<div class="contenido"><div class="tarjeta"><h2 class="sec">📦 Lumpers</h2><p class="ayuda">Cargando tus contenedores…</p><button class="btn btn-ambar" onclick="cargarLumperDatos(true)">↻ Refrescar</button></div></div>';
@@ -5054,8 +5067,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         } else if (vista === 'reportar') {
           h += '<h1 class="pag">Reportar contenedor o carga</h1><p class="ayuda">Sube fotos con la cámara o de la galería. El sistema lee el número; si no se lee, escríbelo.</p>' +
             '<div class="tarjeta"><div id="lumErr1"></div><div id="lumOk1"></div>' +
-            '<label class="campo" for="lumFotos">📸 Fotos (cámara o galería)</label>' +
-            '<input type="file" id="lumFotos" accept="image/*" capture="environment" multiple onchange="lumperPrevia(this,\'lumPrevia1\')"><div class="lum-previa" id="lumPrevia1"></div>' +
+            '<label class="campo">📸 Fotos</label>' + lumperFotoBtnsHTML('lumFotos', 'lumPrevia1') +
             '<label class="campo" for="lumNumero">Número (solo si no se lee en la foto)</label>' +
             '<input type="text" id="lumNumero" autocapitalize="characters" placeholder="Ejemplo: MSMU1234567 o 13870LD">' +
             '<label class="campo" for="lumPuerta">Puerta (opcional)</label>' +
@@ -5069,8 +5081,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             var hoyLA = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
             h += '<div class="tarjeta"><h2 class="sec">📋 Subir reporte diario (Daily Load Report)</h2>' +
               '<p class="ayuda">Foto de la hoja del día. Rocket la lee, verifica contra el sistema y avisa si hay anomalía.</p><div id="lumOk3"></div>' +
-              '<label class="campo" for="lumFotosRep">📸 Foto de la hoja</label>' +
-              '<input type="file" id="lumFotosRep" accept="image/*" capture="environment" multiple onchange="lumperPrevia(this,\'lumPrevia3\')"><div class="lum-previa" id="lumPrevia3"></div>' +
+              '<label class="campo">📸 Foto de la hoja</label>' + lumperFotoBtnsHTML('lumFotosRep', 'lumPrevia3') +
               '<label class="campo" for="lumFechaRep">Fecha del reporte</label><input type="date" id="lumFechaRep" value="' + hoyLA + '">' +
               '<div style="margin-top:14px"><button class="btn btn-ambar" style="width:100%" onclick="lumperSubirReporte(this)">Subir reporte</button></div></div>';
           }
@@ -5107,12 +5118,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return h + '</div>';
       }
       function lumperMsg(id, m, ok) { var e = document.getElementById(id); if (e) e.innerHTML = m ? '<div class="' + (ok ? 'lum-ok' : 'error') + '">' + esc(m) + '</div>' : ''; }
-      function lumperPrevia(input, id) {
-        var e = document.getElementById(id); if (!e) return;
-        e.innerHTML = Array.prototype.map.call(input.files, function (f) { return '<img src="' + URL.createObjectURL(f) + '" alt="">'; }).join('');
+      function lumperAgregarFotos(input, baseId, previaId) {
+        var sel = lumperFotosSel[baseId] || (lumperFotosSel[baseId] = []);
+        Array.prototype.forEach.call(input.files || [], function (f) {
+          var dup = sel.some(function (x) { return x.name === f.name && x.size === f.size && x.lastModified === f.lastModified; });
+          if (!dup && sel.length < 10) sel.push(f);
+        });
+        input.value = '';
+        var e = document.getElementById(previaId);
+        if (e) e.innerHTML = sel.map(function (f) { return '<img src="' + URL.createObjectURL(f) + '" alt="">'; }).join('');
+        var c = document.getElementById(previaId + 'Cuenta');
+        if (c) c.textContent = sel.length ? sel.length + ' foto(s) elegida(s). Puedes agregar más con Cámara o Galería.' : '';
       }
-      function lumperLeerFotos(input) {
-        var files = Array.prototype.slice.call(input.files, 0, 10);
+      function lumperLeerFotos(baseId) {
+        var files = (lumperFotosSel[baseId] || []).slice(0, 10);
         return Promise.all(files.map(function (f) {
           return new Promise(function (res, rej) {
             var img = new Image();
@@ -5128,13 +5147,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function lumperReportar(btn) {
         btn.disabled = true; lumperMsg('lumErr1', ''); lumperMsg('lumOk1', 'Leyendo fotos…', true);
-        lumperLeerFotos(document.getElementById('lumFotos')).then(function (fotos) {
+        lumperLeerFotos('lumFotos').then(function (fotos) {
           if (!fotos.length) throw new Error('Elige una foto');
           var body = { telefono: lumperCred.telefono, pinHash: lumperCred.pinHash, fotos: fotos, numero: val('lumNumero'), puerta: val('lumPuerta') };
           return lumperApi('/api/lumper/reportar', body);
         }).then(function (r) {
           lumperMsg('lumOk1', '✅ Registrado: ' + r.registrados.map(function (x) { return x.numero + ' (' + x.totalFotos + ' fotos)'; }).join(', '), true);
-          vista = 'hoy'; cargarLumperDatos(false); setTimeout(render, 600);
+          lumperFotosSel.lumFotos = []; vista = 'hoy'; cargarLumperDatos(false); setTimeout(render, 600);
         }).catch(function (e) { lumperMsg('lumOk1', ''); lumperMsg('lumErr1', e.message); }).then(function () { btn.disabled = false; });
       }
       function lumperCompanero(btn) {
@@ -5145,11 +5164,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function lumperSubirReporte(btn) {
         btn.disabled = true;
-        lumperLeerFotos(document.getElementById('lumFotosRep')).then(function (fotos) {
+        lumperLeerFotos('lumFotosRep').then(function (fotos) {
           if (!fotos.length) throw new Error('Elige la foto de la hoja');
           return lumperApi('/api/lumper/reporte', { telefono: lumperCred.telefono, pinHash: lumperCred.pinHash, fotos: fotos, fecha: val('lumFechaRep') });
         }).then(function (r) {
-          lumperMsg('lumOk3', '✅ Reporte ' + r.fecha + ' subido (' + r.fotos + ' foto). Rocket lo verifica y marca anomalías.', true);
+          lumperFotosSel.lumFotosRep = []; lumperMsg('lumOk3', '✅ Reporte ' + r.fecha + ' subido (' + r.fotos + ' foto). Rocket lo verifica y marca anomalías.', true);
           cargarLumperDatos(false);
         }).catch(function (e) { lumperMsg('lumOk3', e.message); }).then(function () { btn.disabled = false; });
       }
