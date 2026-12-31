@@ -225,6 +225,7 @@ function enviarRespuesta(from, mensaje) {
 /* ---------- OCR (lee el número desde la foto) ---------- */
 
 var leerNumeroDeFoto = require('./ocr-foto').leerNumeroDeFoto;
+var RESCATE = require('./rescate-fotos');
 var extraerCargaTexto = require('./ocr-carga').extraerCargaTexto;
 var PAGOS_ALFREDO = require('./pagos-alfredo');
 var AVISOS_CB = require('./credibase-avisos').crear({
@@ -1001,16 +1002,20 @@ function flujoVacio(form) {
      remitente y crea el registro del vacío con todas las fotos. */
   function completarVacio(numero, descargadasMsg) {
     fb('GET', RUTA_PEND, null, function (eP, sP, pend) {
-      var rescatadas = [];
+      /* Solo la misma tanda (arreglo 2026-12-30, igual que el
+         flujo normal): lo viejo queda estacionado. */
+      var todas = [];
       if (!eP && pend) {
         for (var pid in pend) {
           var pf = pend[pid];
-          if (pf && pf.data && (Date.now() - (pf.ts || 0)) < VENTANA_FOTOS_VACIO) {
-            rescatadas.push({ data: pf.data, hash: pf.hash || '', ts: pf.ts || Date.now(), from: pf.from || from });
-          }
+          if (pf && pf.data && pf.ts) todas.push({ pid: pid, ts: pf.ts, data: pf.data, hash: pf.hash || '', from: pf.from || from });
         }
       }
-      if (rescatadas.length) fb('DELETE', RUTA_PEND, null, function () {});
+      var tanda = RESCATE.seleccionarTanda(todas, Date.now());
+      var rescatadas = tanda.map(function (pf) {
+        return { data: pf.data, hash: pf.hash || '', ts: pf.ts || Date.now(), from: pf.from || from };
+      });
+      tanda.forEach(function (pf) { fb('DELETE', RUTA_PEND + '/' + pf.pid, null, function () {}); });
       crearRegistroVacio(numero, rescatadas.concat(listaDeDescargadas(descargadasMsg)));
     });
   }
@@ -1180,11 +1185,41 @@ function procesarMensajeInterno(form) {
         registrarCarga(numeroCargaTexto, descargadas, null);
         return;
       }
-      /* Sin número en el texto: leerlo de las fotos, una por una */
+      /* Sin número en el texto: leerlo de TODAS las fotos, una
+         por una (arreglo 2026-12-30). Antes el primer número
+         leído se quedaba con todas las fotos del mensaje aunque
+         fueran de otra carga/contenedor. */
       var idx = 0;
       var patronVisto = false;
+      var resultados = [];
       function siguiente() {
         if (idx >= descargadas.length) {
+          var numeros = {};
+          resultados.forEach(function (r) {
+            var n = RESCATE.numeroDeOCR(r.res);
+            if (n) numeros[n] = r;
+          });
+          var distintos = Object.keys(numeros);
+          if (distintos.length === 1) {
+            var unico = numeros[distintos[0]];
+            if (unico.res.numero) registrarConNumero(unico.res.numero, descargadas);
+            else registrarCarga(unico.res.carga.numero, descargadas, unico.res.carga);
+            return;
+          }
+          if (distintos.length > 1) {
+            /* Cada número registra SOLO sus fotos; las sin número
+               quedan pendientes (no se adivina de quién son). */
+            var sinNumero = resultados.filter(function (r) { return !RESCATE.numeroDeOCR(r.res); })
+              .map(function (r) { return r.d; });
+            if (sinNumero.length) guardarPendientes(sinNumero, function () {});
+            distintos.forEach(function (n) {
+              var grupo = resultados.filter(function (r) { return RESCATE.numeroDeOCR(r.res) === n; });
+              var fotos = grupo.map(function (r) { return r.d; });
+              if (grupo[0].res.numero) registrarConNumero(grupo[0].res.numero, fotos);
+              else registrarCarga(grupo[0].res.carga.numero, fotos, grupo[0].res.carga);
+            });
+            return;
+          }
           /* Ninguna foto trajo número válido.
              - Si alguna foto SÍ trae el patrón de un número pintado
                (es la PUERTA de un contenedor nuevo que no se pudo
@@ -1214,9 +1249,8 @@ function procesarMensajeInterno(form) {
         if (!d) { siguiente(); return; }
         leerNumeroDeFoto(d.buffer, function (resFoto) {
           if (resFoto && resFoto.patron) patronVisto = true;
-          if (resFoto && resFoto.numero) registrarConNumero(resFoto.numero, descargadas);
-          else if (resFoto && resFoto.carga && resFoto.carga.numero) registrarCarga(resFoto.carga.numero, descargadas, resFoto.carga);
-          else siguiente();
+          resultados.push({ d: d, res: resFoto || null });
+          siguiente();
         });
       }
       siguiente();
@@ -1292,27 +1326,48 @@ function procesarMensajeInterno(form) {
      opcCarga: cuando es una carga, {operacion, destino, notas}. */
   function registrarConNumero(numero, descargadasMsg, opcCarga) {
     fb('GET', RUTA_PEND_FOTOS, null, function (errPend, stPend, pendFotos) {
-      var entradas = [];
+      /* SOLO la misma tanda (arreglo 2026-12-30): antes se
+         rescataban TODAS las pendientes de 12 horas y las fotos
+         de 13850LD/13866LD terminaron dentro de 13870LD. Ahora
+         solo el grupo reciente (huecos <=15 min, termina hace
+         <=15 min); lo viejo queda estacionado, no se pega. */
+      var todas = [];
       if (!errPend && pendFotos) {
         for (var pid in pendFotos) {
           var pf = pendFotos[pid];
-          if (pf && pf.data && (Date.now() - (pf.ts || 0)) < 12 * 60 * 60 * 1000) entradas.push(pf);
+          if (pf && pf.data && pf.ts) todas.push({ pid: pid, ts: pf.ts, from: pf.from, data: pf.data, hash: pf.hash });
         }
       }
+      var entradas = RESCATE.seleccionarTanda(todas, Date.now());
       var rescatadas = [];
       function trasRescate() {
-        if (entradas.length) fb('DELETE', RUTA_PEND_FOTOS, null, function () {});
         guardarFotosDelMensaje(numero, descargadasMsg, function (idsMsg, fallo, dups) {
           flujoPrincipal(numero, rescatadas.concat(idsMsg), fallo, puertaTexto, dups, opcCarga || null);
         });
       }
       if (!entradas.length) { trasRescate(); return; }
+      /* Re-OCR de cada pendiente: si trae OTRO número, no se
+         adjunta y queda estacionada para revisión. */
       var q = entradas.length;
       entradas.forEach(function (pf) {
-        guardarRegistroFoto('/fotosVL/' + numero, { ts: pf.ts || Date.now(), from: pf.from || from, data: pf.data, hash: pf.hash || '' }, function (idR) {
-          if (idR) rescatadas.push(idR);
-          if (--q === 0) trasRescate();
-        });
+        var buf = null;
+        try { buf = Buffer.from(String(pf.data).split(',').pop(), 'base64'); } catch (e) { buf = null; }
+        function decidir(resOCR) {
+          if (!RESCATE.puedeRescatar(resOCR, numero)) {
+            console.log('Rescate: foto pendiente con número ' + RESCATE.numeroDeOCR(resOCR) + ' NO se pega a ' + numero + '; queda estacionada');
+            if (--q === 0) trasRescate();
+            return;
+          }
+          guardarRegistroFoto('/fotosVL/' + numero, { ts: pf.ts || Date.now(), from: pf.from || from, data: pf.data, hash: pf.hash || '' }, function (idR) {
+            if (idR) {
+              rescatadas.push(idR);
+              fb('DELETE', RUTA_PEND_FOTOS + '/' + pf.pid, null, function () {});
+            }
+            if (--q === 0) trasRescate();
+          });
+        }
+        if (buf && buf.length) leerNumeroDeFoto(buf, decidir);
+        else decidir(null);
       });
     });
   }

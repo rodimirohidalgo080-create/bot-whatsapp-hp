@@ -5537,8 +5537,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (st !== 200 || !r) {
             h += '<p class="vacio-msg">No se pudieron cargar las fotos. Revisa la conexión.</p>';
           } else {
+            /* Solo las fotos ligadas a ESTE registro (c.fotos),
+               no todas las del número: otro día/duplicada con el
+               mismo número no se mezcla (arreglo 2026-12-30). */
             var ids = [];
-            for (var k in r) ids.push(k);
+            var ligadas = c.fotos || {};
+            for (var k in r) { if (ligadas[k]) ids.push(k); }
+            if (!ids.length && !Object.keys(ligadas).length) {
+              for (var k2 in r) ids.push(k2);
+            }
             ids.sort(function (a, b) {
               return ((r[a] && r[a].ts) || 0) - ((r[b] && r[b].ts) || 0);
             });
