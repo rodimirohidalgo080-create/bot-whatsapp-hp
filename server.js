@@ -1791,6 +1791,34 @@ try {
   console.log('No se pudo leer combinar.html: ' + e.message);
 }
 
+/* Cuentas de lumpers + manager Jose Mata (2026-12-30): pagina
+   /lumpers y API /api/lumper/*, mismos datos /vl del bot. */
+var PAGINA_LUMPERS = null;
+try { PAGINA_LUMPERS = fs.readFileSync(path.join(__dirname, 'lumpers.html')); }
+catch (e) { console.log('No se pudo leer lumpers.html: ' + e.message); }
+var LUMPERS = require('./lumpers').crear({
+  fb: fb, leerNumeroDeFoto: leerNumeroDeFoto, hoyLA: hoyLA,
+  normalizarNumero: normalizarNumero, extraerContenedor: extraerContenedor,
+  extraerCargaTexto: extraerCargaTexto, duenoTel: AVISO_DUENO
+});
+function apiLumper(req, res, ruta) {
+  var trozos = [], total = 0;
+  req.on('data', function (t) { total += t.length; if (total > 25 * 1024 * 1024) req.destroy(); else trozos.push(t); });
+  req.on('end', function () {
+    var body = {};
+    try { body = JSON.parse(Buffer.concat(trozos).toString('utf8') || '{}'); } catch (e) {}
+    var fn = { '/api/lumper/registro': LUMPERS.registro, '/api/lumper/login': LUMPERS.login,
+      '/api/lumper/datos': LUMPERS.datos, '/api/lumper/reportar': LUMPERS.reportar,
+      '/api/lumper/reporte': LUMPERS.subirReporte, '/api/lumper/companero': LUMPERS.agregarCompanero,
+      '/api/lumper/desactivar': LUMPERS.desactivar }[ruta];
+    if (!fn) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"error":"Ruta no encontrada"}'); return; }
+    fn(body, function (err, datos) {
+      res.writeHead(err ? 400 : 200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(err || datos || {}));
+    });
+  });
+}
+
 
 /* Sirve una página HTML comprimida con gzip cuando el navegador lo
    acepta (2026-12-17): la página de control pesa ~1 MB y con señal
@@ -1828,6 +1856,13 @@ var servidor = http.createServer(function (req, res) {
     }
     return;
   }
+
+  if (req.method === 'GET' && (ruta === '/lumpers' || ruta === '/lumpers.html')) {
+    if (PAGINA_LUMPERS) enviarPagina(req, res, PAGINA_LUMPERS);
+    else { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Pagina de lumpers no disponible'); }
+    return;
+  }
+  if (req.method === 'POST' && ruta.indexOf('/api/lumper/') === 0) { apiLumper(req, res, ruta); return; }
 
   if (req.method === 'GET' && (ruta === '/control' || ruta === '/control.html')) {
     if (PAGINA_CONTROL) {
