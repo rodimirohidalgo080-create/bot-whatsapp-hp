@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ejemplo · H&P Lumpers</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef4fa;min-height:100dvh;
+background:radial-gradient(120% 60% at 50% -10%,#1b4465 0%,#0d2438 55%,#081826 100%);background-attachment:fixed}
+.wrap{max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom))}
+/* Barra superior */
+.top{display:flex;align-items:center;gap:10px;padding:4px 2px 14px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#f7b733,#f0a500);color:#14202e;
+display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.05rem;letter-spacing:-.5px;flex:none;
+box-shadow:0 4px 14px rgba(240,165,0,.35)}
+.top h1{font-size:1.25rem;margin:0;line-height:1.15}.oro{color:#f0a500}
+.top .sub{font-size:.82rem;color:#9db8cc;margin-top:1px}
+.salir{margin-left:auto;flex:none;width:auto;padding:9px 14px;margin-top:0;font-size:.88rem;font-weight:700;
+background:rgba(255,255,255,.07);color:#ffd479;border:1px solid rgba(240,165,0,.45);border-radius:99px;cursor:pointer}
+/* Usuario + resumen */
+.quien{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 12px}
+.quien b{font-size:1.02rem}.quien small{color:#9db8cc;width:100%}
+.chip{display:inline-block;background:rgba(240,165,0,.16);color:#ffd479;border:1px solid rgba(240,165,0,.35);
+border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.resumen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.04));
+border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px}
+.stat .n{font-size:1.9rem;font-weight:800;line-height:1;color:#fff}
+.stat .n.oro{color:#f0a500}
+.stat .l{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#9db8cc;margin-top:5px;font-weight:700}
+/* Secciones */
+.seccion{display:none}.seccion.activa{display:block}
+.titulo{font-size:1.08rem;font-weight:800;margin:6px 2px 10px}
+.titulo small{display:block;font-size:.82rem;color:#9db8cc;font-weight:500;margin-top:2px}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.035));
+border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:16px;margin:0 0 12px}
+label{display:block;margin:12px 0 5px;font-weight:600;font-size:.92rem;color:#cfe0ee}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.22);
+background:rgba(4,16,28,.55);color:#fff;font-size:1.08rem}
+input[type=file]{padding:11px;font-size:.95rem}
+button{width:100%;padding:16px;border:0;border-radius:14px;background:linear-gradient(145deg,#f7b733,#f0a500);
+color:#14202e;font-weight:800;font-size:1.08rem;margin-top:16px;cursor:pointer}
+button.sec{background:rgba(255,255,255,.07);color:#ffd479;border:1px solid rgba(240,165,0,.5)}
+button:disabled{opacity:.5}
+.err{background:rgba(220,60,60,.18);border:1px solid #e66;padding:11px;border-radius:12px;margin-top:12px;display:none}
+.ok{background:rgba(60,200,120,.16);border:1px solid #5c8;padding:11px;border-radius:12px;margin-top:12px;display:none}
+/* Tarjeta contenedor */
+.cont{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.035));
+border:1px solid rgba(255,255,255,.11);border-left:4px solid #f0a500;border-radius:16px;padding:14px 16px;margin:0 0 10px}
+.cont.carga{border-left-color:#3ecf8e}
+.cont .cab{display:flex;align-items:center;gap:8px}
+.cont .num{font-size:1.45rem;font-weight:800;letter-spacing:.02em}
+.cont .fotos-n{margin-left:auto;color:#9db8cc;font-weight:700;font-size:.9rem;white-space:nowrap}
+.op{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
+.op.desc{background:rgba(240,165,0,.18);color:#ffd479}.op.carg{background:rgba(62,207,142,.16);color:#7fe7b6}
+.meta{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:7px;color:#b9cfdf;font-size:.92rem}
+.meta b{color:#fff;font-weight:700}
+.tira{display:flex;gap:8px;overflow-x:auto;margin-top:11px;padding-bottom:2px;scrollbar-width:none}
+.tira::-webkit-scrollbar{display:none}
+.thumb{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none;border:1px solid rgba(255,255,255,.15)}
+.vacio{text-align:center;color:#9db8cc;padding:26px 16px}
+.vacio .grande{font-size:2rem;margin-bottom:6px}
+/* Finanzas */
+.total{font-size:2.6rem;font-weight:800;color:#f0a500;line-height:1}
+.tarifas{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
+.tarifa{flex:1;min-width:92px;background:rgba(4,16,28,.45);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px;text-align:center}
+.tarifa .m{font-size:1.25rem;font-weight:800}.tarifa .t{font-size:.74rem;color:#9db8cc;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-top:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.09)}
+.row:last-child{border-bottom:0}.row small{color:#9db8cc}
+.monto{font-weight:800;font-size:1.05rem;white-space:nowrap}
+/* Barra inferior */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;
+background:rgba(8,24,38,.94);border-top:1px solid rgba(240,165,0,.28);
+padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.barra .in{max-width:720px;margin:0 auto;display:flex;gap:4px}
+.barra button{flex:1;margin:0;padding:9px 2px;background:transparent;color:#9db8cc;border-radius:14px;
+font-size:.78rem;font-weight:700;line-height:1.25}
+.barra button .ic{display:block;font-size:1.35rem;margin-bottom:1px}
+.barra button.activa{background:rgba(240,165,0,.16);color:#ffd479}
+.tabs{display:flex;gap:8px}.tabs button{flex:1;margin-top:0}.tabs button.off{background:rgba(255,255,255,.1);color:#fff}
+</style></head><body><div class="wrap">
+<div class="top"><div class="logo">H&amp;P</div>
+<div><h1>H&amp;P <span class="oro">Lumpers</span></h1><div class="sub">Contenedores y cargas de tu equipo</div></div>
+<button class="salir" id="btnSalir" style="display:none" onclick="salir()">Cerrar sesión</button></div>
+
+<div id="auth" class="card" style="display:none">
+ <div class="tabs"><button id="tabLogin" onclick="modo('login')">Entrar</button><button id="tabReg" class="off" onclick="modo('registro')">Registrarme</button></div>
+ <div id="fNombre" style="display:none"><label>Tu nombre</label><input id="nombre" autocomplete="name" placeholder="Ejemplo: Juan Pérez"></div>
+ <label>Número de teléfono</label><input id="telefono" inputmode="tel" autocomplete="tel" placeholder="909-555-1234">
+ <div id="fGrupo" style="display:none"><label>¿A qué grupo perteneces?</label><input id="grupo" list="grupos" placeholder="Yiyo, Flaco, Terrones..."><datalist id="grupos"><option>Yiyo</option><option>Flaco</option><option>Terrones</option></datalist></div>
+ <label>PIN de 4 dígitos <span id="pinNota" style="display:none">(créalo tú)</span></label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+ <button id="btnAuth" onclick="auth()">Entrar</button><div class="err" id="err"></div>
+</div>
+
+<div id="app" style="display:none">
+ <div class="quien"><b id="quien"></b><span class="chip" id="rol"></span><small id="semana"></small></div>
+ <div class="resumen">
+  <div class="stat"><div class="n" id="statHoy">0</div><div class="l" id="statHoyL">Hoy · mi equipo</div></div>
+  <div class="stat"><div class="n oro" id="statFin">$0</div><div class="l">Finanzas de la semana</div></div>
+ </div>
+
+ <div class="seccion activa" id="sec-hoy">
+  <div class="titulo" id="tituloHoy">Hoy</div>
+  <div id="hoy"></div>
+ </div>
+
+ <div class="seccion" id="sec-reportar">
+  <div class="card"><div class="titulo" style="margin-top:0">Reportar contenedor o carga<small>Foto con la cámara o de la galería. El número se lee solo.</small></div>
+   <label>Fotos</label><input id="fotos" type="file" accept="image/*" capture="environment" multiple onchange="previa(this,'prev1')">
+   <div class="tira" id="prev1"></div>
+   <label>Número (solo si no se lee en la foto)</label><input id="numero" placeholder="MSKU1234567 o 13870LD">
+   <label>Puerta (opcional)</label><input id="puerta" inputmode="numeric" placeholder="13">
+   <button onclick="reportar(this)">Subir y registrar</button><div class="ok" id="ok1"></div><div class="err" id="err1"></div></div>
+  <div class="card" id="cardReporte" style="display:none"><div class="titulo" style="margin-top:0">Subir reportes<small>Foto de la hoja Daily Load Report. Rocket la verifica y avisa si hay anomalías.</small></div>
+   <label>Fecha de la hoja</label><input id="fechaRep" type="date">
+   <label>Foto de la hoja</label><input id="fotosRep" type="file" accept="image/*" capture="environment" multiple onchange="previa(this,'prev2')">
+   <div class="tira" id="prev2"></div><button onclick="subirReporte(this)">Subir reporte</button>
+   <div class="ok" id="ok3"></div><div id="listaReportes"></div></div>
+  <div class="card"><div class="titulo" style="margin-top:0">Agregar compañero<small>Queda en tu equipo y ve los contenedores del grupo.</small></div>
+   <label>Nombre del compañero</label><input id="compNombre"><label>Su teléfono</label><input id="compTel" inputmode="tel">
+   <button class="sec" onclick="companero(this)">Agregar a mi equipo</button><div class="ok" id="ok2"></div></div>
+ </div>
+
+ <div class="seccion" id="sec-finanzas">
+  <div class="titulo" id="tituloFinanzas">Finanzas</div>
+  <div class="card"><div class="total" id="finTotal">$0</div><div id="finanzas"></div></div>
+ </div>
+
+ <div class="seccion" id="sec-semana">
+  <div class="titulo" id="tituloLista">Semana</div>
+  <div id="lista"></div>
+  <div class="card" id="cardCuentas" style="display:none"><div class="titulo" style="margin-top:0">Cuentas</div><div id="listaCuentas"></div></div>
+ </div>
+</div></div>
+
+<nav class="barra" id="barra"><div class="in">
+ <button id="nav-hoy" class="activa" onclick="ver('hoy')"><span class="ic">📦</span>Hoy</button>
+ <button id="nav-reportar" onclick="ver('reportar')"><span class="ic">📸</span>Reportar</button>
+ <button id="nav-finanzas" onclick="ver('finanzas')"><span class="ic">💰</span>Finanzas</button>
+ <button id="nav-semana" onclick="ver('semana')"><span class="ic">🗓️</span>Semana</button>
+</div></nav>
+<script>
+var MODO='login',SES={};
+function $(i){return document.getElementById(i)}
+function ver(s){['hoy','reportar','finanzas','semana'].forEach(function(x){
+ $('sec-'+x).className='seccion'+(x===s?' activa':'');
+ $('nav-'+x).className=x===s?'activa':''});window.scrollTo(0,0)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tarjeta(c,rol,conFotos){
+ var carga=/carga/i.test(c.operacion||'');var meta=[];
+ if(c.hora)meta.push('🕐 <b>'+c.hora+'</b>');else if(c.fecha)meta.push('🗓️ <b>'+esc(c.fecha)+'</b>');
+ if(c.puerta)meta.push('Puerta <b>'+esc(c.puerta)+'</b>');
+ if(c.tipoCarga)meta.push('<b>'+esc(c.tipoCarga)+'</b>');
+ if(c.destino)meta.push('Destino <b>'+esc(c.destino)+'</b>');
+ if(c.lumper)meta.push('👤 '+esc(c.lumper));
+ return '<div class="cont'+(carga?' carga':'')+'"><div class="cab"><span class="num">'+esc(c.numero)+'</span>'
+ +'<span class="op '+(carga?'carg':'desc')+'">'+esc(c.operacion||'Descarga')+'</span>'
+ +'<span class="fotos-n">📷 '+(c.numFotos||0)+'</span></div>'
+ +(meta.length?'<div class="meta"><span>'+meta.join('</span><span>')+'</span></div>':'')
+ +((conFotos&&c.fotos&&c.fotos.length)?'<div class="tira">'+c.fotos.map(f=>'<img class="thumb" loading="lazy" src="'+f+'">').join('')+'</div>':'')
+ +'</div>'}
+function foto(txt,c1,c2){return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><rect width="168" height="168" fill="url(#g)"/><text x="84" y="92" font-size="42" text-anchor="middle">'+txt+'</text></svg>')}
+var hoy=[
+ {numero:'13824LD',operacion:'Carga',hora:'9:41 a.m.',puerta:'9',tipoCarga:'Floor',destino:'GEU3',lumper:'Jose',numFotos:4,fotos:[foto('📦','#274b66','#122c42'),foto('🔒','#3a5a40','#16281c'),foto('📦','#6b4d1f','#2c1f08')]},
+ {numero:'CSNU6994924',operacion:'Descarga',hora:'8:15 a.m.',puerta:'7',lumper:'Alejandro',numFotos:4,fotos:[foto('🚛','#274b66','#122c42'),foto('🔒','#555','#222'),foto('🚛','#1f4d5a','#0c242c')]},
+ {numero:'13870LD',operacion:'Carga',hora:'7:02 a.m.',puerta:'16',tipoCarga:'Mixta',destino:'MQY2',lumper:'Jose Mata',numFotos:2,fotos:[foto('📋','#6b4d1f','#2c1f08'),foto('📦','#274b66','#122c42')]}];
+$('app').style.display='block';$('barra').style.display='block';$('btnSalir').style.display='block';
+$('quien').textContent='Rodimiro Hidalgo · Grupo Gerencia';$('rol').textContent='Admin';
+$('semana').textContent='Semana del 2026-12-28 al 2027-01-03';
+$('statHoy').textContent=hoy.length;$('statHoyL').textContent='Hoy · todos los equipos';
+$('statFin').textContent='$1,240';$('finTotal').textContent='$1,240';
+$('tituloHoy').innerHTML='Hoy · todos los equipos<small>Contenedores y cargas reportados hoy</small>';
+$('hoy').innerHTML=hoy.map(c=>tarjeta(c,'admin',true)).join('');
+$('tituloLista').innerHTML='Semana · todos los equipos<small>Del 2026-12-28 al 2027-01-03</small>';
+$('lista').innerHTML=hoy.map(c=>tarjeta(Object.assign({},c,{hora:null,fecha:'2026-12-30'}),'admin',false)).join('');
+$('tituloFinanzas').innerHTML='Finanzas de la semana<small>Solo los contenedores de todos los equipos</small>';
+$('cardReporte').style.display='block';$('cardCuentas').style.display='block';
+$('finanzas').innerHTML='<div class="tarifas"><div class="tarifa"><div class="m">$180</div><div class="t">Descarga</div></div><div class="tarifa"><div class="m">$160</div><div class="t">Carga Floor</div></div><div class="tarifa"><div class="m">$90</div><div class="t">Mixta</div></div></div>'
++'<small style="color:#9db8cc">Total del equipo por contenedor/carga.</small>'
++'<div class="row"><div><b>Yiyo</b><br><small>4 registro(s)</small></div><span class="monto">$650</span></div>'
++'<div class="row"><div><b>Flaco</b><br><small>3 registro(s)</small></div><span class="monto">$430</span></div>'
++'<div class="row"><div><b>13824LD</b> <span class="chip">Floor</span><br><small>2026-12-30 · Yiyo · Jose</small></div><span class="monto">$160</span></div>'
++'<div class="row"><div><b>CSNU6994924</b> <span class="chip">Descarga</span><br><small>2026-12-30 · Flaco · Alejandro</small></div><span class="monto">$180</span></div>';
+$('listaReportes').innerHTML='<div class="row"><div><b>2026-12-29</b><br><small>Jose Mata · pendiente revision</small></div><span class="monto">📷 1</span></div>';
+$('listaCuentas').innerHTML='<div class="row"><div><b>Jose Mata</b> <span class="chip">Gerencia</span><br><small>manager · activo</small></div></div>';
+function salir(){alert('Ejemplo: aquí cierra sesión y regresa al inicio del sistema.')}
+function reportar(){alert('Ejemplo: aquí se suben las fotos.')}
+function companero(){alert('Ejemplo')}
+function subirReporte(){alert('Ejemplo')}
+function previa(i,id){$(id).innerHTML=[...i.files].map(f=>'<img class="thumb" src="'+URL.createObjectURL(f)+'">').join('')}
+</script></body></html>
