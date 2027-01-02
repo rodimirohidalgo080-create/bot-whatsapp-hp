@@ -4020,7 +4020,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         fb('GET', '/prestamos', null, function (st, r) { if (st === 200) { datos.prestamos = r || {}; } fin(); });
       }
       function btnRefrescarHTML() { return '<button class="btn btn-claro" onclick="refrescarAhora()">↻ Refrescar</button>'; }
-      function refrescarAhora() { if (esLumper()) { cargarLumperDatos(true); return; } cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
+      function refrescarAhora() { if (esLumper()) { cargarLumperDatos(true); return; } regsTabletCache = null; regsTabletError = false; cargarTodo(function () { render(); toast('Datos actualizados.'); }); }
       function limpiarFiltroCont() {
         filtroContTxt = '';
         var i = document.getElementById('filtroCont');
@@ -6430,21 +6430,67 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
 
       /* ---------- Registros ---------- */
+      /* Las checadas reales viven en la tablet (/horas/registros);
+         los movimientos manuales en /vl/registros. Registros debe
+         mostrar AMBAS: antes solo leía los manuales (vacíos) y por
+         eso los días pasados salían sin movimientos. */
+      var regsTabletCache = null, regsTabletCargando = false, regsTabletError = false;
+      function cargarRegsTablet() {
+        if (regsTabletCache !== null || regsTabletCargando) return;
+        regsTabletCargando = true;
+        fbRaiz('/horas/registros', function (st, regsObj) {
+          regsTabletCargando = false;
+          if (st === 200) { regsTabletCache = regsObj || {}; regsTabletError = false; }
+          else { regsTabletError = true; }
+          if (vista === 'reloj' && subReloj === 'registros') render();
+        });
+      }
       function registrosHTML() {
+        cargarRegsTablet();
         var lista = [];
         for (var id in datos.registros) {
           var r = datos.registros[id];
-          if (r.fecha === regFecha) lista.push(copiaId(r, id));
+          if (r.fecha === regFecha) { var c = copiaId(r, id); c._ts = null; c._fuente = 'Manual'; lista.push(c); }
+        }
+        if (regsTabletCache) {
+          var porId = {};
+          for (var k in regsTabletCache) {
+            var rt = regsTabletCache[k];
+            (porId[rt.empleadoId] = porId[rt.empleadoId] || []).push(rt);
+          }
+          var acciones = { ENTRADA: 'Entrada', SALIDA_COMER: 'Inicio comida', REGRESO_COMER: 'Fin comida', SALIDA: 'Salida' };
+          for (var emp in porId) {
+            var turnos = regsConTurno(porId[emp]);
+            for (var j = 0; j < turnos.length; j++) {
+              var t = turnos[j];
+              if (t._fechaTurno !== regFecha) continue;
+              var d = new Date(t.ts);
+              lista.push({
+                _id: 'tablet-' + emp + '-' + t.ts, _ts: t.ts, _fuente: 'Tablet',
+                nombre: t.nombre || emp, accion: acciones[t.tipo] || t.tipo,
+                hora: pad2(d.getHours()) + ':' + pad2(d.getMinutes()),
+                motivo: (t.fecha !== t._fechaTurno ? '🌙 Salida de madrugada, cuenta al día de entrada' : ''),
+                creadoPor: 'Tablet', anulado: false
+              });
+            }
+          }
         }
         lista.sort(function (a, b) {
-          var d = minDeHora(b.hora) - minDeHora(a.hora);
-          if (d !== 0) return d;
+          var ta = a._ts != null ? a._ts : minDeHora(a.hora) * 60000;
+          var tb = b._ts != null ? b._ts : minDeHora(b.hora) * 60000;
+          if (tb !== ta) return tb - ta;
           return a._id < b._id ? 1 : -1;
         });
         var h = '<div class="tarjeta"><div class="fila entre"><h2 class="sec" style="margin:0">Movimientos del día</h2>' +
           '<button class="btn btn-ambar" onclick="abrirFormRegistro()">+ Registrar movimiento</button></div>' +
           '<div class="fila" style="margin:14px 0"><label for="regDia" style="font-weight:600">Día:</label>' +
           '<input type="date" id="regDia" style="width:auto" value="' + esc(regFecha) + '" onchange="cambiarRegFecha(this.value)"></div>';
+        if (regsTabletCache === null && !regsTabletError) {
+          h += '<p class="vacio-msg">Cargando registros…</p></div>'; return h;
+        }
+        if (regsTabletError && !lista.length) {
+          h += '<p class="vacio-msg">No se pudieron cargar los registros de la tablet. Revisa la conexión y toca Refrescar.</p></div>'; return h;
+        }
         if (!lista.length) { h += '<p class="vacio-msg">No hay movimientos registrados este día.</p></div>'; return h; }
         h += '<table><tr><th>Hora</th><th>Trabajador</th><th>Acción</th><th>Motivo</th><th>Registró</th><th></th></tr>';
         for (var i = 0; i < lista.length; i++) {
@@ -6455,6 +6501,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             h += '<tr class="tachado"><td>' + esc(r.hora) + '</td><td>' + esc(nombre) + '</td><td>' + esc(r.accion) + '</td>' +
               '<td>' + esc(r.motivo) + '<span class="nota-anulado">Anulado por ' + esc(r.anuladoPor || '') + ' el ' + esc(r.anuladoCuando || '') + ' — ' + esc(r.anuladoMotivo || '') + '</span></td>' +
               '<td>' + esc(r.creadoPor || '') + '</td><td></td></tr>';
+          } else if (r._fuente === 'Tablet') {
+            h += '<tr><td><b>' + esc(r.hora) + '</b></td><td>' + esc(nombre) + '</td><td>' + esc(r.accion) + '</td>' +
+              '<td>' + esc(r.motivo) + '</td><td>Tablet</td><td></td></tr>';
           } else {
             h += '<tr><td><b>' + esc(r.hora) + '</b></td><td>' + esc(nombre) + '</td><td>' + esc(r.accion) + '</td>' +
               '<td>' + esc(r.motivo) + '</td><td>' + esc(r.creadoPor || '') + '</td>' +
