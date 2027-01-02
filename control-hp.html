@@ -890,33 +890,37 @@ tr:nth-child(even) td{background:rgba(143,176,204,.05)}
  .hp-bars{gap:8px}
 }
 @media print{.hp-sidebar,.hp-topbar{display:none!important}body.logged #app{padding-left:0}}
-/* Lumpers dentro del mismo sistema (2026-12-30): mismo diseño,
-   solo permisos restringidos. Sin blur extra: teléfonos chafitas. */
-.lum-kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.lum-kpi{background:var(--hp-glass);border:1px solid var(--hp-line);border-radius:20px;padding:16px}
-.lum-kpi .n{font-size:2rem;font-weight:900;color:var(--hp-gold2);line-height:1}
-.lum-kpi .t{color:var(--hp-mut);font-weight:700;margin-top:6px}
-.lum-cont{background:var(--hp-glass);border:1px solid var(--hp-line);border-left:5px solid var(--hp-gold);border-radius:18px;padding:14px;margin-bottom:10px}
-.lum-cont.carga{border-left-color:#35d07f}
-.lum-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.lum-num{font-size:1.35rem;font-weight:900;color:#fff;word-break:break-all}
-.lum-op{font-size:.8rem;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(240,165,0,.18);color:var(--hp-gold2)}
-.lum-op.carg{background:rgba(53,208,127,.18);color:#7fe3ae}
-.lum-meta{color:var(--hp-mut);margin-top:6px;font-weight:600}
+/* Lumpers dentro del mismo sistema (2026-12-30, igualado 2027-01-01):
+   MISMO diseño cristal que el resto de H&P Connect, solo permisos
+   restringidos. Sin simplificar por teléfono: tarjetas, KPIs,
+   etiquetas, botones e iconos idénticos a Hoy/Contenedores/Finanzas. */
+.lum-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+@media(max-width:640px){.lum-lista{grid-template-columns:1fr}}
+.lum-cont{background:var(--hp-glass);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid var(--hp-line);border-radius:22px;box-shadow:0 18px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(232,241,248,.08);color:var(--hp-ink);padding:14px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.lum-cont:hover{transform:translateY(-3px);border-color:rgba(240,165,0,.45);box-shadow:0 24px 50px rgba(0,0,0,.45),0 0 24px rgba(240,165,0,.12)}
+.lum-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.lum-num{font-size:1.12rem;font-weight:800;color:#fff;letter-spacing:.3px;word-break:break-all}
+.lum-fotosn{font-weight:800;color:var(--hp-ink);white-space:nowrap}
+.lum-datos{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+.lum-datos span{color:#e8f1f8;font-size:.92rem}
+.lum-datos i{display:block;font-style:normal;font-size:.66rem;letter-spacing:1.1px;text-transform:uppercase;color:#8fb0cc;margin-bottom:1px}
 .lum-fotos{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
 .lum-fotos img{width:92px;height:92px;object-fit:cover;border-radius:12px;flex:none}
-.lum-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--hp-line)}
-.lum-row:last-child{border-bottom:0}.lum-monto{font-weight:900;color:var(--hp-gold2);white-space:nowrap}
-.lum-tarifas{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin:12px 0}
-.lum-tarifa{background:rgba(5,14,26,.45);border:1px solid var(--hp-line);border-radius:16px;padding:12px;text-align:center}
-.lum-tarifa .m{font-size:1.5rem;font-weight:900;color:var(--hp-gold2)}.lum-tarifa .t{color:var(--hp-mut);font-weight:700}
+.lum-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.07);color:#e8f1f8}
+.lum-row:nth-child(even){background:rgba(255,255,255,.035)}
+.lum-row:last-child{border-bottom:0}
+.lum-monto{font-weight:800;color:var(--hp-gold2);white-space:nowrap}
 .lum-previa{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lum-previa img{width:76px;height:76px;object-fit:cover;border-radius:12px}
 .lum-foto-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;position:relative}
-.lum-foto-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:14px 10px;border-radius:16px;border:1px solid var(--hp-line);background:rgba(5,14,26,.45);color:#fff;font-size:1.1rem;font-weight:900;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.lum-foto-btn:active{background:rgba(240,165,0,.25)}
+.lum-foto-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:14px 10px;border-radius:999px;border:1px solid var(--hp-line);background:rgba(143,176,204,.14);color:var(--hp-ink);font-size:1.1rem;font-weight:800;text-align:center;cursor:pointer;transition:.25s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.lum-foto-btn:hover{background:rgba(143,176,204,.24)}
+.lum-foto-btn:active{background:rgba(240,165,0,.25);transform:scale(.97)}
 .lum-foto-btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .lum-foto-cuenta{color:var(--hp-mut);font-weight:700;margin-top:8px}
-.ico-sis{width:16px;height:16px;vertical-align:-3px;flex:none}.lum-foto-btn svg{width:22px;height:22px;flex:none}h2.sec .ico-sis,label.campo .ico-sis{width:20px;height:20px;vertical-align:-4px}.lum-ok{background:rgba(53,208,127,.14);border:1px solid rgba(53,208,127,.45);color:#9df0c2;border-radius:12px;padding:11px;margin-top:12px;font-weight:700}
+.ico-sis{width:16px;height:16px;vertical-align:-3px;flex:none}.lum-foto-btn svg{width:22px;height:22px;flex:none}h2.sec .ico-sis,label.campo .ico-sis,.pdash-card-t .ico-sis{width:20px;height:20px;vertical-align:-4px}.lum-ok{background:rgba(53,208,127,.14);border:1px solid rgba(53,208,127,.45);color:#9df0c2;border-radius:12px;padding:11px;margin-top:12px;font-weight:700}
+/* El botón ámbar del sistema no se pierde dentro de Reloj/Contenedores */
+.relojDash .btn-ambar,.contDash .btn-ambar{background:linear-gradient(145deg,var(--hp-gold2),var(--hp-gold));border-color:transparent;color:var(--hp-navy);font-weight:800}
+.relojDash .btn-ambar:hover,.contDash .btn-ambar:hover{background:linear-gradient(145deg,var(--hp-gold2),var(--hp-gold))}
 /* Modal siempre cerrable en iPhone (2026-12-30): encima de la barra de
    pestanas (z60), scroll interno completo y X fija visible. */
 #modalFondo{z-index:70;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -5035,21 +5039,25 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       /* ===== Vistas restringidas dentro del mismo H&P Connect ===== */
       function lumperTarjetaHTML(c, conFotos) {
         var carga = /carga/i.test(c.operacion || '');
-        var meta = [];
-        if (c.creado) meta.push(iconoSistema('reloj') + ' ' + new Date(c.creado).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }));
-        else if (c.fecha) meta.push(iconoSistema('semana') + ' ' + esc(c.fecha));
-        if (c.puerta) meta.push('Puerta ' + esc(c.puerta));
-        if (c.tipoCarga) meta.push(esc(c.tipoCarga));
-        if (c.destino) meta.push('Destino ' + esc(c.destino));
-        if (c.lumper) meta.push(iconoSistema('persona') + ' ' + esc(c.lumper));
-        if (!esLumper() || sesion.rolLumper !== 'lumper') { if (c.grupo) meta.push('Equipo ' + esc(c.grupo)); }
-        var h = '<div class="lum-cont' + (carga ? ' carga' : '') + '"><div class="lum-cab">' +
+        var datos = [];
+        if (c.creado) datos.push('<span><i>Hora</i>' + new Date(c.creado).toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }) + '</span>');
+        else if (c.fecha) datos.push('<span><i>Fecha</i>' + esc(c.fecha) + '</span>');
+        if (c.puerta) datos.push('<span><i>Puerta</i>' + esc(c.puerta) + '</span>');
+        if (c.tipoCarga) datos.push('<span><i>Tipo</i>' + esc(c.tipoCarga) + '</span>');
+        if (c.destino) datos.push('<span><i>Destino</i>' + esc(c.destino) + '</span>');
+        if (c.lumper) datos.push('<span><i>Reportó</i>' + esc(c.lumper) + '</span>');
+        if (!esLumper() || sesion.rolLumper !== 'lumper') { if (c.grupo) datos.push('<span><i>Equipo</i>' + esc(c.grupo) + '</span>'); }
+        var h = '<div class="lum-cont"><div class="lum-cab">' +
           '<span class="lum-num">' + esc(c.numero) + '</span>' +
-          '<span class="lum-op' + (carga ? ' carg' : '') + '">' + esc(c.operacion || 'Descarga') + '</span>' +
-          '<span style="margin-left:auto;font-weight:800">' + iconoSistema('reportar') + ' ' + (c.numFotos || 0) + '</span></div>';
-        if (meta.length) h += '<div class="lum-meta">' + meta.join(' · ') + '</div>';
+          '<span class="etiqueta ' + (carga ? 'et-completado' : 'et-reportado') + '">' + esc(c.operacion || 'Descarga') + '</span>' +
+          '<span class="lum-fotosn">' + iconoSistema('reportar') + ' ' + (c.numFotos || 0) + '</span></div>';
+        if (datos.length) h += '<div class="lum-datos">' + datos.join('') + '</div>';
         if (conFotos && c.fotos && c.fotos.length) h += '<div class="lum-fotos">' + c.fotos.map(function (f) { return '<img loading="lazy" src="' + f + '" alt="">'; }).join('') + '</div>';
         return h + '</div>';
+      }
+      function lumperCabezaHTML(titulo, sub) {
+        return '<div class="pdash-cabeza"><div><h2>' + titulo + '</h2>' +
+          '<div class="pdash-sub">' + sub + '</div></div>' + btnRefrescarHTML() + '</div>';
       }
       function lumperFotoBtnsHTML(baseId, previaId) {
         return '<div class="lum-foto-btns">' +
@@ -5060,33 +5068,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       function lumperVistaHTML() {
         var d = lumperDatos;
-        if (!d) return '<div class="contenido"><div class="tarjeta"><h2 class="sec">' + iconoSistema('contenedores') + ' Lumpers</h2><p class="ayuda">Cargando tus contenedores…</p><button class="btn btn-ambar" onclick="cargarLumperDatos(true)">↻ Refrescar</button></div></div>';
+        if (!d) return '<div class="pdash">' + lumperCabezaHTML('Lumpers', 'Cargando tus contenedores…') + '<div class="pdash-card"><p class="vacio-msg">Cargando tus contenedores…</p></div></div>';
         var lumper = d.cuenta.rol === 'lumper';
         var alcance = lumper ? 'mi equipo' : 'todos los equipos';
-        var h = '<div class="contenido">';
+        var h = '<div class="pdash">';
         if (vista === 'hoy') {
           var f0 = d.finanzas || { total: 0 };
-          h += '<h1 class="pag">Hoy · ' + alcance + '</h1><p class="ayuda">' + esc(d.cuenta.nombre) + ' · Grupo ' + esc(d.cuenta.grupo) + ' · Semana ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '</p>' +
-            '<div class="lum-kpis"><div class="lum-kpi"><div class="n">' + (d.hoy || []).length + '</div><div class="t">Contenedores hoy</div></div>' +
-            '<div class="lum-kpi"><div class="n">$' + Number(f0.total || 0).toLocaleString('en-US') + '</div><div class="t">Finanzas de la semana</div></div></div>';
-          h += (d.hoy && d.hoy.length) ? d.hoy.map(function (c) { return lumperTarjetaHTML(c, true); }).join('')
-            : '<div class="tarjeta"><p class="vacio-msg">' + iconoSistema('contenedores') + ' Todavía no hay contenedores reportados hoy.</p></div>';
+          h += lumperCabezaHTML('Hoy · ' + alcance, esc(d.cuenta.nombre) + ' · Grupo ' + esc(d.cuenta.grupo) + ' · Semana ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta)) +
+            '<div class="pdash-kpis"><div class="pdash-kpi"><div class="pdash-kpi-num">' + (d.hoy || []).length + '</div><div class="pdash-kpi-lab">CONTENEDORES HOY</div></div>' +
+            '<div class="pdash-kpi pdash-kpi-net"><div class="pdash-kpi-num">$' + Number(f0.total || 0).toLocaleString('en-US') + '</div><div class="pdash-kpi-lab">FINANZAS DE LA SEMANA</div></div></div>';
+          h += (d.hoy && d.hoy.length) ? '<div class="lum-lista">' + d.hoy.map(function (c) { return lumperTarjetaHTML(c, true); }).join('') + '</div>'
+            : '<div class="pdash-card"><p class="vacio-msg">' + iconoSistema('contenedores') + ' Todavía no hay contenedores reportados hoy.</p></div>';
         } else if (vista === 'reportar') {
-          h += '<h1 class="pag">Reportar contenedor o carga</h1><p class="ayuda">Sube fotos con la cámara o de la galería. El sistema lee el número; si no se lee, escríbelo.</p>' +
-            '<div class="tarjeta"><div id="lumErr1"></div><div id="lumOk1"></div>' +
+          h += lumperCabezaHTML('Reportar contenedor o carga', 'Sube fotos con la cámara o de la galería. El sistema lee el número; si no se lee, escríbelo.') +
+            '<div class="pdash-card"><div id="lumErr1"></div><div id="lumOk1"></div>' +
             '<label class="campo">' + iconoSistema('reportar') + ' Fotos</label>' + lumperFotoBtnsHTML('lumFotos', 'lumPrevia1') +
             '<label class="campo" for="lumNumero">Número (solo si no se lee en la foto)</label>' +
             '<input type="text" id="lumNumero" autocapitalize="characters" placeholder="Ejemplo: MSMU1234567 o 13870LD">' +
             '<label class="campo" for="lumPuerta">Puerta (opcional)</label>' +
             '<input type="text" id="lumPuerta" inputmode="numeric" placeholder="Ejemplo: 13">' +
             '<div style="margin-top:16px"><button class="btn btn-ambar" style="width:100%;font-size:1.1rem" onclick="lumperReportar(this)">Subir y registrar</button></div></div>' +
-            '<div class="tarjeta"><h2 class="sec">' + iconoSistema('horas') + ' Agregar compañero a mi equipo</h2><div id="lumOk2"></div>' +
+            '<div class="pdash-card"><div class="pdash-card-t"><span>' + iconoSistema('horas') + ' Agregar compañero a mi equipo</span></div><div id="lumOk2"></div>' +
             '<label class="campo" for="lumCompNombre">Nombre del compañero</label><input type="text" id="lumCompNombre" placeholder="Ejemplo: Juan Pérez">' +
             '<label class="campo" for="lumCompTel">Su número de teléfono</label><input type="tel" id="lumCompTel" inputmode="tel" placeholder="909-555-1234">' +
             '<div style="margin-top:14px"><button class="btn btn-claro" style="width:100%" onclick="lumperCompanero(this)">Agregar compañero</button></div></div>';
           if (!lumper) {
             var hoyLA = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-            h += '<div class="tarjeta"><h2 class="sec">' + iconoSistema('reporte') + ' Subir reporte diario (Daily Load Report)</h2>' +
+            h += '<div class="pdash-card"><div class="pdash-card-t"><span>' + iconoSistema('reporte') + ' Subir reporte diario (Daily Load Report)</span></div>' +
               '<p class="ayuda">Foto de la hoja del día. Rocket la lee, verifica contra el sistema y avisa si hay anomalía.</p><div id="lumOk3"></div>' +
               '<label class="campo">' + iconoSistema('reportar') + ' Foto de la hoja</label>' + lumperFotoBtnsHTML('lumFotosRep', 'lumPrevia3') +
               '<label class="campo" for="lumFechaRep">Fecha del reporte</label><input type="date" id="lumFechaRep" value="' + hoyLA + '">' +
@@ -5094,30 +5102,30 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           }
         } else if (vista === 'finanzas') {
           var f = d.finanzas || { total: 0, detalle: [], tarifas: {}, porGrupo: [] };
-          h += '<h1 class="pag">Finanzas · ' + alcance + '</h1><p class="ayuda">Solo los contenedores de ' + (lumper ? 'tu equipo' : 'todos los equipos') + ', semana ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.</p>' +
-            '<div class="tarjeta"><div class="lum-kpi" style="border:0;background:transparent;padding:0"><div class="n" style="font-size:2.6rem">$' + Number(f.total || 0).toLocaleString('en-US') + '</div><div class="t">Total de la semana</div></div>' +
-            '<div class="lum-tarifas"><div class="lum-tarifa"><div class="m">$180</div><div class="t">Descarga</div></div>' +
-            '<div class="lum-tarifa"><div class="m">$160</div><div class="t">Carga Floor</div></div>' +
-            '<div class="lum-tarifa"><div class="m">$90</div><div class="t">Mixta</div></div>' +
-            (f.tarifas && f.tarifas.Pallet ? '<div class="lum-tarifa"><div class="m">$' + esc(f.tarifas.Pallet) + '</div><div class="t">Pallet</div></div>' : '') + '</div>';
-          if (!lumper && f.porGrupo && f.porGrupo.length) h += '<h2 class="sec">Por equipo</h2>' + f.porGrupo.map(function (g) {
+          h += lumperCabezaHTML('Finanzas · ' + alcance, 'Solo los contenedores de ' + (lumper ? 'tu equipo' : 'todos los equipos') + ', semana ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.') +
+            '<div class="pdash-kpis"><div class="pdash-kpi pdash-kpi-net"><div class="pdash-kpi-num">$' + Number(f.total || 0).toLocaleString('en-US') + '</div><div class="pdash-kpi-lab">TOTAL DE LA SEMANA</div></div>' +
+            '<div class="pdash-kpi"><div class="pdash-kpi-num">$180</div><div class="pdash-kpi-lab">DESCARGA</div></div>' +
+            '<div class="pdash-kpi"><div class="pdash-kpi-num">$160</div><div class="pdash-kpi-lab">CARGA FLOOR</div></div>' +
+            '<div class="pdash-kpi"><div class="pdash-kpi-num">$90</div><div class="pdash-kpi-lab">MIXTA</div></div>' +
+            (f.tarifas && f.tarifas.Pallet ? '<div class="pdash-kpi"><div class="pdash-kpi-num">$' + esc(f.tarifas.Pallet) + '</div><div class="pdash-kpi-lab">PALLET</div></div>' : '') + '</div><div class="pdash-card">';
+          if (!lumper && f.porGrupo && f.porGrupo.length) h += '<div class="pdash-card-t"><span>Por equipo</span></div>' + f.porGrupo.map(function (g) {
             return '<div class="lum-row"><div><b>' + esc(g.grupo) + '</b><br><span class="ayuda">' + g.registros + ' registro(s)</span></div><span class="lum-monto">$' + Number(g.total || 0).toLocaleString('en-US') + '</span></div>';
           }).join('');
-          h += '<h2 class="sec">Detalle</h2>' + ((f.detalle && f.detalle.length) ? f.detalle.map(function (x) {
-            return '<div class="lum-row"><div><b>' + esc(x.numero) + '</b> <span class="lum-op">' + esc(x.tipo) + '</span><br><span class="ayuda">' + esc(x.fecha) + (!lumper && x.grupo ? ' · ' + esc(x.grupo) : '') + (x.lumper ? ' · ' + esc(x.lumper) : '') + '</span></div><span class="lum-monto">' + (x.monto == null ? 'sin tarifa' : '$' + x.monto) + '</span></div>';
+          h += '<div class="pdash-card-t"><span>Detalle</span></div>' + ((f.detalle && f.detalle.length) ? f.detalle.map(function (x) {
+            return '<div class="lum-row"><div><b>' + esc(x.numero) + '</b> <span class="etiqueta et-reportado">' + esc(x.tipo) + '</span><br><span class="ayuda">' + esc(x.fecha) + (!lumper && x.grupo ? ' · ' + esc(x.grupo) : '') + (x.lumper ? ' · ' + esc(x.lumper) : '') + '</span></div><span class="lum-monto">' + (x.monto == null ? 'sin tarifa' : '$' + x.monto) + '</span></div>';
           }).join('') : '<p class="vacio-msg">Sin contenedores esta semana.</p>') + '</div>';
         } else if (vista === 'semana') {
-          h += '<h1 class="pag">Semana · ' + alcance + '</h1><p class="ayuda">Del ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.</p>';
-          h += (d.contenedores && d.contenedores.length) ? d.contenedores.map(function (c) { return lumperTarjetaHTML(c, false); }).join('')
-            : '<div class="tarjeta"><p class="vacio-msg">' + iconoSistema('semana') + ' Sin contenedores esta semana.</p></div>';
+          h += lumperCabezaHTML('Semana · ' + alcance, 'Del ' + esc(d.semana.desde) + ' al ' + esc(d.semana.hasta) + '.');
+          h += (d.contenedores && d.contenedores.length) ? '<div class="lum-lista">' + d.contenedores.map(function (c) { return lumperTarjetaHTML(c, false); }).join('') + '</div>'
+            : '<div class="pdash-card"><p class="vacio-msg">' + iconoSistema('semana') + ' Sin contenedores esta semana.</p></div>';
           if (!lumper && d.reportes) {
-            h += '<div class="tarjeta"><h2 class="sec">' + iconoSistema('reporte') + ' Reportes diarios subidos</h2>' + (d.reportes.length ? d.reportes.map(function (r) {
+            h += '<div class="pdash-card" style="margin-top:14px"><div class="pdash-card-t"><span>' + iconoSistema('reporte') + ' Reportes diarios subidos</span></div>' + (d.reportes.length ? d.reportes.map(function (r) {
               return '<div class="lum-row"><div><b>' + esc(r.fecha) + '</b><br><span class="ayuda">' + esc(r.subidoPor || '') + ' · ' + esc(r.estado || '') + ((r.anomalias && r.anomalias.length) ? ' · ⚠️ ' + esc(r.anomalias.join('; ')) : '') + '</span></div><span class="lum-monto">' + iconoSistema('reportar') + ' ' + (r.numFotos || 0) + '</span></div>';
             }).join('') : '<p class="vacio-msg">Todavía no hay reportes subidos.</p>') + '</div>';
           }
           if (!lumper && d.cuentas) {
-            h += '<div class="tarjeta"><h2 class="sec">' + iconoSistema('horas') + ' Cuentas de lumpers</h2>' + d.cuentas.map(function (u) {
-              return '<div class="lum-row"><div><b>' + esc(u.nombre) + '</b> <span class="lum-op">' + esc(u.grupo || '') + '</span><br><span class="ayuda">' + esc(u.telefono) + ' · ' + esc(u.rol) + (u.activo ? '' : ' · desactivada') + '</span></div>' +
+            h += '<div class="pdash-card" style="margin-top:14px"><div class="pdash-card-t"><span>' + iconoSistema('horas') + ' Cuentas de lumpers</span></div>' + d.cuentas.map(function (u) {
+              return '<div class="lum-row"><div><b>' + esc(u.nombre) + '</b> <span class="etiqueta et-reportado">' + esc(u.grupo || '') + '</span><br><span class="ayuda">' + esc(u.telefono) + ' · ' + esc(u.rol) + (u.activo ? '' : ' · desactivada') + '</span></div>' +
                 (d.cuenta.rol === 'admin' ? '<button class="btn btn-claro btn-chico" onclick="lumperToggleCuenta(\'' + esc(u.telefono) + '\',' + (!u.activo) + ')">' + (u.activo ? 'Desactivar' : 'Activar') + '</button>' : '') + '</div>';
             }).join('') + '</div>';
           }
@@ -6251,13 +6259,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var h = '<div class="pdash relojDash">' +
           '<div class="pdash-cabeza"><div><h2>Reloj del personal</h2>' +
           '<div class="pdash-sub">Entradas, salidas y horas del equipo</div></div>' +
-          '<div class="subpestanas pdash-tabs">' +
+          btnRefrescarHTML() + '</div>' +
+          '<div class="subpestanas pdash-tabs" style="margin-bottom:14px">' +
           '<button class="subpestana' + (subReloj === 'ahora' ? ' activa' : '') + '" onclick="subIr(\'ahora\')">Ahora</button>' +
           '<button class="subpestana' + (subReloj === 'personal' ? ' activa' : '') + '" onclick="subIr(\'personal\')">Personal</button>' +
           '<button class="subpestana' + (subReloj === 'registros' ? ' activa' : '') + '" onclick="subIr(\'registros\')">Registros</button>' +
           '<button class="subpestana' + (subReloj === 'semana' ? ' activa' : '') + '" onclick="subIr(\'semana\')">Semana de pago</button>' +
           '</div>';
-        h += '<div class="fila" style="justify-content:flex-end;margin-bottom:10px">' + btnRefrescarHTML() + '</div>';
         if (subReloj === 'ahora') h += ahoraHTML();
         else if (subReloj === 'personal') h += personalHTML();
         else if (subReloj === 'registros') h += registrosHTML();
@@ -6481,10 +6489,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           if (tb !== ta) return tb - ta;
           return a._id < b._id ? 1 : -1;
         });
-        var h = '<div class="tarjeta"><div class="fila entre"><h2 class="sec" style="margin:0">Movimientos del día</h2>' +
-          '<button class="btn btn-ambar" onclick="abrirFormRegistro()">+ Registrar movimiento</button></div>' +
-          '<div class="fila" style="margin:14px 0"><label for="regDia" style="font-weight:600">Día:</label>' +
-          '<input type="date" id="regDia" style="width:auto" value="' + esc(regFecha) + '" onchange="cambiarRegFecha(this.value)"></div>';
+        var h = '<div class="pdash-card"><div class="pdash-card-t"><span>Movimientos del día</span>' +
+          '<button class="btn btn-ambar btn-chico" onclick="abrirFormRegistro()">+ Registrar movimiento</button></div>' +
+          '<div class="pdash-fechas" style="margin:0 0 14px"><label for="regDia">Día:</label>' +
+          '<input type="date" id="regDia" value="' + esc(regFecha) + '" onchange="cambiarRegFecha(this.value)"></div>';
         if (regsTabletCache === null && !regsTabletError) {
           h += '<p class="vacio-msg">Cargando registros…</p></div>'; return h;
         }
@@ -6492,7 +6500,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           h += '<p class="vacio-msg">No se pudieron cargar los registros de la tablet. Revisa la conexión y toca Refrescar.</p></div>'; return h;
         }
         if (!lista.length) { h += '<p class="vacio-msg">No hay movimientos registrados este día.</p></div>'; return h; }
-        h += '<table><tr><th>Hora</th><th>Trabajador</th><th>Acción</th><th>Motivo</th><th>Registró</th><th></th></tr>';
+        h += '<div class="tabla-scroll"><table class="pdash-tabla"><tr><th>Hora</th><th>Trabajador</th><th>Acción</th><th>Motivo</th><th>Registró</th><th></th></tr>';
         for (var i = 0; i < lista.length; i++) {
           var r = lista[i];
           var p = datos.personal[r.personalId];
@@ -6510,7 +6518,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               '<td><button class="btn btn-peligro btn-chico" onclick="abrirAnular(\'' + r._id + '\')">Anular</button></td></tr>';
           }
         }
-        h += '</table><p class="ayuda" style="margin:12px 0 0">Los movimientos no se borran. Si hubo un error, se anulan con motivo y quedan a la vista tachados.</p></div>';
+        h += '</table></div><p class="ayuda" style="margin:12px 0 0">Los movimientos no se borran. Si hubo un error, se anulan con motivo y quedan a la vista tachados.</p></div>';
         return h;
       }
       function cambiarRegFecha(v) { if (v) { regFecha = v; render(); } }
